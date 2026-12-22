@@ -1,0 +1,32 @@
+<!doctype html>
+<html data-f="form" lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#285d48"><title>旋轉量角器實驗室</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="triangle.css"><link rel="stylesheet" href="visual-labs.css"><link rel="stylesheet" href="grade3.css">
+<link rel="stylesheet" href="site-shell.css">
+<script src="site-shell.js" defer></script>
+<link rel="stylesheet" href="grade4.css">
+<link rel="stylesheet" href="../css/mathlab-skin.css"></head><body data-site-layout="lesson" data-grade4="angle">
+<header class="site-header">
+  <a class="site-brand" href="g4-angle.html"><span class="site-logo" aria-hidden="true">∠</span><span class="site-brand-name">旋轉量角器實驗室</span><span class="site-brand-sub">數學探索室</span></a>
+  <nav class="site-nav" aria-label="頁面導覽">
+    <a href="./#grade-4">數學入口</a>
+    <a href="g4-angle.html" aria-current="page">動手探索</a>
+    <a href="g4-angle-quiz.html">隨機練習</a>
+  </nav>
+  <button class="site-fullscreen" type="button" hidden><span aria-hidden="true">⛶</span> <span class="site-fullscreen-text">全螢幕</span></button>
+</header>
+<main>
+  <section class="intro"><div><h1>旋轉量角器實驗室</h1><p class="subtitle">把量角器的中心和 0° 線對好，再讀角度。</p></div></section>
+  <section class="triangle-layout grade3-layout" aria-label="旋轉量角器實驗室">
+    <div class="board-card grade3-board grade4-board" id="g4-board"></div>
+    <div class="readout-card">
+      <div id="g4-controls" class="lab-controls grade3-controls"></div>
+      <div id="g4-result" class="grade3-result" role="status"></div>
+      <div class="lab-controls grade3-controls">
+        <button id="g4-reset" type="button">↺ 重設</button>
+        <button id="g4-new" type="button">換一題</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="grade4-lab.js"></script></body></html>

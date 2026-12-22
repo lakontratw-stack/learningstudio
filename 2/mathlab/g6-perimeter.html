@@ -1,0 +1,34 @@
+<!doctype html>
+<html data-f="size" lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#285d48"><title>圓周滾動與弧長實驗室</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="triangle.css"><link rel="stylesheet" href="visual-labs.css"><link rel="stylesheet" href="grade3.css">
+<link rel="stylesheet" href="site-shell.css">
+<script src="site-shell.js" defer></script>
+<link rel="stylesheet" href="grade4.css">
+<link rel="stylesheet" href="grade6.css">
+<link rel="stylesheet" href="../css/mathlab-skin.css"></head><body data-site-layout="lesson" data-grade4="g6-perimeter">
+<header class="site-header">
+  <a class="site-brand" href="g6-perimeter.html"><span class="site-logo" aria-hidden="true">◔</span><span class="site-brand-name">圓周滾動與弧長實驗室</span><span class="site-brand-sub">數學探索室</span></a>
+  <nav class="site-nav" aria-label="頁面導覽">
+    <a href="./#grade-6">數學入口</a>
+    <a href="g6-perimeter.html" aria-current="page">動手探索</a>
+    <a href="g6-perimeter-quiz.html">隨機練習</a>
+  </nav>
+  <button class="site-fullscreen" type="button" hidden><span aria-hidden="true">⛶</span> <span class="site-fullscreen-text">全螢幕</span></button>
+</header>
+<main>
+  <section class="intro"><div><h1>圓周滾動與弧長實驗室</h1><p class="subtitle">圓滾動一圈，會向前走多遠？</p></div></section>
+  <div id="g6-perimeter-modes" class="lab-controls"></div>
+  <section class="triangle-layout grade3-layout" aria-label="圓周滾動與弧長實驗室">
+    <div class="board-card grade3-board grade4-board" id="g4-board"></div>
+    <div class="readout-card">
+      <div id="g4-controls" class="lab-controls grade3-controls"></div>
+      <div id="g4-result" class="grade3-result" role="status"></div>
+      <div class="lab-controls grade3-controls">
+        <button id="g4-reset" type="button">↺ 重設</button>
+        <button id="g4-new" type="button">換一題</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="grade6-lab.js"></script></body></html>
