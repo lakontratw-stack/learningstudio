@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-3c1ce72022";
+const VERSION = "1.0.0-376f679ba6";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -16,6 +16,7 @@ const PRECACHE = [
   "./icons/icon.svg",
   "./icons/apple-touch-icon.png",
   "./css/app.css",
+  "./js/trial.js",
   "./js/brand.js",
   "./js/validator.js",
   "./js/visual.js",
@@ -34,6 +35,7 @@ const PRECACHE = [
   "./js/vocab-engine.js",
   "./js/vocab-export.js",
   "./js/demo-vocab.js",
+  "./js/trial-data.js",
   "./js/daily-bank.js",
   "./js/english.js",
   "./js/daily-engine.js",

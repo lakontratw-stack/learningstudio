@@ -23137,3 +23137,145 @@ button:not(.gm-grade),
     animation: none;
   }
 }
+
+/* ---------- 試用（js/trial.js） ---------- */
+.trial-bar {
+  position: sticky;
+  top: var(--top-h);
+  z-index: 24;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 6px var(--gutter);
+  background: var(--marker);
+  color: var(--ink);
+}
+.trial-bar[hidden] {
+  display: none;
+}
+.trial-note {
+  margin-left: 10px;
+}
+.trial-acts {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.trial-bar .button,
+.trial-bar button {
+  min-height: 44px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+body[data-mode="focus"] .trial-bar {
+  position: static;
+}
+.onboard-try-note {
+  margin-top: 12px;
+}
+.try-page {
+  display: grid;
+  gap: var(--s7);
+}
+.try-page > * {
+  min-width: 0;
+}
+.try-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+.try-head .mascot {
+  flex: none;
+  width: 104px;
+}
+.try-count {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+.try-list {
+  list-style: none;
+  margin: var(--s4) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.try-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 8px 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.try-what h3,
+.try-what p {
+  margin: 0;
+}
+.try-what p {
+  color: var(--ink-2);
+}
+.try-demos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+button.try-demo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 400;
+  box-shadow: none;
+}
+button.try-demo:hover {
+  border-color: var(--teal);
+}
+.try-demo b,
+.try-demo small {
+  display: block;
+}
+.try-demo small {
+  color: var(--ink-2);
+}
+.try-demo > .icon {
+  flex: none;
+}
+.try-ok {
+  flex: none;
+  color: var(--teal);
+}
+.try-end {
+  padding-top: var(--s5);
+}
+@media (max-width: 860px) {
+  .try-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .try-demos {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .trial-note {
+    display: none;
+  }
+  .try-head .mascot {
+    width: 72px;
+  }
+  button.try-demo {
+    padding: 10px;
+  }
+}
+@media print {
+  .trial-bar {
+    display: none;
+  }
+}
