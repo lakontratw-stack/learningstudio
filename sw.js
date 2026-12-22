@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-376f679ba6";
+const VERSION = "1.0.0-973dd1165b";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -78,10 +78,13 @@ const PRECACHE = [
   "./js/hear.js",
   "./js/mic-check.js",
   "./js/art.js",
+  "./js/trial-play.js",
   "./js/app.js",
   "./fonts/studio-serif-tc-ext.woff2",
   "./fonts/studio-serif-tc.woff2",
   "./fonts/studio-serif-latin.woff2",
+  "./icons/film-sky.webp",
+  "./icons/film-land.webp",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

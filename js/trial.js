@@ -158,40 +158,40 @@
   }
 
   // ---------- 試用清單：每個功能兩個示範 ----------
-  // go：網址；set：從這本單字本開始練習；who：先換成哪一位
+  // sample：清單上可以當場動手的小樣本（js/trial-play.js）；go：網址；set：從這本單字本開始練習；who：先換成哪一位
   const LIST = [
     {
       title: "學新的東西",
       items: [
-        { icon: "book", tone: "teal", name: "課程", line: "一次讀懂一個概念，再用自己的話說。", demos: [{ t: "神秘的天空", d: "已經讀完第一個概念，接著讀", go: "learn/course-trial-sky" }, { t: "土地的利用與變遷", d: "還沒開始，先選學習方式", go: "learn/course-trial-land" }] },
-        { icon: "play", tone: "coral", name: "電影課", line: "用動畫看懂一門課，遇到問題會停下來等你。", demos: [{ t: "神秘的天空", d: "太陽、行星和北極星", go: "film/sky" }, { t: "土地的利用與變遷", d: "臺灣的地形和開墾", go: "film/land" }] },
-        { icon: "pencil", tone: "sun", name: "每日五字", line: "每天學五個字，每個字寫一句話。", demos: [{ t: "今天的五個字", d: "從 Food 和點心兩個領域挑", go: "daily/today", who: KID }, { t: "大人的五個字", d: "從 AI 和 Business 挑", go: "daily/today", who: ADULT }] },
-        { icon: "math", tone: "sky", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },
-        { icon: "bulb", tone: "plum", name: "AI 小旅行", line: "用玩的認識 AI 怎麼讀字、怎麼猜字。", demos: [{ t: "切成小塊", d: "第 1 站", go: "ai-tour/1" }, { t: "字的地圖", d: "第 2 站", go: "ai-tour/2" }] },
+        { sample: "course", name: "課程", line: "一次讀懂一個概念，再用自己的話說。", demos: [{ t: "神秘的天空", d: "已經讀完第一個概念，接著讀", go: "learn/course-trial-sky" }, { t: "土地的利用與變遷", d: "還沒開始，先選學習方式", go: "learn/course-trial-land" }] },
+        { sample: "film", name: "電影課", line: "用動畫看懂一門課，遇到問題會停下來等你。", demos: [{ t: "神秘的天空", d: "太陽、行星和北極星", go: "film/sky" }, { t: "土地的利用與變遷", d: "臺灣的地形和開墾", go: "film/land" }] },
+        { sample: "daily", name: "每日五字", line: "每天學五個字，每個字寫一句話。", demos: [{ t: "今天的五個字", d: "從 Food 和點心兩個領域挑", go: "daily/today", who: KID }, { t: "大人的五個字", d: "從 AI 和 Business 挑", go: "daily/today", who: ADULT }] },
+        { sample: "clock", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },
+        { sample: "token", name: "AI 小旅行", line: "用玩的認識 AI 怎麼讀字、怎麼猜字。", demos: [{ t: "切成小塊", d: "第 1 站", go: "ai-tour/1" }, { t: "字的地圖", d: "第 2 站", go: "ai-tour/2" }] },
       ],
     },
     {
       title: "練習和複習",
       items: [
-        { icon: "cards", tone: "teal", name: "單字本", line: "六種題型輪流考，答錯的會再出現。", demos: [{ t: "職業單字", d: "練過幾個，有兩個答錯", set: "vset-trial-jobs" }, { t: "科學單字", d: "全部都是新字", set: "vset-trial-science" }] },
-        { icon: "calendar", tone: "coral", name: "段考複習", line: "選好範圍，App 排好每天讀什麼。", demos: [{ t: "自然段考", d: "6 天後，可以看重點、練題目", go: "exam/exam-trial-science" }, { t: "社會段考", d: "20 天後，可以印考卷", go: "exam/exam-trial-social" }] },
-        { icon: "mic", tone: "sun", name: "念念看", line: "錄下自己念的，和標準發音比一比。", demos: [{ t: "再念念看", d: "兩個還沒念清楚的字", go: "say" }, { t: "麥克風檢查", d: "看看這台裝置能不能錄音", go: "mic-check" }] },
-        { icon: "headphones", tone: "sky", name: "放著聽", line: "坐車或睡前，用聽的複習。", demos: [{ t: "最近學的字", d: "每日五字學過的", go: "listen/daily-recent" }, { t: "科學單字", d: "整本單字本", go: "listen/" + encodeURIComponent("set:vset-trial-science") }] },
+        { sample: "vocab", name: "單字本", line: "六種題型輪流考，答錯的會再出現。", demos: [{ t: "職業單字", d: "練過幾個，有兩個答錯", set: "vset-trial-jobs" }, { t: "科學單字", d: "全部都是新字", set: "vset-trial-science" }] },
+        { sample: "exam", name: "段考複習", line: "選好範圍，App 排好每天讀什麼。", demos: [{ t: "自然段考", d: "6 天後，可以看重點、練題目", go: "exam/exam-trial-science" }, { t: "社會段考", d: "20 天後，可以印考卷", go: "exam/exam-trial-social" }] },
+        { sample: "say", name: "念念看", line: "錄下自己念的，和標準發音比一比。", demos: [{ t: "再念念看", d: "兩個還沒念清楚的字", go: "say" }, { t: "麥克風檢查", d: "看看這台裝置能不能錄音", go: "mic-check" }] },
+        { sample: "listen", name: "放著聽", line: "坐車或睡前，用聽的複習。", demos: [{ t: "最近學的字", d: "每日五字學過的", go: "listen/daily-recent" }, { t: "科學單字", d: "整本單字本", go: "listen/" + encodeURIComponent("set:vset-trial-science") }] },
       ],
     },
     {
       title: "放鬆一下",
       items: [
-        { icon: "gamepad", tone: "plum", name: "小遊戲", line: "用學過的字玩，一共 11 種。", demos: [{ t: "解釋猜謎", d: "看英文解釋猜字", go: "play/riddle" }, { t: "語塊翻翻牌", d: "翻牌配對英文和中文", go: "play/memory" }] },
-        { icon: "brain", tone: "coral", name: "動腦", line: "不考學校的東西，一共 10 種邏輯遊戲。", demos: [{ t: "找規律", d: "下一個圖形是哪一個", go: "brain/sequence" }, { t: "小數獨", d: "每一列、每一行都不重複", go: "brain/sudoku" }] },
-        { icon: "trophy", tone: "sun", name: "集章本", line: "做完就蓋章，集滿換家長準備的獎勵。", demos: [{ t: "看集章本", d: "幫說說換上新衣服", go: "stamps" }, { t: "每週任務", d: "三個任務都完成，多一個章", go: "play" }] },
+        { sample: "memory", name: "小遊戲", line: "用學過的字玩，一共 11 種。", demos: [{ t: "解釋猜謎", d: "看英文解釋猜字", go: "play/riddle" }, { t: "語塊翻翻牌", d: "翻牌配對英文和中文", go: "play/memory" }] },
+        { sample: "brain", name: "動腦", line: "不考學校的東西，一共 10 種邏輯遊戲。", demos: [{ t: "找規律", d: "下一個圖形是哪一個", go: "brain/sequence" }, { t: "小數獨", d: "每一列、每一行都不重複", go: "brain/sudoku" }] },
+        { sample: "stamps", name: "集章本", line: "做完就蓋章，集滿換家長準備的獎勵。", demos: [{ t: "看集章本", d: "幫說說換上新衣服", go: "stamps" }, { t: "每週任務", d: "三個任務都完成，多一個章", go: "play" }] },
       ],
     },
     {
       title: "家長看的",
       items: [
-        { icon: "chart", tone: "teal", name: "學習狀況", line: "這週學了什麼、哪裡還不熟。", demos: [{ t: "家長專區", d: "兩位的學習狀況和週報", go: "parent" }, { t: "我的句子本", d: "每日五字寫過的句子", go: "daily/book" }] },
-        { icon: "edit", tone: "sky", name: "準備教材", line: "把課本或單字表交給 AI 整理。", demos: [{ t: "備課工作室", d: "把課文變成課程", go: "teacher" }, { t: "新增單字本", d: "把單字表變成練習", go: "vocab/new" }] },
+        { sample: "report", name: "學習狀況", line: "這週學了什麼、哪裡還不熟。", demos: [{ t: "家長專區", d: "兩位的學習狀況和週報", go: "parent" }, { t: "我的句子本", d: "每日五字寫過的句子", go: "daily/book" }] },
+        { sample: "teach", name: "準備教材", line: "把課本或單字表交給 AI 整理。", demos: [{ t: "備課工作室", d: "把課文變成課程", go: "teacher" }, { t: "新增單字本", d: "把單字表變成練習", go: "vocab/new" }] },
       ],
     },
   ];

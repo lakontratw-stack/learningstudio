@@ -9049,7 +9049,7 @@
     const bar = mathLayer.el.querySelector(".ml-bar");
     const st = currentStudent();
     const best = mathBest(st && st.id, u);
-    bar.innerHTML = `<a class="ml-back" href="#math" aria-label="回到數學實驗室">${icon("back")}<span>數學實驗室</span></a><p class="ml-now"><b>${E(u.title)}</b><small>${E(mathWhere(u))}</small></p>${best ? `<p class="ml-best"><span>最好</span>${mathDots(best)}</p>` : ""}${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
+    bar.innerHTML = `<a class="ml-back" href="${TRIAL ? "#try" : "#math"}" aria-label="回到${TRIAL ? "試用清單" : "數學實驗室"}">${icon("back")}<span>${TRIAL ? "試用清單" : "數學實驗室"}</span></a><p class="ml-now"><b>${E(u.title)}</b><small>${E(mathWhere(u))}</small></p>${best ? `<p class="ml-best"><span>最好</span>${mathDots(best)}</p>` : ""}${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
     const ask = bar.querySelector(".ml-ask");
     if (ask) ask.onclick = () => mathHelp(u, !mathLayer.help);
     if (mathLayer.help && mathLayer.help !== u.id) mathHelp(u, true);
@@ -12715,41 +12715,67 @@
       return new Set();
     }
   };
+  const TRIAL_AT = "learning-studio-lite-v2:trial-at"; // 看到一天裡的哪一段、剛剛打開的示範
+  const trialAt = () => {
+    try {
+      const v = JSON.parse(deviceGet(TRIAL_AT) || "{}");
+      return v && typeof v === "object" ? v : {};
+    } catch (_) {
+      return {};
+    }
+  };
+  const trialKeep = (patch) => deviceSet(TRIAL_AT, JSON.stringify({ ...trialAt(), ...patch }));
+  const trialDemos = () => (TRIAL ? L.Trial.LIST.flatMap((g, part) => g.items.flatMap((x) => x.demos.map((d, i) => ({ id: `${x.name}:${i}`, name: x.name, d, part })))) : []);
   function trialPage() {
     if (!TRIAL) {
       L.Router.go("home");
       return;
     }
-    const seen = trialSeen();
-    const all = L.Trial.LIST.flatMap((x) => x.items);
-    const tried = all.filter((x) => x.demos.some((_, i) => seen.has(`${x.name}:${i}`))).length;
-    main.innerHTML = `<div class="try-page"><header class="try-head">${Art.mascot("hello")}<div><h1>每個功能都玩玩看</h1><p class="lead">每個功能放了兩個示範，點了就能玩，不用照順序。看完按上面的「試用清單」回到這裡。</p><p class="try-count">${tried ? `試過 ${tried} 個功能，一共 ${all.length} 個` : `一共 ${all.length} 個功能`}</p></div></header>${L.Trial.LIST.map(
-      (g, gi) =>
-        `<section aria-labelledby="try-${gi}"><h2 id="try-${gi}">${E(g.title)}</h2><ul class="try-list">${g.items
-          .map(
-            (x) =>
-              `<li class="try-item"><span class="t-sc-icon tone-${x.tone}" aria-hidden="true">${icon(x.icon)}</span><div class="try-what"><h3>${E(x.name)}</h3><p>${E(x.line)}</p></div><div class="try-demos">${x.demos
-                .map((d, i) => {
-                  const id = `${x.name}:${i}`;
-                  const done = seen.has(id);
-                  return `<button type="button" class="try-demo${done ? " is-done" : ""}" data-try="${E(id)}"><span><b>${E(d.t)}</b><small>${E(d.d)}</small></span>${done ? `<span class="try-ok">${icon("check")}<span class="visually-hidden">試過了</span></span>` : icon("next")}</button>`;
-                })
-                .join("")}</div></li>`,
-          )
-          .join("")}</ul></section>`,
-    ).join("")}<section class="try-end"><h2>想用在自己家裡？</h2><p>結束試用後，寫下孩子的名字，或從備份還原，就能開始。</p><div class="actions"><button type="button" class="big" data-trial-stop>結束試用，開始設定 ${icon("arrow")}</button></div></section></div>`;
-    main.querySelectorAll("[data-try]").forEach((b) => (b.onclick = safe(() => openTrial(b.dataset.try))));
-    bindTrialStop(main);
+    const st = currentStudent();
+    const at = trialAt();
+    L.TrialPlay.render(main, {
+      seen: trialSeen(),
+      part: Number.isInteger(at.part) && L.TrialPlay.PARTS[at.part] ? at.part : 0,
+      icon,
+      still: reduceMotion(),
+      speak: (w) => speak(w),
+      split: (w) => (L.TinyLM && st ? L.TinyLM.split(L.TinyLM.bpeFor(state, st.id), w).map((x) => x.text) : [w]),
+      open: safe((id) => openTrial(id)),
+      onPart: (part) => trialKeep({ part }),
+      bindStop: bindTrialStop,
+    });
+    // 從示範回來：停在剛剛那個功能的地方，不用從頭找
+    if (at.last && lastPath && lastPath !== "try") {
+      const name = at.last.split(":")[0];
+      const plate = [...main.querySelectorAll(".ty-plate")].find((x) => x.dataset.name === name);
+      if (plate) requestAnimationFrame(() => plate.scrollIntoView({ block: "center" }));
+    }
   }
   function openTrial(id) {
-    const [name, i] = id.split(":");
-    const x = L.Trial.LIST.flatMap((g) => g.items).find((y) => y.name === name);
-    const d = x.demos[Number(i)];
-    const who = d.who || L.Trial.KID;
+    const x = trialDemos().find((y) => y.id === id);
+    if (!x) throw Error("找不到這個示範。");
+    const who = x.d.who || L.Trial.KID;
     if (state.currentStudent !== who) mutate((s) => L.Profiles.select(s, who));
     deviceSet(TRIAL_SEEN, JSON.stringify([...trialSeen().add(id)]));
-    if (d.set) startVocab({ setId: d.set, mode: "set", back: { href: "#try", label: "回到試用清單" } });
-    else L.Router.go(d.go);
+    trialKeep({ part: x.part, last: id });
+    if (x.d.set) startVocab({ setId: x.d.set, mode: "set", back: { href: "#try", label: "回到試用清單" } });
+    else L.Router.go(x.d.go);
+  }
+  // 橫條：現在試的是哪一個、還沒試過的下一個
+  function updateTrialBar(path) {
+    if (!TRIAL) return;
+    const bar = $("#trial-bar");
+    const list = trialDemos();
+    const at = path === "try" ? -1 : list.findIndex((x) => x.id === trialAt().last);
+    const seen = trialSeen();
+    const next = at < 0 ? null : [...list.slice(at + 1), ...list.slice(0, at)].find((x) => !seen.has(x.id));
+    bar.querySelector("b").textContent = at < 0 ? "試用中" : `試用：${list[at].name}`;
+    const b = $("#trial-next");
+    b.hidden = !next;
+    if (next) {
+      b.innerHTML = `<span>下一個：${E(next.d.t)}</span>${icon("arrow")}`;
+      b.onclick = safe(() => openTrial(next.id));
+    }
   }
   function bindTrialStop(root) {
     root.querySelectorAll("[data-trial-stop]").forEach(
@@ -12807,7 +12833,7 @@
     if (step === "welcome") {
       main.innerHTML = onboardShell(
         step,
-        `<div class="onboard-hero"><div><p class="kicker">歡迎使用 ${E(Brand.name)} ${E(Brand.edition)}</p><h1 class="display"><span class="ph">陪孩子把理解，</span><span class="ph">變成<em>自己的話。</em></span></h1><p class="lead">${E(Brand.description)}</p><div class="actions"><button id="onboard-go" class="big">開始設定（約 1 分鐘）${icon("arrow")}</button>${L.Trial && !L.Trial.on ? `<button id="onboard-try" class="secondary big">${icon("play")}先試用每個功能</button>` : ""}<button id="onboard-skip" class="quiet">直接進入，稍後再設定</button></div>${L.Trial && !L.Trial.on ? '<p class="muted onboard-try-note">試用裡已經放好示範課程、單字和遊戲。試用時做的練習不會留下來。</p>' : ""}</div><div class="onboard-art" aria-hidden="true">${Art.doodle("stars")}<div class="sheet"><small>今天的思考筆記</small><p>我懂了，<br>所以我能解釋。</p><span class="scribble"></span><span class="scribble"></span></div>${Art.stamp("懂了")}${Art.mascot("hello")}</div></div><ol class="onboard-flow"><li>${icon("pencil")}<strong>家長備課</strong><span>把課本、講義和單字表交給 AI，整理成課程和單字本。</span></li><li>${icon("book")}<strong>孩子理解</strong><span>一次一個概念：讀懂、試試看；單字每天複習一點。</span></li><li>${icon("chat")}<strong>用自己的話說</strong><span>說給別人聽，才是真的懂了。每個孩子有自己的進度。</span></li></ol><div class="privacy-promise">${icon("shield")}<div><strong>你的資料只在這台裝置</strong><p>不用註冊帳號。孩子的名字和學習紀錄只存在這台裝置，我們看不到。整理教材時，用的是你自己的 ChatGPT 或 AI 帳號，我們不另外收費。</p></div></div><details class="onboard-restore"><summary>已經有備份檔？從備份還原</summary><div class="filepick"><label for="onboard-restore" class="button secondary">${icon("upload")}選擇備份檔（.json）</label><input type="file" id="onboard-restore" class="visually-hidden" accept=".json,application/json"></div><div id="onboard-restore-preview"></div></details><p class="onboard-legal">開始使用即表示你同意<a href="#terms">使用條款</a>與<a href="#privacy">隱私權政策</a>。</p>`,
+        `<div class="onboard-hero"><div><p class="kicker">歡迎使用 ${E(Brand.name)} ${E(Brand.edition)}</p><h1 class="display"><span class="ph">陪孩子把理解，</span><span class="ph">變成<em>自己的話。</em></span></h1><p class="lead">${E(Brand.description)}</p><div class="actions"><button id="onboard-go" class="big">開始設定（約 1 分鐘）${icon("arrow")}</button><button id="onboard-skip" class="quiet">直接進入，稍後再設定</button></div></div><div class="onboard-art" aria-hidden="true">${Art.doodle("stars")}<div class="sheet"><small>今天的思考筆記</small><p>我懂了，<br>所以我能解釋。</p><span class="scribble"></span><span class="scribble"></span></div>${Art.stamp("懂了")}${Art.mascot("hello")}</div></div>${L.Trial && !TRIAL ? `<button type="button" id="onboard-try" class="onboard-try"><svg viewBox="0 0 1000 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path class="a" d="M560 132A160 108 0 0 1 880 132"/><circle class="s1" cx="607" cy="56" r="13"/><circle class="s2" cx="720" cy="24" r="13"/><circle class="s3" cx="833" cy="56" r="13"/><path class="h" d="M0 150v-14c190 12 380 0 560-8s300-2 440 8v14z"/></svg><span><b>先試用每個功能</b><small>14 個功能都放好示範，現在就能玩。</small></span>${icon("arrow")}</button>` : ""}<ol class="onboard-flow"><li>${icon("pencil")}<strong>家長備課</strong><span>把課本、講義和單字表交給 AI，整理成課程和單字本。</span></li><li>${icon("book")}<strong>孩子理解</strong><span>一次一個概念：讀懂、試試看；單字每天複習一點。</span></li><li>${icon("chat")}<strong>用自己的話說</strong><span>說給別人聽，才是真的懂了。每個孩子有自己的進度。</span></li></ol><div class="privacy-promise">${icon("shield")}<div><strong>你的資料只在這台裝置</strong><p>不用註冊帳號。孩子的名字和學習紀錄只存在這台裝置，我們看不到。整理教材時，用的是你自己的 ChatGPT 或 AI 帳號，我們不另外收費。</p></div></div><details class="onboard-restore"><summary>已經有備份檔？從備份還原</summary><div class="filepick"><label for="onboard-restore" class="button secondary">${icon("upload")}選擇備份檔（.json）</label><input type="file" id="onboard-restore" class="visually-hidden" accept=".json,application/json"></div><div id="onboard-restore-preview"></div></details><p class="onboard-legal">開始使用即表示你同意<a href="#terms">使用條款</a>與<a href="#privacy">隱私權政策</a>。</p>`,
       );
       button("onboard-go", () => {
         onboard.step = "pin";
@@ -13068,6 +13094,7 @@
     // 換頁：放著聽停下來，螢幕不用再保持亮著
     if (listenPlayer) listenStop();
     setShell(routePath);
+    updateTrialBar(routePath);
     try {
       renderRoute();
     } finally {

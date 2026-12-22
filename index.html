@@ -66,9 +66,10 @@
       ><button type="button" id="update-now">立即更新</button>
     </div>
     <div id="trial-bar" class="trial-bar" hidden>
-      <span><b>試用中</b><span class="trial-note">內容都是示範，不會留下紀錄</span></span
+      <span class="trial-now"><b>試用中</b><span class="trial-note">內容都是示範，不會留下紀錄</span></span
       ><span class="trial-acts"
-        ><a class="button secondary small" href="#try">試用清單</a
+        ><a class="button secondary small" href="#try">清單</a
+        ><button type="button" class="small" id="trial-next" hidden></button
         ><button type="button" class="quiet small" data-trial-stop>結束試用</button></span
       >
     </div>
@@ -146,6 +147,7 @@
     <script src="js/hear.js"></script>
     <script src="js/mic-check.js"></script>
     <script src="js/art.js"></script>
+    <script src="js/trial-play.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
