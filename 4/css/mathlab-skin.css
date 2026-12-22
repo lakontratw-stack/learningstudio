@@ -1,0 +1,258 @@
+/* 數學實驗室單元內頁的外觀（2026-12-22）：和 App 的數學實驗室同一套設計。
+   mathlab/ 的每個網頁由 tools/mathlab.cjs 在 </head> 前加一行連結、在 <html> 標上領域（data-f），
+   所以那邊更新時，重新放進來就會自動套上。這裡只管外觀；出題、計算、批改的程式都沒有動。 */
+@font-face {
+  font-family: "Studio Serif";
+  src: url("../fonts/studio-serif-tc-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;
+}
+@font-face {
+  font-family: "Studio Serif";
+  src: url("../fonts/studio-serif-tc.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+2014, U+2026, U+00B7, U+2027, U+2018-201D;
+}
+@font-face {
+  font-family: "Studio Serif";
+  src: url("../fonts/studio-serif-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+:root {
+  --paper: #f6f2e8; --sheet: #fffdf8; --ink: #10302c; --ink2: #34504b; --line: #ddd7c7; --line2: #b3ad9a; --coral: #d2522e; --coralink: #ad3b1a;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+  --serif: "Studio Serif", "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", serif;
+  --f: #d5e8da;
+}
+html[data-f="num"] { --f: #f9dccd; }
+html[data-f="size"] { --f: #cfe4ee; }
+html[data-f="form"] { --f: #d5e8da; }
+html[data-f="data"] { --f: #e4daec; }
+
+/* ---------- 整頁 ---------- */
+html[data-f] { background: var(--paper); }
+html[data-f] body[data-site-layout] { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+html[data-f] body[data-site-layout] > .site-header, html[data-f] body[data-site-layout] .site-feedback-launcher, html[data-f] body[data-site-layout] .site-feedback-dialog, html[data-f] body[data-site-layout] main .eyebrow { display: none; }
+html[data-f] body[data-site-layout] > main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 40px; }
+html[data-f] body[data-site-layout] main :is(h1, h2, h3) { color: var(--ink); font-family: var(--serif); font-weight: 700; letter-spacing: 0; text-wrap: balance; }
+html[data-f] body[data-site-layout] main h2 { font-size: 24px; line-height: 1.35; }
+html[data-f] body[data-site-layout] main h3 { font-size: 19px; line-height: 1.4; }
+html[data-f] body[data-site-layout] main p { line-height: 1.7; }
+html[data-f] body[data-site-layout] main a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+html[data-f] body[data-site-layout] main :is(button, select, input, summary, a, [tabindex]):focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+
+/* ---------- 開頭：接著 App 上方那一條，同一個領域的顏色鋪滿 ---------- */
+html[data-f] body[data-site-layout] > main > .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin: 0 calc(50% - 50vw) 36px; padding: clamp(24px, 4.4vw, 56px) max(clamp(16px, 4vw, 40px), calc(50vw - 580px)) clamp(26px, 4vw, 48px); background: var(--f); text-align: left; }
+html[data-f] body[data-site-layout] > main > .intro h1 { margin: 0; font-size: clamp(34px, 5.2vw, 68px); line-height: 1.12; letter-spacing: -0.01em; text-align: left; }
+html[data-f] body[data-site-layout] > main > .intro h1 span { display: inline-block; margin: 0; color: inherit; }
+html[data-f] body[data-site-layout][data-site-layout="quiz"] > main > .intro h1 span { display: block; }
+html[data-f] body[data-site-layout] > main > .intro p, html[data-f] body[data-site-layout] > main > .intro .subtitle { max-width: 34em; margin: 12px 0 0; color: var(--ink2); font-size: clamp(16px, 1.5vw, 19px); text-align: left; }
+html[data-f] body[data-site-layout] > main > .intro:not(:has(> div)) { display: grid; gap: 0; justify-content: start; align-items: start; }
+html[data-f] body[data-site-layout] .lesson-tag, html[data-f] body[data-site-layout] .intro-question { margin: 0; color: var(--ink2); font-size: 16px; }
+html[data-f] body[data-site-layout] .lesson-tag > span, html[data-f] body[data-site-layout] .intro-question > span, html[data-f] body[data-site-layout] .quiz-guide > span { display: none; }
+html[data-f] body[data-site-layout] .lesson-tag strong { margin: 0; color: var(--ink); font-size: 18px; font-weight: 700; }
+html[data-f] body[data-site-layout] > main > .intro .intro-question p { margin: 0; font-size: 16px; }
+
+/* 先想一想：一句大大的問題，不是一條小字 */
+html[data-f] body[data-site-layout] .teacher-prompt { display: block; margin: 0 0 28px; padding: 0; background: none; }
+html[data-f] body[data-site-layout] .teacher-prompt > span { display: block; padding: 0; border: 0; color: var(--ink2); font-size: 15px; font-weight: 700; }
+html[data-f] body[data-site-layout] .teacher-prompt p { max-width: 30em; margin: 2px 0 0; font-family: var(--serif); font-size: clamp(20px, 2.1vw, 27px); font-weight: 600; line-height: 1.5; }
+
+/* ---------- 實驗台：圖是主角，控制放旁邊，不加框和陰影 ---------- */
+html[data-f] body[data-site-layout] .triangle-layout, html[data-f] body[data-site-layout] #panel-sides .triangle-layout, html[data-f] body[data-site-layout] .grade3-layout, html[data-f] body[data-site-layout] .workspace { gap: 28px clamp(24px, 3.4vw, 48px); }
+html[data-f] body[data-site-layout] :is(.board-card, .visual-panel, .bags-panel, .board-panel) { padding: clamp(14px, 2vw, 26px); border: 0; border-radius: 6px; background: var(--sheet); box-shadow: none; }
+html[data-f] body[data-site-layout] :is(.readout-card, .workspace > .controls, .control-panel) { padding: 4px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html[data-f] body[data-site-layout] .grade3-layout > .readout-card, html[data-f] body[data-site-layout] .triangle-layout > .readout-card { border-top: 2px solid var(--ink); padding-top: 18px; }
+html[data-f] body[data-site-layout] :is(#lab-drawing, #polygon-board, .angle-board, .area-stage, .number-stage, .diagram-wrap, .grade3-board, .result-board svg, .distribution-panel) { background-color: var(--sheet); background-image: none; border-radius: 6px; }
+html[data-f] body[data-site-layout] .area-stage #lab-drawing { background: none; }
+html[data-f] body[data-site-layout] :is(#lab-drawing text, #polygon-board text) { font-family: var(--sans); fill: var(--ink); }
+html[data-f] body[data-site-layout] #polygon-board .outline { fill: var(--f); stroke: var(--ink); }
+html[data-f] body[data-site-layout] #polygon-board :is(.cut, .marker) { stroke: var(--ink); }
+html[data-f] body[data-site-layout] #polygon-board .target[data-state="start"] .marker { fill: var(--ink); }
+html[data-f] body[data-site-layout] :is(.board-heading, .canvas-top, .panel-heading) h2 { font-size: 22px; }
+html[data-f] body[data-site-layout] :is(.board-heading > span, .badge, .range-hint, .range-labels, .diagram-note, .board-note, .strip-help, .lab-drag-hint, .rounding-note, .field-help, .legend, .result-caption, .control-help, .limit-note, .switch-note, .panel-description, .board-legend, .counting-note > span, .bag-total span, .sample-row, .sample-row button, .hint, .drag-tip, .toggle, summary span) { color: var(--ink2); font-size: 15px; letter-spacing: 0; line-height: 1.6; }
+html[data-f] body[data-site-layout] .canvas-top, html[data-f] body[data-site-layout] .field-label, html[data-f] body[data-site-layout] .result-label, html[data-f] body[data-site-layout] .check, html[data-f] body[data-site-layout] .separation-control label, html[data-f] body[data-site-layout] .point-controls label, html[data-f] body[data-site-layout] .prediction label, html[data-f] body[data-site-layout] .prediction legend, html[data-f] body[data-site-layout] .prediction-feedback, html[data-f] body[data-site-layout] .result-explain, html[data-f] body[data-site-layout] .learning-note, html[data-f] body[data-site-layout] .learning-note p, html[data-f] body[data-site-layout] .tip p, html[data-f] body[data-site-layout] #selection-status, html[data-f] body[data-site-layout] .strip-length, html[data-f] body[data-site-layout] .strip-name, html[data-f] body[data-site-layout] .record-card > p, html[data-f] body[data-site-layout] .teaching-guide, html[data-f] body[data-site-layout] .teaching-guide p, html[data-f] body[data-site-layout] .polygon-note, html[data-f] body[data-site-layout] .angle-total span, html[data-f] body[data-site-layout] .extra-field { color: var(--ink2); font-size: 15px; line-height: 1.65; }
+html[data-f] body[data-site-layout] .badge { padding: 0; border-radius: 0; background: none; font-weight: 700; }
+html[data-f] body[data-site-layout] .live-dot { display: none; }
+html[data-f] body[data-site-layout] :is(.step, .section .step) { padding: 0; border: 0; background: none; color: var(--coralink); font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: 1.35; }
+html[data-f] body[data-site-layout] :is(.section-title, .section-heading) h2 { font-size: 20px; }
+html[data-f] body[data-site-layout] :is(.divider, .control-divider) { background: var(--line); }
+
+/* ---------- 按鈕：選起來是墨色，其他是線框 ---------- */
+html[data-f] body[data-site-layout] main button { font-family: var(--sans); }
+html[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls button, .grade3-controls button, .grade3-control-buttons button, .toolbar button, .polygon-toolbar button, .side-controls button, .cup-actions button, .button-row button, .presets button, .check-row button, .shape-presets button, .small-button, .new-set, .factor-picker button, .remove-button, .sort-pool button, .sort-answer button, .experiment button, .clock-buttons button, .stage-actions button, .choices button) { min-height: 46px; padding: 8px 16px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); box-shadow: none; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.3; }
+html[data-f] body[data-site-layout] main :is(.lab-controls, .grade3-controls, .side-controls, .shape-presets, .presets) { gap: 10px; }
+html[data-f] body[data-site-layout] main:not(#_) .factor-picker button { padding: 6px 0; }
+html[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls, .grade3-controls, .grade3-control-buttons, .side-controls, .factor-picker, .shape-presets, .presets) button[aria-pressed="true"], html[data-f] body[data-site-layout] main:not(#_) .area-stage-top button { background: var(--ink) !important; border-color: var(--ink); color: var(--sheet) !important; }
+html[data-f] body[data-site-layout] main:not(#_) :is(button.primary, .primary, .check-answer, .add-button) { min-height: 50px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--sheet); font-size: 17px; font-weight: 700; }
+html[data-f] body[data-site-layout] main:not(#_) :is(button.primary, .check-answer, .add-button):disabled { border-color: var(--ink); background: var(--ink); color: var(--sheet); opacity: 0.4; }
+html[data-f] body[data-site-layout] main button:disabled { opacity: 0.4; }
+html[data-f] body[data-site-layout] main:not(#_) :is(.reset, .reset-button) { min-height: 44px; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) {
+  html[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls button, .grade3-controls button, .grade3-control-buttons button, .toolbar button, .polygon-toolbar button, .side-controls button, .cup-actions button, .button-row button, .presets button, .check-row button, .shape-presets button, .new-set, .factor-picker button, .remove-button, .sort-pool button, .experiment button, .clock-buttons button):hover:not(:disabled) { background: var(--f); }
+  html[data-f] body[data-site-layout] main:not(#_) :is(button.primary, .check-answer, .add-button):hover:not(:disabled) { background: #1f4a43; }
+}
+html[data-f] body[data-site-layout] main :is(select, input[type="text"], input[type="number"]) { min-height: 46px; border: 1.5px solid var(--ink); border-radius: 6px; background-color: var(--sheet); color: var(--ink); font-family: var(--sans); font-size: 17px; }
+html[data-f] body[data-site-layout] main select { padding: 6px 10px; }
+html[data-f] body[data-site-layout] main input:is([type="range"], [type="checkbox"], [type="radio"]) { accent-color: var(--coral); }
+html[data-f] body[data-site-layout] main .lab-controls label { font-size: 16px; }
+html[data-f] body[data-site-layout] main .lab-controls input[type="range"] { width: min(220px, 40vw); min-height: 32px; }
+/* 分頁 */
+html[data-f] body[data-site-layout] .activity-tabs { gap: 28px; border-bottom: 2px solid var(--ink); }
+html[data-f] body[data-site-layout] .activity-tabs button { min-height: 48px; padding: 10px 0; color: var(--ink2); font-size: 17px; border-bottom: 6px solid transparent; }
+html[data-f] body[data-site-layout] .activity-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--coral); }
+html[data-f] body[data-site-layout] .tabs { padding: 0; border: 1.5px solid var(--ink); border-radius: 6px; background: none; overflow: hidden; }
+html[data-f] body[data-site-layout] .tabs button { min-height: 46px; border-radius: 0; color: var(--ink); font-size: 16px; }
+html[data-f] body[data-site-layout] .tabs button[aria-selected="true"] { background: var(--ink); box-shadow: none; color: var(--sheet); }
+
+/* ---------- 找到的規律、算式：用大字說 ---------- */
+html[data-f] body[data-site-layout] :is(.lab-equation, .angle-total, #result:not(.result), .thought) { padding: 14px 18px; border: 0; border-radius: 6px; background: var(--f); color: var(--ink); }
+html[data-f] body[data-site-layout] .lab-equation { font-family: var(--serif); font-size: clamp(20px, 2.2vw, 28px); line-height: 1.45; }
+html[data-f] body[data-site-layout] #polygon-board ~ #result strong, html[data-f] body[data-site-layout] #result strong, html[data-f] body[data-site-layout] .angle-total strong { color: var(--ink); font-family: var(--serif); }
+html[data-f] body[data-site-layout] .angle-total strong { font-size: 46px; line-height: 1.2; }
+html[data-f] body[data-site-layout] .angle-row { border-color: var(--line); }
+html[data-f] body[data-site-layout] .angle-row span { font-size: 17px; font-weight: 700; }
+html[data-f] body[data-site-layout] .angle-row strong { font-family: var(--serif); font-size: 32px; font-weight: 700; }
+html[data-f] body[data-site-layout] :is(#lab-result, #number-result, #g4-result, .readout-card, #observation) { font-size: 17px; }
+html[data-f] body[data-site-layout] .grade3-result { font-size: 18px; }
+html[data-f] body[data-site-layout] :is(.grade3-angle-result, .grade3-angle-name) { color: var(--ink); font-family: var(--serif); }
+html[data-f] body[data-site-layout] :is(.factor-chip, .g6-ratio-value) { border-radius: 6px; background: var(--f); color: var(--ink); }
+html[data-f] body[data-site-layout] .pair-entry { background: none; padding: 0; }
+html[data-f] body[data-site-layout] .trial-list button { border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); color: var(--ink); font-weight: 700; }
+html[data-f] body[data-site-layout] .trial-list button.tested { border-color: var(--line2); background: none; color: var(--ink2); }
+html[data-f] body[data-site-layout] .trial-list button.success { border-color: var(--ink); background: var(--f); color: var(--ink); }
+html[data-f] body[data-site-layout] .trial-list button.current { outline: 3px solid var(--coral); }
+html[data-f] body[data-site-layout] .frame-label { color: var(--ink); font-size: 13px; }
+html[data-f] body[data-site-layout] .group-frame { border-color: var(--ink2); border-radius: 6px; background: color-mix(in srgb, var(--f) 45%, transparent); }
+html[data-f] body[data-site-layout] .results { border-color: var(--line); }
+html[data-f] body[data-site-layout] .result.selected { background: #e3f0e7; }
+html[data-f] body[data-site-layout] .result.remaining { background: #fbeec9; }
+html[data-f] body[data-site-layout] .result-value { color: var(--ink) !important; font-family: var(--serif); }
+html[data-f] body[data-site-layout] .number-wrap { padding: 4px 14px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); }
+html[data-f] body[data-site-layout] main .number-wrap input[type="number"] { min-height: 56px; border: 0; background: none; color: var(--ink); font-family: var(--serif); font-size: 40px; }
+html[data-f] body[data-site-layout] .tip { padding: 0; background: none; }
+html[data-f] body[data-site-layout] .tip > span { display: none; }
+html[data-f] body[data-site-layout] :is(.record-card, .discovery) { margin-top: 28px; }
+html[data-f] body[data-site-layout] :is(th, td) { border-color: var(--line); font-size: 15px; }
+html[data-f] body[data-site-layout] th { background: none; color: var(--ink2); font-weight: 700; }
+html[data-f] body[data-site-layout] :is(.teaching-guide, details:not(.solution)) { padding: 14px 0 0; border: 0; border-top: 1px solid var(--line2); border-radius: 0; background: none; }
+html[data-f] body[data-site-layout] summary { min-height: 32px; color: var(--ink); font-size: 16px; font-weight: 700; }
+html[data-f] body[data-site-layout] :is(.strip, .strip-option) { min-height: 48px; border: 1.5px solid var(--line2); border-radius: 6px; background: var(--sheet); color: var(--ink); }
+html[data-f] body[data-site-layout] :is(.strip, .strip-option)[aria-pressed="true"] { border-color: var(--ink); background: var(--f); box-shadow: inset 0 0 0 1px var(--ink); }
+html[data-f] body[data-site-layout] .prediction { border: 1.5px solid var(--ink); border-radius: 6px; }
+html[data-f] body[data-site-layout] .result-message { color: var(--ink); font-family: var(--serif); font-size: 24px; }
+html[data-f] body[data-site-layout] .inequalities li { border-radius: 6px; background: #e3f0e7; color: var(--ink); font-size: 16px; }
+html[data-f] body[data-site-layout] .inequalities li.fail { background: #fbe3d8; color: var(--ink); }
+
+/* ---------- 二年級：天平、量杯、時鐘、餅乾袋 ---------- */
+html[data-f] body[data-site-layout] main > section:is(.lab, .sorting), html[data-f] body[data-site-layout] .capacity-lesson > section { margin: 0 0 44px; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-f] body[data-site-layout] main > section > h2 { align-items: baseline; font-size: clamp(24px, 2.6vw, 32px); }
+html[data-f] body[data-site-layout] main > section > h2 > span { display: inline; width: auto; height: auto; background: none; color: var(--coralink); font-size: 1.25em; }
+html[data-f] body[data-site-layout] .toolbar { margin: 0 0 28px; }
+html[data-f] body[data-site-layout] .object { border: 0; border-radius: 6px; background: var(--sheet); color: var(--ink); font-size: 17px; }
+html[data-f] body[data-site-layout] .object .emoji { font-size: 52px; }
+html[data-f] body[data-site-layout] :is(.object, .slot) small { color: var(--ink2); font-size: 14px; }
+html[data-f] body[data-site-layout] .result { color: var(--ink); }
+html[data-f] body[data-site-layout] p.result { font-family: var(--serif); font-size: clamp(22px, 2.6vw, 30px); }
+html[data-f] body[data-site-layout] .slot { border: 2px dashed var(--line2); border-radius: 6px; color: var(--ink2); }
+html[data-f] body[data-site-layout] .slot button { border: 0; border-radius: 4px; background: var(--f); color: var(--ink); }
+html[data-f] body[data-site-layout] :is(.direction, .direction span) { color: var(--ink); font-size: 16px; }
+html[data-f] body[data-site-layout] .vessel-card { padding: 18px 12px; border: 0; border-radius: 6px; background: var(--sheet); }
+html[data-f] body[data-site-layout] .highest-cup { box-shadow: inset 0 0 0 3px var(--ink); }
+html[data-f] body[data-site-layout] main > aside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; margin: 40px 0 0; padding: 20px 0 0; border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; }
+html[data-f] body[data-site-layout] main > aside strong { color: var(--ink); font-family: var(--serif); font-size: 22px; }
+html[data-f] body[data-site-layout] main > aside p { grid-column: 2; max-width: 40em; font-size: 16px; }
+html[data-f] body[data-site-layout] .workspace:has(.clock-panel) { margin: 0; padding: 0; border: 0; background: none; }
+html[data-f] body[data-site-layout] .clock-panel { padding: 22px; border-radius: 6px; background: var(--sheet); }
+html[data-f] body[data-site-layout] .time-card { padding: 0 0 18px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; text-align: left; }
+html[data-f] body[data-site-layout] .time-card p { color: var(--ink2); }
+html[data-f] body[data-site-layout] .digital { justify-content: flex-start; margin: 0; font-family: var(--serif); font-size: clamp(72px, 9vw, 116px); line-height: 1.1; letter-spacing: 0; }
+html[data-f] body[data-site-layout] .digital b { color: var(--ink); font-size: 0.7em; }
+html[data-f] body[data-site-layout] #spoken { color: var(--ink); font-family: var(--serif); font-size: 26px; }
+html[data-f] body[data-site-layout] .button-row button { padding-inline: 8px; white-space: nowrap; }
+html[data-f] body[data-site-layout] :is(.board-hint, .whole, .whole small, .whole span) { color: var(--ink2); font-size: 15px; }
+html[data-f] body[data-site-layout] .whole strong { color: var(--ink); font-family: var(--serif); font-size: 26px; }
+html[data-f] body[data-site-layout] .bag-counter strong { color: var(--ink); font-family: var(--serif); font-size: 72px; line-height: 1; }
+html[data-f] body[data-site-layout] .bag-counter > span { color: var(--ink); font-size: 18px; }
+html[data-f] body[data-site-layout] .bag-total strong, html[data-f] body[data-site-layout] .counting-note p { color: var(--ink); font-size: 18px; }
+html[data-f] body[data-site-layout] .bag-total .group-equation, html[data-f] body[data-site-layout] .meaning-equation strong { color: var(--ink); font-family: var(--serif); font-size: 34px; }
+html[data-f] body[data-site-layout] :is(.bag-label, .bag-number) { color: #6b5a2d; font-size: 13px; }
+html[data-f] body[data-site-layout] .cell-number { color: #7d8a80; font-size: 11px; }
+html[data-f] body[data-site-layout] .board-cell.endpoint .cell-number { background: var(--ink); color: var(--sheet); }
+html[data-f] body[data-site-layout] .hundred-board { border: 1.5px solid var(--ink); border-radius: 0; background: var(--sheet); }
+html[data-f] body[data-site-layout] .equation-panel { border: 0; border-radius: 6px; background: var(--f); }
+html[data-f] body[data-site-layout] .equation-panel :is(p, span) { color: var(--ink); font-size: 16px; }
+html[data-f] body[data-site-layout] .equation-panel .addition p { font-size: 20px; font-weight: 700; }
+
+/* ---------- 小挑戰：一題一段，題號是大字，圓點和 App 的成績一樣 ---------- */
+html[data-f] body[data-site-layout] .quiz-guide { display: block; margin: 0 0 12px; padding: 0; border-radius: 0; background: none; }
+html[data-f] body[data-site-layout] .quiz-guide p { max-width: 38em; font-size: 18px; font-weight: 700; }
+html[data-f] body[data-site-layout] .quiz-guide small { color: var(--ink2); font-size: 15px; font-weight: 400; }
+html[data-f] body[data-site-layout] > main:not(#_) > .intro .new-set { background: transparent; }
+html[data-f] body[data-site-layout] .question-grid { gap: 0 clamp(32px, 5vw, 72px); align-items: stretch; }
+html[data-f] body[data-site-layout] .question { display: flow-root; padding: 24px 0 44px; border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; box-shadow: none; }
+html[data-f] body[data-site-layout] .question-top { float: right; margin: 6px 0 0 12px; }
+html[data-f] body[data-site-layout] .question-number { display: none; }
+html[data-f] body[data-site-layout] .question-kind { padding: 0; border-radius: 0; background: none; color: var(--ink2); font-size: 15px; }
+html[data-f] body[data-site-layout] .question h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 26px; }
+html[data-f] body[data-site-layout] .question h2::before { content: ""; flex: none; box-sizing: border-box; width: 20px; height: 20px; border: 2.5px solid var(--ink); border-radius: 50%; }
+html[data-f] body[data-site-layout] .question.correct h2::before { background: var(--coral); }
+html[data-f] body[data-site-layout] .question.incorrect h2::before { background: linear-gradient(135deg, transparent 43%, var(--ink) 44% 56%, transparent 57%); }
+html[data-f] body[data-site-layout] .question .question-prompt { min-height: 0; margin: 0 0 14px; font-size: 19px; line-height: 1.75; }
+html[data-f] body[data-site-layout] .question-prompt strong { color: var(--ink); }
+html[data-f] body[data-site-layout] .question .question-visual { box-sizing: border-box; max-width: none; margin: 0 0 16px; padding: 16px; border-radius: 6px; background: var(--sheet); }
+html[data-f] body[data-site-layout] .question .question-visual svg { max-height: 280px; }
+html[data-f] body[data-site-layout][data-quiz="g4-charts"] .question .question-visual text[font-size="9"] { font-size: 9px; }
+html[data-f] body[data-site-layout][data-quiz="g4-charts"] .question .question-visual svg { max-height: 420px; }
+html[data-f] body[data-site-layout] :is(.choice-list, .options) { gap: 8px; margin: 0 0 14px; }
+html[data-f] body[data-site-layout] .choice-list legend, html[data-f] body[data-site-layout] .thought, html[data-f] body[data-site-layout] .strip-status, html[data-f] body[data-site-layout] .strip-output p, html[data-f] body[data-site-layout] .side-numbers small { color: var(--ink2); font-size: 15px; }
+html[data-f] body[data-site-layout] :is(.choice-list label, .option) { align-items: center; min-height: 52px; padding: 8px 16px; border: 1.5px solid var(--line2); border-radius: 6px; background: var(--sheet); color: var(--ink); font-size: 17px; line-height: 1.5; cursor: pointer; }
+html[data-f] body[data-site-layout] :is(.choice-list label, .option):has(input:checked) { border-color: var(--ink); background: var(--f); box-shadow: inset 0 0 0 1px var(--ink); }
+html[data-f] body[data-site-layout] :is(.choice-list, .options) input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+html[data-f] body[data-site-layout] .answer-row, html[data-f] body[data-site-layout] .input-fields label, html[data-f] body[data-site-layout] .grade3-answer-fields label { color: var(--ink); font-size: 17px; }
+html[data-f] body[data-site-layout] .question :is(.answer-row, .input-fields, .grade3-answer-fields) input { width: 104px; min-height: 54px; font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; }
+html[data-f] body[data-site-layout] .question .check-answer { min-height: 46px; padding: 8px 18px; font-size: 16px; }
+html[data-f] body[data-site-layout] .feedback { margin: 10px 0 0; font-size: 17px; font-weight: 700; }
+html[data-f] body[data-site-layout] .correct .feedback, html[data-f] body[data-site-layout] .incorrect .feedback { color: var(--ink); }
+html[data-f] body[data-site-layout] .solution { margin-top: 12px; padding-top: 0; border: 0; color: var(--ink2); font-size: 16px; }
+html[data-f] body[data-site-layout] .solution > div { margin-top: 6px; padding: 14px 18px; border-radius: 6px; background: var(--f); color: var(--ink); font-size: 16px; line-height: 2; }
+html[data-f] body[data-site-layout] .experiment button { margin: 3px 2px; }
+html[data-f] body[data-site-layout] .experiment { padding: 16px; border-radius: 6px; background: var(--sheet); }
+html[data-f] body[data-site-layout] .experiment :is(p, output) { color: var(--ink); font-size: 16px; }
+html[data-f] body[data-site-layout] .sort-answer { min-height: 64px; border: 2px dashed var(--line2); border-radius: 6px; }
+html[data-f] body[data-site-layout] .sort-answer:empty::before { color: var(--ink2); font-size: 15px; }
+html[data-f] body[data-site-layout] .mini-bag small { font-size: 14px; }
+html[data-f] body[data-site-layout] .side-numbers span { background: var(--f); border-radius: 6px; color: var(--ink); }
+html[data-f] body[data-site-layout] .clock-live { color: var(--ink); font-family: var(--serif); font-size: 24px; }
+html[data-f] body[data-site-layout] .thought { background: var(--f); border: 0; border-radius: 6px; color: var(--ink); line-height: 1.7; }
+html[data-f] body[data-site-layout] .question [data-tile] { color: var(--ink); }
+html[data-f] body[data-site-layout] .quiz-bottom { margin: 0; padding: 26px 0 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; }
+html[data-f] body[data-site-layout] .quiz-bottom p { font-family: var(--serif); font-size: clamp(19px, 2.2vw, 26px); font-weight: 700; line-height: 1.5; }
+html[data-f] body[data-site-layout] > .site-footer { max-width: 1160px; margin: 24px auto 0; padding: 18px clamp(16px, 4vw, 40px) 32px; border: 0; color: var(--ink2); font-size: 14px; }
+
+@media (max-width: 760px) {
+  html[data-f] body[data-site-layout] > main > .intro { align-items: flex-start; margin-bottom: 24px; }
+  html[data-f] body[data-site-layout] > main > .intro h1 span { display: block; }
+  html[data-f] body[data-site-layout] main:not(#_) .button-row button { padding-inline: 2px; font-size: 15px; }
+  html[data-f] body[data-site-layout] .adjust h2 { font-size: 19px; }
+  html[data-f] body[data-site-layout] .teacher-prompt { margin-bottom: 20px; }
+  html[data-f] body[data-site-layout] .question { padding: 20px 0 34px; }
+  html[data-f] body[data-site-layout] .quiz-bottom { gap: 14px; }
+  html[data-f] body[data-site-layout] main > aside { grid-template-columns: minmax(0, 1fr); }
+  html[data-f] body[data-site-layout] main > aside p { grid-column: 1; }
+  html[data-f] body[data-site-layout] .cup-actions button { padding-inline: 4px; font-size: 15px; }
+  html[data-f] body[data-site-layout] > main > .intro .intro-question { display: none; }
+}
+
+/* 開頭矮一點，讓圖和控制在同一個畫面裡 */
+html[data-f] body[data-site-layout="lesson"] > main > .intro { margin-bottom: 22px; padding-block: clamp(16px, 2vw, 26px); }
+html[data-f] body[data-site-layout="lesson"] > main > .intro h1 { font-size: clamp(32px, 3.9vw, 52px); }
+html[data-f] body[data-site-layout="lesson"] > main > .intro .subtitle { margin-top: 6px; }
+html[data-f] body[data-site-layout="lesson"] .teacher-prompt { margin-bottom: 18px; }

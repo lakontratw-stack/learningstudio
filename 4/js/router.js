@@ -1,0 +1,24 @@
+(function () {
+  "use strict";
+  window.LS = window.LS || {};
+  LS.Router = {
+    current: () => location.hash.slice(1) || "home",
+    go: (path) => {
+      location.hash = path;
+    },
+    start: (render) => {
+      window.addEventListener("hashchange", () => {
+        render();
+        // 換頁以後從新頁面的標題開始讀（沒有標題時放在主內容區）
+        const main = document.getElementById("main");
+        const h1 = main.querySelector("h1");
+        if (h1) {
+          if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+          h1.focus({ preventScroll: true });
+        } else main.focus();
+        window.scrollTo(0, 0);
+      });
+      render();
+    },
+  };
+})();

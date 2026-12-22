@@ -1,0 +1,99 @@
+/* 數學實驗室：App 自己做的單元（js/mathplus/）。底子是 css/mathlab-skin.css，這裡補上操作板、控制和 3D 的樣式。 */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body[data-site-layout] { margin: 0; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+.triangle-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); align-items: start; }
+.board-card { min-width: 0; }
+.readout-card { min-width: 0; }
+.readout-card h2 { margin: 0 0 12px; }
+.readout-card p { margin: 0 0 12px; }
+.lab-equation { margin: 0 0 16px !important; font-weight: 700; }
+.teacher-prompt p { margin: 2px 0 0; }
+.mp-svg { display: block; width: 100%; height: auto; stroke: #24523f; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; user-select: none; -webkit-user-select: none; }
+.mp-svg text { stroke: none; fill: #10302c; font-family: var(--sans); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.mp-svg text.mp-num { font-family: var(--serif); font-weight: 700; }
+.mp-tap { cursor: pointer; outline: none; }
+.mp-tap:focus-visible > :first-child { stroke: #d2522e; stroke-width: 5; }
+.mp-grab { cursor: grab; touch-action: none; }
+.mp-board { touch-action: manipulation; }
+.mp-board:has(.mp-grab) { touch-action: pan-y; }
+/* 任務 */
+.mp-task { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 18px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+.mp-task i { box-sizing: border-box; width: 22px; height: 22px; border: 2.5px solid var(--ink); border-radius: 50%; }
+.mp-task i.on { background: var(--coral); }
+.mp-task p { margin: 0 !important; font-size: 18px; font-weight: 700; line-height: 1.5 !important; }
+.mp-task p > span:first-child { display: block; color: var(--ink2); font-size: 14px; }
+html[data-f] body[data-site-layout] main .mp-task button { min-height: 44px; padding: 6px 14px; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.mp-task:has(i.on) i { animation: mp-pop 0.4s ease-out; }
+@keyframes mp-pop { 40% { transform: scale(1.5); } }
+/* 控制 */
+.mp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px !important; margin-top: 18px; }
+.mp-tools:empty { display: none; }
+.mp-lab { color: var(--ink2); font-size: 15px; font-weight: 700; }
+.mp-seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mp-step { display: inline-flex; align-items: center; gap: 8px; }
+.mp-step output { min-width: 1.6em; font-family: var(--serif); font-size: 23px; font-weight: 700; text-align: center; }
+html[data-f] body[data-site-layout] main:not(#_) .mp-step button { width: 46px; padding: 0; font-size: 22px; }
+.mp-range { display: inline-flex; align-items: center; gap: 10px; }
+.mp-range output { min-width: 3.2em; font-weight: 700; }
+/* 分數 */
+.mp-f { display: inline-grid; margin: 0 0.15em; text-align: center; vertical-align: middle; font-weight: 700; line-height: 1.15; }
+.mp-f span:first-child { padding: 0 0.25em; border-bottom: 0.09em solid currentColor; }
+.mp-story { font-size: 21px !important; line-height: 1.55 !important; }
+.mp-steps { margin: 0 0 14px; padding-left: 1.3em; line-height: 1.6; }
+.mp-steps b { display: block; font-family: var(--serif); font-size: 24px; }
+.mp-log { font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.7 !important; }
+/* 3D */
+.mp-3d { position: relative; width: 100%; border-radius: 6px; cursor: grab; touch-action: pan-y; }
+.mp-3d:active { cursor: grabbing; }
+.mp-3d:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.mp-3d canvas { display: block; width: 100%; height: auto; }
+.mp-tags { position: absolute; inset: 0; pointer-events: none; }
+.mp-tags span { position: absolute; transform: translate(-50%, -50%); padding: 0 6px; border-radius: 4px; background: rgba(255, 253, 248, 0.82); color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.mp-shot { position: relative; display: block; width: 100%; max-width: 480px; margin: 0 auto; }
+.mp-shot img { display: block; width: 100%; height: auto; }
+.mp-no3d { padding: 40px 20px; text-align: center; }
+/* 小挑戰 */
+.question-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.question { min-width: 0; }
+.question-visual .mp-svg { max-width: 460px; margin: 0 auto; }
+.options { display: grid; }
+.option { display: flex; gap: 12px; min-width: 0; }
+.option > span { min-width: 0; }
+.mp-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mp-pics .option { padding: 12px !important; }
+.mp-pics .option > span { flex: 1; }
+.mp-pics .mp-svg { max-width: 200px; margin: 0 auto; }
+.input-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 14px; font-size: 17px; }
+.mp-in { display: inline-flex; align-items: center; gap: 8px; }
+.question .input-fields input { border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); color: var(--ink); }
+.mp-fin { display: inline-grid; gap: 6px; }
+.mp-fin input:first-child { position: relative; }
+.mp-fin input + input { box-shadow: 0 -5px 0 -2px var(--sheet), 0 -7px 0 -2px var(--ink); }
+.mp-op { margin: 0 0 14px; padding: 14px; border-radius: 6px; background: var(--sheet); }
+.check-answer { display: block; margin: 0 0 0 auto; padding: 8px 20px; }
+.quiz-bottom { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.quiz-bottom p { margin: 0; }
+.quiz-bottom .primary { flex: none; padding: 10px 24px; }
+.solution > div { overflow-wrap: anywhere; }
+.new-set { padding: 8px 18px; }
+@media (max-width: 900px) {
+  .triangle-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .question-grid { grid-template-columns: minmax(0, 1fr); }
+  .quiz-bottom { flex-direction: column; align-items: stretch; }
+  .mp-tools { gap: 10px 14px !important; }
+  .mp-task { grid-template-columns: 20px minmax(0, 1fr); }
+  .mp-task button { grid-column: 2; justify-self: start; padding: 0 !important; min-height: 32px !important; }
+  .mp-tags span { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-task i { animation: none !important; }
+}
+
+html[data-f] body[data-site-layout] .question .input-fields .mp-in input { width: 148px; }
+.mp-name { display: block; margin-top: 4px; font-weight: 700; text-align: center; }

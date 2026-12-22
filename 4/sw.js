@@ -1,0 +1,338 @@
+// 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
+// 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
+"use strict";
+const VERSION = "1.0.0-3c1ce72022";
+// 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
+const PREFIX = "learning-studio:" + self.registration.scope + ":";
+const CACHE = PREFIX + VERSION;
+// 錄好的語音（audio/）：檔案多，不在安裝時一次存下；播過一次就存起來，換版本也不必重新下載。
+const AUDIO = "learning-studio-audio:" + self.registration.scope;
+// 看圖猜字的內建圖片（pics/）：也是用到才存。網址帶圖的內容雜湊（?v=…），圖換了就存新的、刪掉舊的。
+const PICS = "learning-studio-pics:" + self.registration.scope;
+const PRECACHE = [
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icons/favicon-32.png",
+  "./icons/icon.svg",
+  "./icons/apple-touch-icon.png",
+  "./css/app.css",
+  "./js/brand.js",
+  "./js/validator.js",
+  "./js/visual.js",
+  "./js/storage.js",
+  "./js/checkpoint-engine.js",
+  "./js/course-engine.js",
+  "./js/quiz-engine.js",
+  "./js/feynman-engine.js",
+  "./js/prompt-engine.js",
+  "./js/demo-course.js",
+  "./js/router.js",
+  "./js/course-report.js",
+  "./js/teacher-editor.js",
+  "./js/html-export.js",
+  "./js/profiles.js",
+  "./js/vocab-engine.js",
+  "./js/vocab-export.js",
+  "./js/demo-vocab.js",
+  "./js/daily-bank.js",
+  "./js/english.js",
+  "./js/daily-engine.js",
+  "./js/speak-log.js",
+  "./js/stamps.js",
+  "./js/tiny-lm.js",
+  "./js/word-map.js",
+  "./js/ai-tour.js",
+  "./js/games.js",
+  "./js/brain.js",
+  "./js/mathlab-data.js",
+  "./js/mathplus-data.js",
+  "./js/mathplus-help.js",
+  "./js/mathlab.js",
+  "./js/mathlab-art.js",
+  "./js/pics.js",
+  "./js/pics-manifest.js",
+  "./js/cheer.js",
+  "./js/exam.js",
+  "./js/exam-pack.js",
+  "./js/packs.js",
+  "./js/sky-data.js",
+  "./js/film.js",
+  "./js/film-sky.js",
+  "./js/film-burn.js",
+  "./js/land-data.js",
+  "./js/film-land.js",
+  "./js/film-book.js",
+  "./js/listen.js",
+  "./js/week-report.js",
+  "./js/parent-lock.js",
+  "./js/pwa.js",
+  "./js/ai.js",
+  "./js/legal.js",
+  "./js/local-files.js",
+  "./js/typeset.js",
+  "./js/shadow.js",
+  "./js/audio-manifest.js",
+  "./js/voice.js",
+  "./js/hear.js",
+  "./js/mic-check.js",
+  "./js/art.js",
+  "./js/app.js",
+  "./fonts/studio-serif-tc-ext.woff2",
+  "./fonts/studio-serif-tc.woff2",
+  "./fonts/studio-serif-latin.woff2",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./css/mathlab-skin.css",
+  "./css/mathplus.css",
+  "./js/mathplus/art/g1-shape.webp",
+  "./js/mathplus/art/g4-cube.webp",
+  "./js/mathplus/art/g5-capacity.webp",
+  "./js/mathplus/art/g5-surface.webp",
+  "./js/mathplus/art/g5-volume.webp",
+  "./js/mathplus/art/g6-prism.webp",
+  "./js/mathplus/art/solids.webp",
+  "./js/mathplus/art/sphere.webp",
+  "./js/mathplus/engine.js",
+  "./js/mathplus/g1.js",
+  "./js/mathplus/g2.js",
+  "./js/mathplus/g3.js",
+  "./js/mathplus/g4.js",
+  "./js/mathplus/g5.js",
+  "./js/mathplus/g6.js",
+  "./js/mathplus/kit3d.js",
+  "./js/mathplus/lab.html",
+  "./js/mathplus/quiz.html",
+  "./js/mathplus/solids.js",
+  "./js/mathplus/start.js",
+  "./mathlab/LICENSE.txt",
+  "./mathlab/app.js",
+  "./mathlab/area-quiz.html",
+  "./mathlab/area.html",
+  "./mathlab/area.js",
+  "./mathlab/arithmetic-lab-quiz.html",
+  "./mathlab/arithmetic-lab.html",
+  "./mathlab/arithmetic-lab.js",
+  "./mathlab/capacity-quiz.html",
+  "./mathlab/capacity.css",
+  "./mathlab/capacity.html",
+  "./mathlab/capacity.js",
+  "./mathlab/circle.html",
+  "./mathlab/clock-quiz.html",
+  "./mathlab/clock.css",
+  "./mathlab/clock.html",
+  "./mathlab/clock.js",
+  "./mathlab/common-factors-quiz.html",
+  "./mathlab/common-factors.html",
+  "./mathlab/common-factors.js",
+  "./mathlab/common-multiples-quiz.html",
+  "./mathlab/common-multiples.html",
+  "./mathlab/factors-quiz.html",
+  "./mathlab/factors.html",
+  "./mathlab/fractions-quiz.html",
+  "./mathlab/fractions.html",
+  "./mathlab/fractions.js",
+  "./mathlab/g3-angle-quiz.html",
+  "./mathlab/g3-angle.html",
+  "./mathlab/g3-area-quiz.html",
+  "./mathlab/g3-area.html",
+  "./mathlab/g3-fractions-quiz.html",
+  "./mathlab/g3-fractions.html",
+  "./mathlab/g3-millimeter-quiz.html",
+  "./mathlab/g3-millimeter.html",
+  "./mathlab/g3-volume-quiz.html",
+  "./mathlab/g3-volume.html",
+  "./mathlab/g4-angle-quiz.html",
+  "./mathlab/g4-angle.html",
+  "./mathlab/g4-area-quiz.html",
+  "./mathlab/g4-area.html",
+  "./mathlab/g4-charts-quiz.html",
+  "./mathlab/g4-charts.html",
+  "./mathlab/g4-rounding-quiz.html",
+  "./mathlab/g4-rounding.html",
+  "./mathlab/g4-triangle-quiz.html",
+  "./mathlab/g4-triangle.html",
+  "./mathlab/g6-circle-area-quiz.html",
+  "./mathlab/g6-circle-area.html",
+  "./mathlab/g6-fraction-quiz.html",
+  "./mathlab/g6-fraction.html",
+  "./mathlab/g6-gcd-quiz.html",
+  "./mathlab/g6-gcd.html",
+  "./mathlab/g6-perimeter-quiz.html",
+  "./mathlab/g6-perimeter.html",
+  "./mathlab/g6-ratio-quiz.html",
+  "./mathlab/g6-ratio.html",
+  "./mathlab/g6-scale-quiz.html",
+  "./mathlab/g6-scale.html",
+  "./mathlab/g6-speed-quiz.html",
+  "./mathlab/g6-speed.html",
+  "./mathlab/grade2-core.js",
+  "./mathlab/grade2-quiz.css",
+  "./mathlab/grade2-quiz.js",
+  "./mathlab/grade3-core.js",
+  "./mathlab/grade3-lab.js",
+  "./mathlab/grade3-quiz.js",
+  "./mathlab/grade3.css",
+  "./mathlab/grade4-core.js",
+  "./mathlab/grade4-lab.js",
+  "./mathlab/grade4-quiz.js",
+  "./mathlab/grade4.css",
+  "./mathlab/grade6-core.js",
+  "./mathlab/grade6-lab.js",
+  "./mathlab/grade6-quiz.js",
+  "./mathlab/grade6.css",
+  "./mathlab/index.html",
+  "./mathlab/lab-quiz-core.js",
+  "./mathlab/lab-quiz.css",
+  "./mathlab/lab-quiz.js",
+  "./mathlab/multiplication-quiz.html",
+  "./mathlab/multiplication.css",
+  "./mathlab/multiplication.html",
+  "./mathlab/multiplication.js",
+  "./mathlab/number-labs.css",
+  "./mathlab/number-labs.js",
+  "./mathlab/number-quiz.js",
+  "./mathlab/polygon.css",
+  "./mathlab/polygon.html",
+  "./mathlab/polygon.js",
+  "./mathlab/portal.css",
+  "./mathlab/portal.js",
+  "./mathlab/quiz-core.js",
+  "./mathlab/quiz.css",
+  "./mathlab/quiz.html",
+  "./mathlab/quiz.js",
+  "./mathlab/site-feedback.js",
+  "./mathlab/site-shell.css",
+  "./mathlab/site-shell.js",
+  "./mathlab/solids-quiz.html",
+  "./mathlab/solids.html",
+  "./mathlab/solids.js",
+  "./mathlab/sphere-quiz.html",
+  "./mathlab/sphere.html",
+  "./mathlab/sphere.js",
+  "./mathlab/style.css",
+  "./mathlab/symmetry-quiz.html",
+  "./mathlab/symmetry.html",
+  "./mathlab/symmetry.js",
+  "./mathlab/triangle-core.js",
+  "./mathlab/triangle-quiz-core.js",
+  "./mathlab/triangle-quiz.css",
+  "./mathlab/triangle-quiz.html",
+  "./mathlab/triangle-quiz.js",
+  "./mathlab/triangle.css",
+  "./mathlab/triangle.html",
+  "./mathlab/triangle.js",
+  "./mathlab/visual-labs.css",
+  "./mathlab/visual-labs.js",
+  "./mathlab/weight-quiz.html",
+  "./mathlab/weight.css",
+  "./mathlab/weight.html",
+  "./mathlab/weight.js"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" }))),
+      ),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter(
+              (key) =>
+                (key.startsWith(PREFIX) && key !== CACHE) ||
+                /^learning-studio-[0-9]/.test(key), // 早期測試版的快取名稱
+            )
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    const scope = new URL(self.registration.scope).pathname;
+    // 數學實驗室的網頁（在 App 的框框裡打開）：用這個版本存下來的，離線也能用
+    if (url.pathname.startsWith(scope + "mathlab/") || url.pathname.startsWith(scope + "js/mathplus/")) {
+      event.respondWith(
+        caches
+          .match(request, { cacheName: CACHE, ignoreSearch: true })
+          .then((hit) => hit || fetch(request)),
+      );
+      return;
+    }
+    // 開啟 App 首頁時用快取裡的 index.html（離線也能開）；其他頁面照常連線。
+    if (url.pathname !== scope && url.pathname !== scope + "index.html") return;
+    event.respondWith(
+      caches
+        .match("./index.html", { cacheName: CACHE })
+        .then((hit) => hit || fetch(request)),
+    );
+    return;
+  }
+  // 音檔：先找存起來的，沒有才連網（只存完整的檔案；瀏覽器要求部分內容時直接連網）
+  if (new RegExp("/audio/en/[0-9a-f]{8}[.](?:mp3|m4a|ogg|wav)$").test(url.pathname)) {
+    if (request.headers.has("range")) return;
+    event.respondWith(
+      caches.open(AUDIO).then((cache) =>
+        cache.match(request, { ignoreSearch: true }).then(
+          (hit) =>
+            hit ||
+            fetch(request).then((res) => {
+              if (res.status === 200) cache.put(request, res.clone());
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+  // 內建的圖：先找存起來的（網址要完全一樣），沒有才連網，存好以後刪掉同一張圖的舊版本
+  if (new RegExp("/pics/[a-z]{3,12}[.]jpg$").test(url.pathname)) {
+    event.respondWith(
+      caches.open(PICS).then((cache) =>
+        cache.match(request).then(
+          (hit) =>
+            hit ||
+            fetch(request).then((res) => {
+              if (res.status === 200)
+                cache.put(request, res.clone()).then(() =>
+                  cache.keys().then((keys) =>
+                    Promise.all(
+                      keys
+                        .filter((k) => k.url !== request.url && new URL(k.url).pathname === url.pathname)
+                        .map((k) => cache.delete(k)),
+                    ),
+                  ),
+                );
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+  event.respondWith(
+    caches
+      .match(request, { cacheName: CACHE, ignoreSearch: true })
+      .then((hit) => hit || fetch(request)),
+  );
+});
