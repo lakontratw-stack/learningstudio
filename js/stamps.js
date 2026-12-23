@@ -3,6 +3,7 @@
   const L = (g.LS = g.LS || {});
   // 集章本：完成每日五字的一組、一次單字練習（或聽寫、複習）、一個課程概念，就蓋一個章；
   // 一週的三個每週任務都完成，蓋一個「任務」章（2026-11-26，一週一個）。同一天同一種只蓋一個。家長可以設「集滿幾個章換什麼獎勵」，兌換以後重新開始集。
+  // 寫字練習寫完一輪、國小教室讀完一個單元、大圖版聽完一輪英文、讀完一本立體故事書、交回一個出門任務，也各蓋一個（2026-12-23）。
   // s.stamps[學生 id] = {
   //   days: { "2026-11-17": ["daily", "vocab"] },          那天蓋了哪幾種章（照固定的順序）
   //   goal: { n: 20, prize: "去吃冰", got: 7 },             （可有可無）目標、獎勵、設定以後集了幾個
@@ -12,9 +13,9 @@
   // }
   // 說說的衣櫃（2026-11-28）：集到的章越多，說說能穿戴的東西越多。照真的集章數（全部的章，含補蓋的）；
   // 頭上、臉上、脖子各穿一樣。只有小孩有（大人自己學沒有）。
-  const TYPES = ["daily", "vocab", "course", "quest"];
-  const LABEL = { daily: "五字", vocab: "單字", course: "課程", quest: "任務" };
-  const NAME = { daily: "每日五字", vocab: "單字練習", course: "課程概念", quest: "每週任務" };
+  const TYPES = ["daily", "vocab", "course", "quest", "write", "unit", "hear", "story", "field"]; // 新的種類加在後面：順序是資料格式的一部分
+  const LABEL = { daily: "五字", vocab: "單字", course: "課程", quest: "任務", write: "寫字", unit: "國小", hear: "英聽", story: "故事", field: "觀察" };
+  const NAME = { daily: "每日五字", vocab: "單字練習", course: "課程概念", quest: "每週任務", write: "寫字練習", unit: "國小教室", hear: "聽英文", story: "立體故事書", field: "出門任務" };
   const MAX_DAYS = 800;
   const MAX_DONE = 30;
   const GOAL_MIN = 3;

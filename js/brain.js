@@ -210,7 +210,7 @@
                 [-0.4, 0.4],
                 [0.4, 0.4],
               ];
-    const base = n === 1 ? 0.56 : n === 2 ? 0.34 : 0.3;
+    const base = n === 1 ? 0.82 : n === 2 ? 0.37 : 0.34;
     const k = it.pos >= 0 ? 0.78 : 1;
     let out = "";
     for (const [px, py] of P) out += shapeEl(it.shape, cx + px * s * k, cy + py * s * k, base * s * k, (it.rot || 0) * 45, it.color, it.fill);
@@ -1662,7 +1662,7 @@
   const PIECE_COLORS = ["#3a8174", "#df7a22", "#7b4fb3", "#2f6fb3", "#d2a52c", "#c2185b", "#4f7d46"];
   // 首頁卡片上的小圖
   function art(type) {
-    const box = (inner, vb = "0 0 120 80") => `<svg class="br-art" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
+    const box = (inner, vb = "0 0 120 80") => `<svg class="br-art" data-art="${type}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
     const it = (shape, color, x, y, s = 14, fill = "solid", rot = 0) => shapeEl(shape, x, y, s, rot, color, fill);
     if (type === "sequence") return box(it("circle", "blue", 18, 40) + it("triangle", "orange", 46, 42) + it("circle", "blue", 74, 40) + `<text x="102" y="50" font-size="30" font-weight="700" text-anchor="middle" fill="#10302c">?</text>`);
     if (type === "matrix") {
@@ -1819,6 +1819,7 @@
   }
   const CHEER = ["答對了！", "很棒！", "看出來了！", "沒錯！", "好眼力！"];
   const TRY = ["差一點！", "再看一次！", "沒關係，看看答案。"];
+  // o.tot：大圖版（還不識字的孩子，js/tots-ui.js）用自己的外框、進度和「做完了」：{ ask(題目的話), step(第幾題, 共幾題), end(結果) }
   // o：{ type, level, seed, open()：現在打開到第幾關, starsAt(l), speak(text), quiet(), party(el), onDone(結果) → { opened, rest, newBest }, back }
   function play(host, o) {
     stop();
@@ -1859,8 +1860,11 @@
       },
     };
     active = api;
+    const tot = o.tot || null;
     const meta = () => (total > 1 ? `<span class="gm-count">第 ${Math.min(st.i + 1, total)} / ${total} 題</span>` : "");
-    host.innerHTML = `<div class="gm-page br-page br-page-${o.type}"><div class="gm-top"><a class="gm-back" href="${o.back || "#brain"}">${ic("back")}<span>動腦遊樂場</span></a><h1 class="gm-title" tabindex="-1"><span class="br-title-art">${art(o.type)}</span>${esc(T.name)}</h1><div class="gm-meta"><button type="button" class="br-level" aria-expanded="false" aria-controls="br-levels">第 ${level} 關 ${ic("chevron")}</button><span id="br-meta">${meta()}</span></div></div><nav class="br-levels" id="br-levels" aria-label="選關卡" hidden></nav><section class="card gm-stage br-stage" id="br-stage" aria-live="off"></section></div>`;
+    if (tot) host.innerHTML = `<div class="br-page br-page-${o.type} is-tot"><section class="br-stage" id="br-stage" aria-live="off"></section></div>`;
+    else
+      host.innerHTML = `<div class="gm-page br-page br-page-${o.type}"><div class="gm-top"><a class="gm-back" href="${o.back || "#brain"}">${ic("back")}<span>動腦遊樂場</span></a><h1 class="gm-title" tabindex="-1"><span class="br-title-art">${art(o.type)}</span>${esc(T.name)}</h1><div class="gm-meta"><button type="button" class="br-level" aria-expanded="false" aria-controls="br-levels">第 ${level} 關 ${ic("chevron")}</button><span id="br-meta">${meta()}</span></div></div><nav class="br-levels" id="br-levels" aria-label="選關卡" hidden></nav><section class="card gm-stage br-stage" id="br-stage" aria-live="off"></section></div>`;
     const stage = host.querySelector("#br-stage");
     const levelBtn = host.querySelector(".br-level");
     const levels = host.querySelector("#br-levels");
@@ -1887,27 +1891,36 @@
       levels.innerHTML = (nStages > 1 ? `<div class="br-stages" role="group" aria-label="階段">${stages}</div>` : "") + `<div class="br-level-grid">${chips}</div>`;
       levels.querySelectorAll("[data-stage]").forEach((b) => (b.onclick = () => showLevels(Number(b.dataset.stage))));
     };
-    levelBtn.onclick = () => {
-      const on = levels.hidden;
-      levels.hidden = !on;
-      levelBtn.setAttribute("aria-expanded", String(on));
-      if (on) showLevels(Math.ceil(level / 10));
-    };
+    if (levelBtn)
+      levelBtn.onclick = () => {
+        const on = levels.hidden;
+        levels.hidden = !on;
+        levelBtn.setAttribute("aria-expanded", String(on));
+        if (on) showLevels(Math.ceil(level / 10));
+      };
     const setMeta = () => {
+      if (tot) tot.step(st.i, total);
       const m = host.querySelector("#br-meta");
       if (m) m.innerHTML = meta();
     };
-    const askHTML = (text) => `<p class="gm-ask br-ask"><span>${esc(text)}</span><button type="button" class="br-say quiet small" aria-label="念題目">${ic("speaker")}</button></p>`;
+    const askHTML = (text) => (tot ? "" : `<p class="gm-ask br-ask"><span>${esc(text)}</span><button type="button" class="br-say quiet small" aria-label="念題目">${ic("speaker")}</button></p>`);
     const bindSay = (text) => {
+      if (tot) tot.ask(text);
+      tellAsk(text);
       const b = stage.querySelector(".br-say");
       if (b && o.speak) b.onclick = () => o.speak(text);
       else if (b) b.hidden = true;
+      // 大圖版的按鈕只有圖：字留給螢幕閱讀器
+      if (tot) stage.querySelectorAll(".br-check, .br-go, .br-flip, .br-hint").forEach((x) => x.setAttribute("aria-label", x.textContent.trim()));
     };
     const feedback = (ok, text) => {
       const f = stage.querySelector(".br-feedback");
       if (!f) return;
+      if (L.Sfx && L.Sfx.result) L.Sfx.result(ok);
       f.className = `br-feedback ${ok ? "is-ok" : "is-no"}`;
-      f.innerHTML = `${ic(ok ? "check" : "info")}<span><b>${esc(ok ? pickWord(CHEER) : pickWord(TRY))}</b>${text ? " " + esc(text) : ""}</span>`;
+      const word = ok ? pickWord(CHEER) : pickWord(TRY);
+      f.innerHTML = `${ic(ok ? "check" : "info")}<span><b>${esc(word)}</b>${text ? " " + esc(text) : ""}</span>`;
+      if (o.auto && o.speak) later(() => o.speak(word + (text || "")), 260);
     };
     let wordIdx = 0;
     const pickWord = (arr) => arr[wordIdx++ % arr.length];
@@ -1915,7 +1928,12 @@
       const b = stage.querySelector(".br-next");
       if (!b) return;
       b.hidden = false;
-      b.innerHTML = st.i + 1 < total ? `下一題 ${ic("arrow")}` : `看結果 ${ic("arrow")}`;
+      const word = st.i + 1 < total ? "下一題" : "看結果";
+      b.innerHTML = tot ? ic("arrow") : `${word} ${ic("arrow")}`;
+      if (tot) {
+        b.setAttribute("aria-label", word);
+        stage.dataset.next = "1";
+      }
       b.onclick = () => {
         st.i++;
         if (st.i < total) show();
@@ -1923,10 +1941,18 @@
       };
       b.focus({ preventScroll: true });
     };
+    // 還不識字的孩子（o.auto）：玩法、對錯都自己念出來。玩法一樣的題目只念第一次
+    let told = "";
+    const tellAsk = (text) => {
+      if (!o.auto || !o.speak || told === text) return;
+      told = text;
+      later(() => o.speak(text), 350);
+    };
     const tail = `<div class="br-feedback" role="status"></div><div class="actions center"><button type="button" class="br-next big" hidden></button></div>`;
 
     function show() {
       if (st.over) return;
+      delete stage.dataset.next;
       setMeta();
       const p = puzzleAt(st.i);
       const ask = p.type === "recall" && p.reverse ? "這一題要倒著點：看好亮起來的順序，再從最後亮的那一個，一個一個點回第一個。" : T.ask;
@@ -2059,6 +2085,7 @@
           () => {
             tiles.forEach((b) => (b.disabled = false));
             stage.querySelector(".br-feedback").innerHTML = `<span>換你點了！</span>`;
+            if (o.auto && o.speak) o.speak("換你點了！");
             tiles[0].focus({ preventScroll: true });
           },
           500 + p.seq.length * p.speed,
@@ -2145,12 +2172,12 @@
       const grid = p.grid.slice();
       stage.innerHTML =
         askHTML(TYPE.sudoku.ask) +
-        `<div class="br-sudoku" style="--n:${n}" role="grid" aria-label="${n} 乘 ${n} 的數獨">${grid
+        `<div class="br-sudoku" style="--n:${n}" role="group" aria-label="${n} 乘 ${n} 的數獨">${grid
           .map((v, i) => {
             const rr = Math.floor(i / n),
               cc = i % n;
             const edge = `${cc % bw === 0 && cc ? " bl" : ""}${rr % bh === 0 && rr ? " bt" : ""}`;
-            return v ? `<span class="br-cell given${edge}" role="gridcell" aria-label="第 ${rr + 1} 列第 ${cc + 1} 行：${name(v)}">${val(v)}</span>` : `<button type="button" class="br-cell${edge}" data-cell="${i}" role="gridcell" aria-label="第 ${rr + 1} 列第 ${cc + 1} 行：空格"></button>`;
+            return v ? `<span class="br-cell given${edge}" role="img" aria-label="第 ${rr + 1} 列第 ${cc + 1} 行：${name(v)}">${val(v)}</span>` : `<button type="button" class="br-cell${edge}" data-cell="${i}" aria-label="第 ${rr + 1} 列第 ${cc + 1} 行：空格"></button>`;
           })
           .join("")}</div>` +
         `<div class="br-pad" data-n="${n}" role="group" aria-label="要放的">${range(n)
@@ -2176,7 +2203,8 @@
               grid[i] = v;
               const span = document.createElement("span");
               span.className = sel.className.replace("is-sel", "").trim() + " is-filled";
-              span.setAttribute("role", "gridcell");
+              span.setAttribute("role", "img");
+              span.setAttribute("aria-label", `第 ${Math.floor(i / n) + 1} 列第 ${(i % n) + 1} 行：${name(v)}`);
               span.innerHTML = val(v);
               sel.replaceWith(span);
               const left = empties();
@@ -2193,6 +2221,8 @@
               const f = stage.querySelector(".br-feedback");
               f.className = "br-feedback is-no";
               f.innerHTML = `${ic("info")}<span>這一格不能放${esc(name(v))}，看看同一列、同一行和粗框裡已經有什麼。</span>`;
+              if (L.Sfx) L.Sfx.play("wrong");
+              if (o.auto && o.speak) o.speak(`${name(v)}已經有了，換一個試試看。`);
             }
           }),
       );
@@ -2272,7 +2302,7 @@
     function showTangram(p) {
       const U = 40,
         pad = 1;
-      const wide = stage.clientWidth >= 640;
+      const wide = tot ? g.innerWidth > g.innerHeight : stage.clientWidth >= 640;
       // 托盤：照高矮排成幾層（寬 9 格）
       const TW = 9,
         GAP = 0.5;
@@ -2509,7 +2539,7 @@
         .join("")}</p>`;
       const score =
         total > 1
-          ? `答對 ${st.right} / ${total} 題`
+          ? `答對 <b>${st.right}</b> / ${total} 題`
           : o.type === "tangram"
             ? st.hints
               ? `用了 ${st.hints} 次提示`
@@ -2519,7 +2549,9 @@
               : st.mistakes
                 ? `錯了 ${st.mistakes} 次`
                 : "一次都沒錯";
+      if (tot) return void tot.end({ stars, seconds, right: st.right, total, mistakes: st.mistakes, level, opened: res && res.opened });
       const title = stars === 3 ? "太厲害了！" : stars ? "過關了！" : "再試一次吧";
+      if (L.Sfx && stars) L.Sfx.play("done");
       const opened = res && res.opened ? `<p class="br-open">${ic("unlock")}第 ${res.opened} 關打開了！</p>` : "";
       const restNote = res && res.rest ? `<div class="tip br-rest"><p><b>今天動腦 15 分鐘了。</b>起來喝口水、伸伸懶腰，眼睛看看遠的地方，再回去讀書吧！</p></div>` : "";
       const err = res && res.error ? `<p class="error">${esc(res.error)}</p>` : "";

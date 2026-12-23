@@ -3,7 +3,7 @@
   // 試用（2026-12-22）：第一次打開時，可以先用示範內容把每個功能玩過一遍，再決定要不要設定。
   // 要在其他程式之前載入：試用中，App 讀寫的 localStorage 全部改放在這個分頁的 sessionStorage（名字前面加 trial:），
   // IndexedDB 也換一個名字。所以試用時做的任何事都碰不到真正的紀錄；按「結束試用」或關掉 App 就消失。
-  // 示範內容在 js/trial-data.js（只有教材）；兩位示範的人和他們的紀錄，是開始試用時照當天的日期現做的。
+  // 示範內容在 js/trial-data.js（只有教材）；三位示範的人和他們的紀錄，是開始試用時照當天的日期現做的。
   const L = (g.LS = g.LS || {});
   const FLAG = "learning-studio-trial";
   const LOCAL = "trial:";
@@ -11,6 +11,7 @@
   const PICS_DB = "learning-studio-pics";
   const KID = "student-trial-kid";
   const ADULT = "student-trial-adult";
+  const TOT = "student-trial-tot"; // 還不識字的小小孩：大圖版
   let ss = null,
     ls = null;
   try {
@@ -55,7 +56,7 @@
     for (let i = 0; i < ss.length; i++) keys.push(ss.key(i));
     for (const k of keys) if (k === FLAG || k.startsWith(LOCAL) || k.startsWith(SESSION)) raw.del.call(ss, k);
     try {
-      g.indexedDB.deleteDatabase(on ? PICS_DB : "trial-" + PICS_DB);
+      for (const n of [PICS_DB, "learning-studio-field"]) g.indexedDB.deleteDatabase(on ? n : "trial-" + n); // 看圖猜字的圖、觀察本的照片
     } catch (_) {
       // 沒有 IndexedDB 就沒有東西要刪
     }
@@ -99,7 +100,7 @@
     const T = JSON.parse(JSON.stringify(L.TrialData));
     const s = L.Storage.defaultState();
     const born = ago(now, 8).toISOString();
-    s.students.push({ id: KID, name: "示範小朋友", createdAt: born, currentCourse: null }, { id: ADULT, name: "示範大人", createdAt: born, currentCourse: null, role: "adult" });
+    s.students.push({ id: KID, name: "示範小朋友", createdAt: born, currentCourse: null }, { id: ADULT, name: "示範大人", createdAt: born, currentCourse: null, role: "adult" }, { id: TOT, name: "小小孩", createdAt: born, currentCourse: null });
     s.currentStudent = KID;
     for (const c of T.courses) s.courses.push({ ...c, createdAt: born });
     for (const x of T.sets) {
@@ -141,6 +142,28 @@
     L.Brain.finish(s, KID, "sudoku", 1, 2, 120, ago(now, 1));
     L.MathLab.record(s, KID, "clock", 4, 5, ago(now, 3));
     L.MathLab.record(s, KID, "g5-volume", 5, 5, ago(now, 1));
+    // 國小教室和寫字：讀過兩個單元，寫過一組字
+    L.Units.setGrade(s, KID, 3);
+    L.Units.finish(s, KID, "s3-role", { right: 4, total: 4 }, ago(now, 3));
+    L.Units.finish(s, KID, "n3-plant", { right: 3, total: 4, wrong: [1], say: "根會抓住泥土，也會吸水。莖把水送到葉子。" }, ago(now, 1));
+    L.Stamps.award(s, KID, "unit", ago(now, 1));
+    L.Write.setGrade(s, KID, 3);
+    L.WriteSets.sets.find((x) => x.grade === 3).items.slice(0, 5).forEach((x, i) => L.Write.record(s, KID, x.c, i === 3 ? 6 : 0, 9, ago(now, 1)));
+    L.Stamps.award(s, KID, "write", ago(now, 1));
+    // 立體故事書：讀過一本的一個結局；出門任務：交回來一個
+    L.Stories.finish(s, KID, "g3-cloud", 0, ago(now, 1));
+    L.Stories.grade(s, KID, "g3-cloud", 3);
+    L.Stamps.award(s, KID, "story", ago(now, 1));
+    L.Field.add(s, KID, "shadow", "中午的影子最短，只有我的一半。", false, ago(now, 3, 12));
+    L.Stamps.award(s, KID, "field", ago(now, 3));
+    // 大圖版：聽懂了十二個英文字，一個一個搬進他的小鎮
+    L.Tots.setOn(s, TOT, true);
+    const words = L.Tots.words().filter((w) => ["animals", "fruit"].includes(w.set)).slice(0, 12);
+    L.Tots.heard(s, TOT, words.map((w) => ({ id: w.id, ok: true })), ago(now, 2));
+    L.Tots.finish(s, TOT, "hear/animals", { right: 6, total: 6, sec: 90 }, ago(now, 2));
+    L.Profiles.markActive(s, TOT, ago(now, 2));
+    L.Stamps.award(s, TOT, "hear", ago(now, 2));
+    L.Stamps.backfill(s, TOT, now);
     // 集章本：集滿 20 個章換獎勵
     L.Stamps.backfill(s, KID, now);
     L.Stamps.backfill(s, ADULT, now);
@@ -165,9 +188,12 @@
       items: [
         { sample: "course", name: "課程", line: "一次讀懂一個概念，再用自己的話說。", demos: [{ t: "神秘的天空", d: "已經讀完第一個概念，接著讀", go: "learn/course-trial-sky" }, { t: "土地的利用與變遷", d: "還沒開始，先選學習方式", go: "learn/course-trial-land" }] },
         { sample: "film", name: "電影課", line: "用動畫看懂一門課，遇到問題會停下來等你。", demos: [{ t: "神秘的天空", d: "太陽、行星和北極星", go: "film/sky" }, { t: "土地的利用與變遷", d: "臺灣的地形和開墾", go: "film/land" }] },
+        { sample: "story", name: "立體故事書", line: "打開來，紙片自己站起來。走到一半，換你決定接下來怎麼做。", demos: [{ t: "小蝸牛的傘", d: "一年級，兩個結局", go: "story/g1-umbrella" }, { t: "螢火蟲便利商店", d: "三年級，晚上的紙片會發光", go: "story/g3-firefly" }] },
+        { sample: "school", name: "國小教室", line: "一到六年級的國語、英語、生活、自然、社會。讀完，換你教說說。", demos: [{ t: "磁鐵的力量", d: "三年級自然", go: "unit/n3-magnet" }, { t: "種子長大了", d: "一年級生活，標上注音", go: "unit/l1-seed" }] },
         { sample: "daily", name: "每日五字", line: "每天學五個字，每個字寫一句話。", demos: [{ t: "今天的五個字", d: "從 Food 和點心兩個領域挑", go: "daily/today", who: KID }, { t: "大人的五個字", d: "從 AI 和 Business 挑", go: "daily/today", who: ADULT }] },
         { sample: "clock", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },
         { sample: "token", name: "AI 小旅行", line: "用玩的認識 AI 怎麼讀字、怎麼猜字。", demos: [{ t: "切成小塊", d: "第 1 站", go: "ai-tour/1" }, { t: "字的地圖", d: "第 2 站", go: "ai-tour/2" }] },
+        { sample: "tots", name: "大圖版", line: "還不識字也能自己玩，全部用圖和聲音帶著走。", demos: [{ t: "大圖首頁", d: "聽、寫、想、看，四張大圖", go: "home", who: TOT }, { t: "聽英文找圖片", d: "動物的英文", go: "tot/hear/animals", who: TOT }] },
       ],
     },
     {
@@ -175,6 +201,7 @@
       items: [
         { sample: "vocab", name: "單字本", line: "六種題型輪流考，答錯的會再出現。", demos: [{ t: "職業單字", d: "練過幾個，有兩個答錯", set: "vset-trial-jobs" }, { t: "科學單字", d: "全部都是新字", set: "vset-trial-science" }] },
         { sample: "exam", name: "段考複習", line: "選好範圍，App 排好每天讀什麼。", demos: [{ t: "自然段考", d: "6 天後，可以看重點、練題目", go: "exam/exam-trial-science" }, { t: "社會段考", d: "20 天後，可以印考卷", go: "exam/exam-trial-social" }] },
+        { sample: "hand", name: "寫字", line: "照著筆順寫，哪一筆寫錯，馬上看得到。", demos: [{ t: "今天的字", d: "照年級挑六個字", go: "write/today" }, { t: "注音符號", d: "ㄅㄆㄇㄈ，從第一組開始", go: "write/z1" }] },
         { sample: "say", name: "念念看", line: "錄下自己念的，和標準發音比一比。", demos: [{ t: "再念念看", d: "兩個還沒念清楚的字", go: "say" }, { t: "麥克風檢查", d: "看看這台裝置能不能錄音", go: "mic-check" }] },
         { sample: "listen", name: "放著聽", line: "坐車或睡前，用聽的複習。", demos: [{ t: "最近學的字", d: "每日五字學過的", go: "listen/daily-recent" }, { t: "科學單字", d: "整本單字本", go: "listen/" + encodeURIComponent("set:vset-trial-science") }] },
       ],
@@ -182,6 +209,8 @@
     {
       title: "放鬆一下",
       items: [
+        { sample: "town", name: "說說的小鎮", line: "每讀完一個單元，鎮上就多一樣那一課的東西。", demos: [{ t: "走進小鎮", d: "學過的先蓋給你看", go: "town" }, { t: "從天空看", d: "整個鎮變成一顆轉得動的星球", go: "town/sky" }] },
+        { sample: "field", name: "出門任務", line: "放下平板，去看、去摸、去問。回來貼進自己的立體書。", demos: [{ t: "今天的三個任務", d: "選一個就好", go: "field" }, { t: "打開觀察本", d: "自己做的一本立體書", go: "field/book" }] },
         { sample: "memory", name: "小遊戲", line: "用學過的字玩，一共 11 種。", demos: [{ t: "解釋猜謎", d: "看英文解釋猜字", go: "play/riddle" }, { t: "語塊翻翻牌", d: "翻牌配對英文和中文", go: "play/memory" }] },
         { sample: "brain", name: "動腦", line: "不考學校的東西，一共 10 種邏輯遊戲。", demos: [{ t: "找規律", d: "下一個圖形是哪一個", go: "brain/sequence" }, { t: "小數獨", d: "每一列、每一行都不重複", go: "brain/sudoku" }] },
         { sample: "stamps", name: "集章本", line: "做完就蓋章，集滿換家長準備的獎勵。", demos: [{ t: "看集章本", d: "幫說說換上新衣服", go: "stamps" }, { t: "每週任務", d: "三個任務都完成，多一個章", go: "play" }] },
@@ -190,10 +219,10 @@
     {
       title: "家長看的",
       items: [
-        { sample: "report", name: "學習狀況", line: "這週學了什麼、哪裡還不熟。", demos: [{ t: "家長專區", d: "兩位的學習狀況和週報", go: "parent" }, { t: "我的句子本", d: "每日五字寫過的句子", go: "daily/book" }] },
+        { sample: "report", name: "學習狀況", line: "這週學了什麼、哪裡還不熟。", demos: [{ t: "家長專區", d: "每一位的學習狀況和週報", go: "parent" }, { t: "我的句子本", d: "每日五字寫過的句子", go: "daily/book" }] },
         { sample: "teach", name: "準備教材", line: "把課本或單字表交給 AI 整理。", demos: [{ t: "備課工作室", d: "把課文變成課程", go: "teacher" }, { t: "新增單字本", d: "把單字表變成練習", go: "vocab/new" }] },
       ],
     },
   ];
-  L.Trial = { on, start, stop, prepare, build, LIST, KID, ADULT, FLAG };
+  L.Trial = { on, start, stop, prepare, build, LIST, KID, ADULT, TOT, FLAG };
 })(typeof window !== "undefined" ? window : globalThis);

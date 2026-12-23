@@ -1,0 +1,116 @@
+(function (g) {
+  "use strict";
+  const L = (g.LS = g.LS || {});
+  // 課程頁最上面：一棟切開來的學校（2026-12-23）
+  // 五間房間就是五個地方：國小教室、寫字、立體故事書、說說的小鎮、出門任務。房間裡畫的是孩子自己的東西：
+  // 黑板上是他這一年級的功課表、書架上有顏色的是讀過的書、門口掛著今天的任務、鐘是現在幾點。
+  const A = L.TownArt;
+  const { C, INK, PAPER, p, r, c, e, t, m, pic, kid, range } = A;
+  const n1 = (v) => Math.round(v * 10) / 10;
+  const SUBJECT = { chi: "#f6cdbd", eng: "#a9d0e4", life: "#f3c98b", sci: "#8cc79b", soc: "#e3cfa5", math: "#f7c93c", write: "#fffdf6" };
+  // 別的圖放進房間裡：換成有位置、有大小的 <svg>
+  const put = (svg, x, y, w, h) => svg.replace("<svg ", `<svg x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" `);
+  const room = (w, inner, fit = "xMidYMax slice") => `<svg class="sch-in tn" viewBox="0 0 ${w} 300" preserveAspectRatio="${fit}" aria-hidden="true"><g class="tn-item">${inner}</g></svg>`;
+  const floor = (w, f = "#dcb988") => r(-400, 262, w + 800, 60, f, 0) + p(`M-400 262H${w + 400}`);
+  const desk = (x, w = 88) => p(`M${x - w / 2 + 10} 240V292M${x + w / 2 - 10} 240V292`) + r(x - w / 2 + 6, 236, w - 12, 36, "#e0a765", 0) + r(x - w / 2, 224, w, 15, C.oak, 5);
+
+  // ---------- 五間房間 ----------
+  function unitRoom(o) {
+    // 黑板上的功課表：五天、一天四節，顏色是科目；今天那一天上面有一個箭頭
+    const cells = o.table
+      .slice(0, 5)
+      .map((day, i) => day.slice(0, 4).map((s, j) => r(330 + i * 60, 62 + j * 32, 52, 26, SUBJECT[s] || PAPER, 5, 'stroke-width="3.5"')).join(""))
+      .join("");
+    const today = o.now.getDay() >= 1 && o.now.getDay() <= 5 ? m("nod", 356 + (o.now.getDay() - 1) * 60, 40, p(`M${344 + (o.now.getDay() - 1) * 60} 38h24l-12 15Z`, C.sun, 'stroke-width="4"')) : "";
+    const kids = [
+      [72, C.red, 0],
+      [196, C.sky, 1],
+      [446, C.leaf, 0],
+      [576, C.plum, 1],
+    ];
+    return room(
+      680,
+      r(-400, 206, 1500, 56, "rgba(16,48,44,.1)", 0, 'stroke="none"') + floor(680) + r(306, 26, 340, 178, C.wood, 12) + r(320, 40, 312, 150, "#245f50", 5) + cells + today + r(430, 203, 92, 11, C.oak, 4) +
+        kids.map(([x, f, long], i) => m("hop", x, 262, `<g transform="translate(0 272)">${kid(x, f, "", { s: 0.86, long })}</g>`, i) + desk(x)).join("") +
+        m("hop", 322, 240, put(L.Art.mascot("curious"), 268, 138, 108, 94), 2) + desk(322, 112) +
+        pic("open-book", 72, 228, 40) + pic("pencil", 214, 228, 32) + pic("red-apple", 470, 227, 28) + pic("open-book", 576, 228, 40),
+    );
+  }
+  function writeRoom(o) {
+    return room(
+      480,
+      r(-400, 206, 1400, 56, "rgba(16,48,44,.09)", 0, 'stroke="none"') + floor(480) +
+        m("swing", 366, 14, p("M366 14L300 44M366 14L432 44", "", 'stroke-width="4"') + r(282, 42, 168, 168, PAPER, 4) + p("M366 46V206M286 126H446", "", `stroke="#eba793" stroke-width="3" stroke-dasharray="9 8"`) + r(292, 52, 148, 148, "none", 0, 'stroke="#d2522e" stroke-width="4"') + `<text x="366" y="176" font-size="134" fill="#d2522e" class="sch-word">${o.word}</text>` + c(366, 14, 6, C.sun)) +
+        m("hop", 118, 262, `<g transform="translate(0 270)">${kid(118, C.sun, "", { s: 0.92, long: 1 })}</g>`) +
+        p("M48 247V294M248 247V294") + r(42, 240, 212, 38, "#e0a765") + r(30, 232, 236, 15, C.oak, 5) + r(86, 217, 74, 12, PAPER, 3, 'stroke-width="4"') +
+        r(196, 196, 36, 38, C.sky, 6) + m("nod", 214, 200, p("M205 198L198 158M216 198V148M226 198L236 162", "", 'stroke-width="8"') + p("M205 198L198 158", "", 'stroke="#e4483b" stroke-width="4"') + p("M216 198V148", "", 'stroke="#f7c93c" stroke-width="4"') + p("M226 198L236 162", "", 'stroke="#58a657" stroke-width="4"')),
+    );
+  }
+  function storyRoom(o) {
+    // 書架：有顏色的是讀過的，其他是鉛筆線
+    const spines = o.books.map((b, i) => {
+      const row = i < 9 ? 0 : 1,
+        k = i % 9,
+        h = 54 + ((i * 7) % 4) * 4,
+        y = row ? 184 : 108;
+      return r(256 + k * 18.6, y - h, 17, h, b || "#fffaf0", 2, b ? 'stroke-width="3"' : 'stroke="#c9bd97" stroke-width="2.5"');
+    });
+    return room(
+      450,
+      r(-400, 206, 1400, 56, "rgba(16,48,44,.08)", 0, 'stroke="none"') + floor(450) + r(240, 30, 192, 170, "#b98354", 8) + r(252, 42, 168, 68, "#8a5a3a", 0, 'stroke="none"') + r(252, 118, 168, 68, "#8a5a3a", 0, 'stroke="none"') + spines.join("") + p("M246 112H426M246 188H426", "", 'stroke-width="6"') +
+        e(168, 284, 188, 18, "#d2522e") + e(168, 281, 150, 12, "#f2a07f", 'stroke="none"') +
+        r(52, 236, 232, 15, C.oak, 5) + p("M72 251V286M264 251V286") + put(o.book, 66, 104, 200, 136) +
+        m("nod", 356, 262, put(L.Art.mascot("proud"), 308, 184, 96, 84)),
+    );
+  }
+  function townRoom(o) {
+    return room(
+      390,
+      r(-400, 206, 1300, 56, "rgba(16,48,44,.08)", 0, 'stroke="none"') + floor(390) + r(106, 88, 262, 146, PAPER, 6) + `<svg x="118" y="100" width="238" height="122" viewBox="0 62 420 215" overflow="hidden">${o.town}</svg>` + r(118, 100, 238, 122, "none", 0) + p("M237 100V222", "", 'stroke-width="7"') +
+        p("M92 82H382", "", 'stroke-width="9"') + m("swing", 104, 86, p("M96 86H150Q148 150 98 178Z", "#e4483b") + p("M112 88q0 40 -10 78M130 88q-2 36 -20 66", "", 'stroke-width="3"')) + m("swing", 370, 86, p("M378 86H324Q326 150 376 178Z", "#e4483b") + p("M362 88q0 40 10 78M344 88q2 36 20 66", "", 'stroke-width="3"')) +
+        r(98, 232, 278, 13, C.oak, 4) + pic("potted-plant", 52, 282, 88) + pic("tulip", 330, 234, 44),
+    );
+  }
+  function fieldRoom(o) {
+    return room(
+      290,
+      r(-400, 206, 1300, 56, "rgba(16,48,44,.08)", 0, 'stroke="none"') + floor(290) + r(150, 84, 122, 182, C.wood, 6) + `<svg x="162" y="96" width="98" height="170" viewBox="0 0 104 172" preserveAspectRatio="xMidYMid slice" overflow="hidden"><rect x="-10" width="130" height="172" fill="#bfe3f2" stroke="none"/>${c(82, 28, 15, C.sun)}<path d="M-6 118q30 -40 64 -20t60 -10v90h-130Z" fill="#8fbf6a"/><path d="M34 172Q40 140 62 112" stroke-width="16" stroke="#efe0bb"/>${pic("deciduous-tree", 84, 140, 60)}</svg>` + r(162, 96, 98, 170, "none", 0) +
+        m("swing", 154, 180, p("M150 86L106 104V288L150 266Z", "#e4483b") + c(116, 198, 5, C.sun)) + e(212, 280, 62, 9, "#8a5a3a") +
+        p("M14 118H92", "", 'stroke-width="8"') + m("swing", 54, 118, p("M54 118v14") + pic("backpack", 54, 206, 80)) +
+        (o.pic ? m("nod", 54, 214, `<g transform="translate(54 212) rotate(-5)">${r(-30, 0, 60, 58, PAPER, 6, 'stroke-width="4"')}${pic(o.pic, 0, 52, 46)}</g>`, 1) : ""),
+      "xMaxYMax meet",
+    );
+  }
+
+  // ---------- 屋頂上的鐘樓 ----------
+  function tower(now) {
+    const h = ((now.getHours() % 12) + now.getMinutes() / 60) * 30,
+      k = now.getMinutes() * 6;
+    return `<svg class="sch-tower tn" viewBox="0 0 300 206" aria-hidden="true"><g class="tn-item">${m("swing", 0, 0, "")}${p("M150 58V6") + p("M150 8q18 -9 32 0t30 0v30q-14 9 -30 0t-32 0Z", C.sun)}${p("M52 112L150 44L248 112Z", "#d2522e")}${r(74, 112, 152, 100, "#fbe6a2")}${c(150, 158, 37, PAPER)}${range(12).map((i) => p("M150 126v5", "", `transform="rotate(${i * 30} 150 158)" stroke-width="4"`)).join("")}<path d="M150 158V139" transform="rotate(${n1(h)} 150 158)" stroke-width="7"/><path d="M150 158V132" transform="rotate(${k} 150 158)" stroke-width="4.5"/>${c(150, 158, 4, C.brick)}</g></svg>`;
+  }
+  // o：{ E, now, table（五天的科目）, line（國小教室接下來）, word, wrote, books（十八本的顏色，沒讀過的是空的）, book（立體書的圖）, read, town, built, pic, pages }
+  function html(o) {
+    const E = o.E;
+    const list = [
+      ["unit", "國小教室", o.line, unitRoom(o)],
+      ["write", "寫字", o.wrote, writeRoom(o)],
+      o.book ? ["story", "立體故事書", o.read, storyRoom(o)] : null,
+      o.town ? ["town", "說說的小鎮", o.built, townRoom(o)] : null,
+      o.pages ? ["field", "出門任務", o.pages, fieldRoom(o)] : null,
+    ].filter(Boolean);
+    return `<section class="sch" aria-label="學校"><div class="sch-house"><div class="sch-roof" aria-hidden="true">${tower(o.now)}</div><nav class="sch-rooms" aria-label="內建的內容">${list.map(([id, name, line, art]) => `<a class="sch-room is-${id}" href="#${id}">${art}<span class="sch-sign"><b>${name}</b><small>${E(line)}</small></span></a>`).join("")}</nav></div></section>`;
+  }
+  // 手指或滑鼠碰到哪一間，那一間裡的東西就動一下
+  function live(root) {
+    if (g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.querySelectorAll(".sch-room").forEach((a) => {
+      let off = 0;
+      a.addEventListener("pointerenter", () => {
+        if (off) return;
+        a.classList.add("is-go");
+        off = setTimeout(() => ((off = 0), a.classList.remove("is-go")), 2400);
+      });
+    });
+  }
+  L.SchoolUI = { html, live };
+})(typeof window !== "undefined" ? window : globalThis);

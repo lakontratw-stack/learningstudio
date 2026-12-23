@@ -135,6 +135,111 @@
       };
       draw();
     },
+    // 立體故事書：點一下打開，紙片站起來；再點一下換一本
+    story(el) {
+      const ids = ["g1-umbrella", "g2-bus", "g3-cookiebox", "g4-market"];
+      let i = 0;
+      el.innerHTML = `<div class="ts-book"><button type="button" aria-label="打開這本書"><span></span>${DOT}</button><p class="ts-why" role="status"></p></div>`;
+      const b = el.querySelector("button"),
+        say = el.querySelector(".ts-why");
+      const draw = () => {
+        const s = L.Stories.get(ids[i]);
+        b.classList.remove("is-open");
+        b.querySelector("span").innerHTML = L.StoryUI.mini(s);
+        say.textContent = `點一下，打開《${s.t}》`;
+      };
+      b.onclick = () => {
+        if (b.classList.contains("is-open")) {
+          i = (i + 1) % ids.length;
+          return draw();
+        }
+        b.classList.add("is-open");
+        say.textContent = L.Stories.get(ids[i]).by;
+      };
+      draw();
+    },
+    // 大圖版：聽英文找圖片
+    tots(el, ctx) {
+      const Q = [["duck", ["cat-face", "duck", "bus"], 1], ["apple", ["red-apple", "dog-face", "star"], 0], ["bus", ["rabbit-face", "banana", "bus"], 2]];
+      let i = 0;
+      const draw = () => {
+        const [w, pics, ok] = Q[i];
+        el.innerHTML = `<div class="ts-tots"><p lang="en">Where is the ${w}?</p><div>${pics.map((p, k) => `<button type="button" aria-label="第 ${k + 1} 張圖">${L.KidPics.svg(p)}${k === ok ? DOT : ""}</button>`).join("")}</div><p class="ts-why" role="status">點對的那一張</p></div>`;
+        el.querySelectorAll("button").forEach((b, k) => (b.onclick = () => {
+          if (b.classList.contains("is-up")) {
+            i = (i + 1) % Q.length;
+            return draw();
+          }
+          b.classList.remove("is-bad");
+          void b.offsetWidth;
+          b.classList.add(k === ok ? "is-up" : "is-bad");
+          el.querySelector(".ts-why").textContent = k === ok ? "找到了！再點一下，換下一題" : "再聽一次，再找找看";
+          ctx.speak(k === ok ? w : `Where is the ${w}?`);
+        }));
+      };
+      draw();
+    },
+    // 說說的小鎮：學會了才有顏色
+    town(el) {
+      const T = [["n3-air", "空氣和風"], ["n4-insect", "昆蟲的一生"], ["e2-animal", "動物的英文"], ["s5-sea", "大航海的時代"]].filter(([id]) => L.Units.get(id));
+      const o = { now: new Date(2026, 5, 1, 10), moon: 0.5, built: () => true };
+      let i = 0;
+      el.innerHTML = `<div class="ts-town"><button type="button" aria-label="學會這個單元"><svg class="tn" viewBox="-210 -330 420 370" aria-hidden="true"><ellipse class="ts-land" cx="0" cy="4" rx="176" ry="24"/><g class="tn-item"></g></svg>${DOT}</button><p class="ts-why" role="status"></p></div>`;
+      const b = el.querySelector("button"),
+        g1 = el.querySelector(".tn-item"),
+        say = el.querySelector(".ts-why");
+      const draw = () => {
+        const [id] = T[i],
+          w = L.TownData.WHERE.get(id);
+        g1.innerHTML = L.TownArt.ART[id](o);
+        g1.classList.add("is-empty");
+        b.classList.remove("is-up");
+        say.textContent = `${w.name}還是鉛筆線。點一下，學會「${L.Units.get(id).t}」`;
+      };
+      b.onclick = () => {
+        if (b.classList.contains("is-up")) {
+          i = (i + 1) % T.length;
+          return draw();
+        }
+        g1.classList.remove("is-empty");
+        b.classList.add("is-up");
+        say.textContent = `${L.TownData.WHERE.get(T[i][0]).name}蓋好了！`;
+      };
+      draw();
+    },
+    // 出門任務：抽一張
+    field(el) {
+      const list = ["shadow", "pair", ...L.Field.ALL.map((x) => x.id)].filter((id, k, a) => L.Field.get(id) && a.indexOf(id) === k).slice(0, 7);
+      let i = 0;
+      el.innerHTML = `<div class="ts-field"><button type="button" aria-label="換一個任務"></button><p class="ts-why" role="status">點一下，換一個任務</p></div>`;
+      const b = el.querySelector("button");
+      const draw = () => {
+        const x = L.Field.get(list[i]);
+        b.innerHTML = `<small>${esc(L.Field.AT[x.at])}</small>${L.KidPics.svg(x.pic)}<b>${esc(x.t)}</b><span>${esc(x.go[0])}</span>${i ? "" : DOT}`;
+      };
+      b.onclick = () => {
+        i = (i + 1) % list.length;
+        draw();
+        b.classList.remove("is-new");
+        void b.offsetWidth;
+        b.classList.add("is-new");
+      };
+      draw();
+    },
+    // 國小教室：磁鐵吸得住哪一個
+    school(el) {
+      const T = [["迴紋針", 1, "有鐵"], ["鋁罐", 0, "鋁不是鐵"], ["鐵釘", 1, "有鐵"]];
+      const D = ['<path d="M-14 22V-18a14 14 0 0 1 28 0V26a9 9 0 0 1-18 0V-8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M-20-24q0-8 20-8t20 8V26q0 8-20 8t-20-8z" fill="#c9c4b2" stroke="currentColor" stroke-width="4"/><path d="M-20-12h40v24h-40z" fill="#d2522e" stroke="currentColor" stroke-width="4"/>', '<path d="M-16-32h32v8H5L0 34-5-24h-11z" fill="#8e9a94" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>'];
+      el.innerHTML = `<div class="ts-magnet"><div class="ts-bar" aria-hidden="true"><span>N</span><span>S</span></div><div class="ts-things">${T.map(([n], i) => `<button type="button" aria-label="拿磁鐵吸${n}"><svg viewBox="-34 -40 68 80" aria-hidden="true">${D[i]}</svg><b>${n}</b>${i ? "" : DOT}</button>`).join("")}</div><p class="ts-why" role="status">點一樣東西，看看磁鐵吸不吸得住</p></div>`;
+      const say = el.querySelector(".ts-why");
+      el.querySelectorAll("button").forEach((b, i) => (b.onclick = () => {
+        const [n, ok, why] = T[i];
+        b.classList.remove("is-up", "is-bad");
+        void b.offsetWidth;
+        b.classList.add(ok ? "is-up" : "is-bad");
+        say.textContent = ok ? `${n}${why}，吸住了` : `${n}吸不住：${why}`;
+      }));
+    },
     // 每日五字：翻字卡
     daily(el) {
       const W = words(),
@@ -152,6 +257,25 @@
         };
       };
       draw();
+    },
+    // 寫字：點一下寫一筆
+    hand(el) {
+      el.innerHTML = `<div class="ts-hand"><button type="button" aria-label="寫下一筆"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path class="g" d="M512 0V1024M0 512H1024"/><g></g></svg>${DOT}</button><p class="ts-why" role="status">點格子，一筆一筆寫「永」</p></div>`;
+      const box = el.querySelector("g"),
+        say = el.querySelector(".ts-why");
+      const NAME = ["點", "橫折鉤", "橫撇", "撇", "捺"];
+      let n = 0,
+        gl = null;
+      const draw = () => {
+        if (gl) box.innerHTML = gl.strokes.map((s, i) => `<path d="${s.d}" class="${i < n ? "is-ink" : ""}"/>`).join("");
+      };
+      L.Write.load(["永"]).then(() => ((gl = L.Write.glyph("永")), draw())).catch(() => (say.textContent = "筆順沒有載入，請重新整理一次"));
+      el.querySelector("button").onclick = () => {
+        if (!gl) return;
+        n = n >= gl.strokes.length ? 0 : n + 1;
+        draw();
+        say.textContent = n === gl.strokes.length ? "寫好了，一共五筆" : n ? `第 ${n} 筆：${NAME[n - 1]}` : "再寫一次";
+      };
     },
     // 數學：拖分針
     clock(el) {

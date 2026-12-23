@@ -154,6 +154,8 @@
       sleep: '<g class="ms-z"><path d="M118 10h10l-10 11h10"/><path d="M132 -2h7l-7 8h7"/></g>',
       proud:
         '<g class="ms-stamp"><circle cx="124" cy="62" r="15"/><path d="m117 62 5 5 9-10"/></g>',
+      // 想通了：頭上亮一顆燈泡
+      aha: '<g class="ms-bulb"><path d="M119 8a11 11 0 1 1 17 9.200c-1.500 1.100-2 2.300-2 4h-8c0-1.700-.6-2.900-2.200-4A11 11 0 0 1 119 8Z"/><path d="M126 25.500h8M110 2l-5-3M145 2l5-3M130-9v-6"/></g>',
       hello: '<path class="ms-wave" d="M126 30c5-4 9-4 12 0M124 40c6-2 10 0 12 4"/>',
       curious: '<path class="ms-q" d="M120 14a7 7 0 1 1 9 6.6c-1.4.5-2 1.4-2 3v1.6M127 31v.4"/>',
     }[pose] || "";

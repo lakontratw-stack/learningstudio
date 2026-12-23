@@ -1,0 +1,718 @@
+/* 換你教說說（2026-12-23）：國小教室的第四步。左邊是說說的書桌，右邊是他的筆記；教完去考試 */
+.tc {
+  position: relative;
+}
+
+/* ---------- 書桌 ---------- */
+.tc-desk {
+  position: relative;
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr) minmax(250px, 320px);
+  grid-template-rows: minmax(150px, 1fr) 150px;
+  gap: 0 20px;
+  min-height: 356px;
+  padding: 20px 26px 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: linear-gradient(to top, #d9a760 0 58px, var(--ink) 58px 62px, var(--s) 62px);
+}
+.tc-desk .tc-face {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1;
+  align-self: end;
+  margin-bottom: 26px;
+}
+.tc-face .mascot {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.mascot .ms-bulb path {
+  fill: #f7c93c;
+  stroke: #10302c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mascot .ms-bulb path + path {
+  fill: none;
+}
+.tc-wall {
+  grid-area: 1 / 1;
+  justify-self: center;
+}
+.tc-frame {
+  width: 126px;
+  margin: 0;
+  padding: 6px 6px 3px;
+  border: 3.5px solid var(--ink);
+  border-radius: 6px;
+  background: #fffdf6;
+  text-align: center;
+  transform: rotate(-2.4deg);
+}
+.tc-frame svg {
+  display: block;
+  width: 100%;
+  height: 92px;
+}
+.tc-frame figcaption {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.tc-frame text {
+  stroke: none;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-anchor: middle;
+}
+.tc-frame :is(.ni, .f2, .mv-shine, .mv-beam, .mv-flash, .mv-lid, .mv-lamp1, .mv-lamp2) {
+  opacity: 0;
+}
+/* 說的話 */
+.tc-bubble {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  margin: 0 0 84px;
+  padding: 20px 58px 22px 26px;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: var(--sheet);
+}
+.tc-bubble p {
+  margin: 0;
+  font: 600 clamp(20px, 2.3vw, 27px) / 1.6 var(--font-serif);
+}
+.tc-bubble::after {
+  position: absolute;
+  bottom: -26px;
+  left: 14px;
+  width: 38px;
+  height: 27px;
+  background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 27'%3E%3Cpath d='M9 0Q12 14 2 25Q26 20 34 0' fill='%23fffefa' stroke='%2310302c' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E");
+  content: "";
+}
+.tc-bubble.is-new {
+  animation: tc-pop 340ms var(--ease-spring);
+}
+@keyframes tc-pop {
+  from { transform: translate(-14px, 16px) scale(0.92); opacity: 0; }
+}
+.tc-hear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.tc-hear:hover {
+  background: var(--marker);
+  color: var(--ink);
+}
+/* 筆記本 */
+.tc-book {
+  position: relative;
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: end;
+  min-height: 236px;
+  margin-bottom: 26px;
+  padding: 12px 16px 10px 34px;
+  border: 3.5px solid var(--ink);
+  border-radius: 4px 12px 12px 4px;
+  background:
+    radial-gradient(circle at 15px 14px, var(--ink) 0 4px, transparent 4.6px) 0 0 / 30px 28px repeat-y,
+    linear-gradient(90deg, transparent 27px, #e9b3a2 27px 29px, transparent 29px),
+    repeating-linear-gradient(#fffdf6 0 33px, #cfe0e4 33px 35px);
+  transform: rotate(1.4deg);
+}
+.tc-book b {
+  display: block;
+  font-size: 15px;
+  line-height: 35px;
+}
+.tc-book ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: n;
+}
+.tc-book li {
+  position: relative;
+  min-height: 70px;
+  margin: 0;
+  padding-left: 24px;
+  counter-increment: n;
+}
+.tc-book li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--coral);
+  font: 700 18px/35px var(--font-en);
+  content: counter(n) ".";
+}
+/* 說說寫的字 */
+.tc-book li p,
+.tc-ans p {
+  position: relative;
+  margin: 0;
+  color: #24557a;
+  font: 600 19px/35px "Kaiti TC", "BiauKai", "DFKai-SB", "KaiTi", var(--font-serif);
+}
+.tc-book li p.is-old {
+  color: #8a97a0;
+  text-decoration: line-through;
+  text-decoration-color: var(--coral);
+  text-decoration-thickness: 2px;
+}
+/* 標了注音的字是一個一個的小方塊，刪除線要自己畫 */
+.tc :is(.tc-book, .tc-ans) .is-old :is(.zy, .zw),
+.tc-ans.is-old :is(.zy, .zw) {
+  text-decoration: line-through;
+  text-decoration-color: #d2321e;
+  text-decoration-thickness: 2px;
+}
+.tc-pen {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+}
+
+/* ---------- 選一種教法 ---------- */
+.tc-ask {
+  padding-top: 26px;
+}
+.tc-ask h2 {
+  margin: 0 0 16px;
+  outline: none;
+  font-size: clamp(24px, 2.8vw, 32px);
+  line-height: 1.45;
+}
+.tc-opts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0 0 22px;
+  list-style: none;
+}
+.tc-opts li {
+  position: relative;
+  display: grid;
+  margin: 0;
+}
+.tc-opt {
+  display: block;
+  width: 100%;
+  min-height: 118px;
+  margin: 0;
+  padding: 18px 20px;
+  border: 3.5px solid var(--ink);
+  border-radius: 24px;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+  font: 600 clamp(19px, 1.9vw, 23px) / 1.6 var(--font-sans);
+  text-align: left;
+  transition: transform 200ms var(--ease), background-color 160ms ease;
+}
+/* 孩子說的話：尾巴在右下角 */
+.tc-opts li::after {
+  position: absolute;
+  right: 30px;
+  bottom: -20px;
+  width: 32px;
+  height: 23px;
+  background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath d='M4 0Q10 17 30 21Q24 12 25 0' fill='%23fffefa' stroke='%2310302c' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  content: "";
+  transition: transform 200ms var(--ease);
+}
+.tc-opts li:has(.tc-opt:hover:not(:disabled)) .tc-opt {
+  background: #fff4cf;
+  color: var(--ink);
+}
+.tc-opts li:has(.tc-opt:hover:not(:disabled))::after {
+  filter: sepia(0.35) saturate(1.6);
+}
+.tc-opt:not(:disabled):active {
+  transform: scale(0.98);
+}
+.tc-opt:disabled {
+  opacity: 1;
+}
+.tc-opts:not(.is-chosen) .tc-opt:disabled {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+.tc-opts:not(.is-chosen) li:has(:disabled)::after {
+  display: none;
+}
+.tc-was {
+  display: block;
+  margin-top: 6px;
+  color: #b3391a;
+  font-size: 15px;
+}
+.tc-opts li {
+  transition: opacity 260ms ease;
+}
+.tc-opts.is-chosen li:not(.is-pick) {
+  opacity: 0.22;
+}
+.tc-opts.is-chosen .is-pick .tc-opt {
+  background: var(--marker);
+}
+.tc-opts.is-chosen .is-pick::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath d='M4 0Q10 17 30 21Q24 12 25 0' fill='%23f7c93c' stroke='%2310302c' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tc-ask .un-next {
+  margin-top: 8px;
+}
+.tc-fly {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  border: 3.5px solid var(--ink);
+  background: var(--marker);
+  pointer-events: none;
+}
+.tc-peek {
+  margin-top: 4px;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.tc-peek summary {
+  min-height: 56px;
+  padding: 14px 0;
+  font-size: 19px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tc-peek ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px 32px;
+  margin: 0;
+  padding: 4px 0 20px;
+  list-style: none;
+}
+.tc-peek li {
+  margin: 0;
+}
+.tc-peek b {
+  display: block;
+  font-size: 18px;
+}
+.tc-peek li span {
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+/* ---------- 考試 ---------- */
+.tc-exam {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: clamp(24px, 4vw, 54px);
+}
+.tc-paper {
+  position: relative;
+  padding: 26px 34px 40px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  background: #fffefa;
+  transform: rotate(-0.7deg);
+  animation: tc-paper 620ms var(--ease) both;
+}
+@keyframes tc-paper {
+  from { transform: translateY(90px) rotate(-5deg); opacity: 0; }
+}
+.tc-paper header {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  min-height: 74px;
+  padding-bottom: 12px;
+  border-bottom: 4px double var(--ink);
+}
+.tc-paper header b {
+  font: 700 30px/1.2 var(--font-serif);
+}
+.tc-paper header span {
+  font-size: 18px;
+}
+.tc-paper header i {
+  display: inline-block;
+  min-width: 92px;
+  margin-left: 10px;
+  border-bottom: 2px solid var(--ink);
+  color: #24557a;
+  font: 600 22px/1.4 "Kaiti TC", "BiauKai", "DFKai-SB", "KaiTi", var(--font-serif);
+  text-align: center;
+}
+.tc-mark {
+  position: relative;
+  margin-left: auto;
+  color: #d2321e;
+  font: italic 700 62px/0.95 var(--font-en);
+  letter-spacing: -0.02em;
+  transform: rotate(-7deg);
+}
+.tc-mark:empty {
+  display: none;
+}
+.tc-mark.is-in {
+  animation: tc-mark 420ms var(--ease-spring) both;
+}
+@keyframes tc-mark {
+  from { transform: rotate(-18deg) scale(1.9); opacity: 0; }
+}
+.tc-under {
+  position: absolute;
+  right: -8px;
+  bottom: -15px;
+  left: -4px;
+  width: calc(100% + 12px);
+  height: 16px;
+}
+.tc-under path,
+.tc-tick path {
+  fill: none;
+  stroke: #d2321e;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tc-under path {
+  stroke-width: 3.5;
+}
+.tc-paper ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: q;
+}
+.tc-paper li {
+  margin: 0;
+  padding: 24px 0 0;
+  counter-increment: q;
+}
+.tc-q {
+  margin: 0;
+  padding-left: 30px;
+  font: 600 clamp(19px, 2vw, 23px) / 1.65 var(--font-sans);
+}
+.tc-q::before {
+  float: left;
+  margin-left: -30px;
+  font-family: var(--font-en);
+  content: counter(q) ".";
+}
+.tc-w {
+  display: grid;
+  gap: 4px;
+  min-height: 56px;
+  margin-left: 30px;
+}
+.tc-ans {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 84px 2px 0;
+}
+.tc-ans p {
+  font-size: clamp(22px, 2.4vw, 27px);
+  line-height: 1.6;
+}
+.tc-ans.is-old p {
+  color: #8a97a0;
+  text-decoration: line-through;
+  text-decoration-color: #d2321e;
+  text-decoration-thickness: 2px;
+}
+.tc-tick {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 62px;
+  height: 54px;
+}
+.tc-tick path {
+  stroke-width: 6.5;
+  stroke-dasharray: 110;
+  animation: tc-draw 300ms ease-out both;
+}
+.tc-tick path + path {
+  animation-delay: 200ms;
+}
+@keyframes tc-draw {
+  from { stroke-dashoffset: 110; }
+}
+.tc-ans.is-old .tc-tick path {
+  animation: none;
+}
+.tc-stamp {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: -8px 4px -18px auto;
+  border: 4px solid #d2321e;
+  border-radius: 50%;
+  color: #d2321e;
+  font: 700 21px/1.3 var(--font-serif);
+  text-align: center;
+  transform: rotate(9deg);
+  animation: tc-mark 420ms var(--ease-spring) both;
+}
+.tc-side {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+.tc-side .tc-face {
+  width: 190px;
+}
+.tc-side .tc-wall {
+  position: static;
+}
+.tc-bubble.is-up {
+  grid-area: auto;
+  align-self: auto;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 16px 20px 18px;
+}
+.tc-bubble.is-up p {
+  font-size: clamp(19px, 2vw, 22px);
+}
+.tc-bubble.is-up::after {
+  top: -25px;
+  bottom: auto;
+  left: 62%;
+  transform: scaleY(-1);
+}
+.tc-acts:empty {
+  display: none;
+}
+.tc-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 28px;
+  font-size: 19px;
+}
+.tc-go svg {
+  width: 22px;
+  height: 22px;
+}
+/* 考過了：想多說一點再說 */
+.tc-own.un-say {
+  max-width: none;
+  margin: 40px 0 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.tc-own > summary {
+  min-height: 64px;
+  padding: 18px 0;
+  font: 600 22px/1.4 var(--font-serif);
+  cursor: pointer;
+}
+.tc-own-q {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.7;
+}
+.tc-own textarea {
+  min-height: 116px;
+}
+
+@media (max-width: 899px) {
+  .tc-desk {
+    grid-template-columns: 128px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 34px 16px;
+    min-height: 0;
+    padding: 16px 16px 0;
+  }
+  .tc-desk .tc-wall {
+    display: none;
+  }
+  .tc-bubble {
+    grid-area: 1 / 1 / 2 / 3;
+    margin: 0;
+    padding: 14px 52px 16px 18px;
+    border-width: 3.5px;
+    border-radius: 22px;
+  }
+  .tc-desk .tc-face {
+    grid-area: 2 / 1;
+  }
+  .tc-book {
+    grid-area: 2 / 2;
+    min-height: 0;
+    margin-bottom: 20px;
+  }
+  .tc-opts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 8px;
+  }
+  .tc-opt {
+    min-height: 64px;
+    padding: 13px 18px;
+  }
+  .tc-opts li::after {
+    display: none;
+  }
+  .tc-exam {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .tc-paper {
+    padding: 16px 18px 30px;
+  }
+  .tc-side {
+    grid-template-columns: 104px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 14px 18px;
+  }
+  .tc-side .tc-wall {
+    display: none;
+  }
+  .tc-side .tc-face {
+    width: 104px;
+  }
+  .tc-side .tc-acts {
+    grid-column: 1 / -1;
+  }
+  .tc-bubble.is-up {
+    padding: 13px 16px 14px;
+  }
+  .tc-bubble.is-up::after {
+    top: 50%;
+    left: -24px;
+    transform: rotate(90deg);
+    transform-origin: 50% 50%;
+  }
+}
+@media (max-width: 520px) {
+  .tc-desk {
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: 12px 12px 0;
+  }
+  .tc-book {
+    padding: 6px 10px 6px 30px;
+  }
+  .tc-book li {
+    min-height: 35px;
+    padding-left: 20px;
+  }
+  .tc-book li p {
+    font-size: 17px;
+  }
+  .tc-mark {
+    font-size: 50px;
+  }
+  .tc-paper header {
+    gap: 14px;
+    min-height: 62px;
+  }
+  .tc-paper header b {
+    font-size: 25px;
+  }
+  .tc-paper header span {
+    font-size: 16px;
+  }
+  .tc-paper header i {
+    min-width: 62px;
+    margin-left: 6px;
+  }
+  .tc-w,
+  .tc-q {
+    margin-left: 0;
+  }
+  .tc-w {
+    padding-left: 30px;
+  }
+  .tc-ans {
+    padding-right: 62px;
+  }
+  .tc-tick {
+    right: 0;
+    width: 50px;
+    height: 44px;
+  }
+  .tc-stamp {
+    width: 76px;
+    height: 76px;
+    font-size: 17px;
+  }
+}
+/* 畫面小：選的時候先把筆記本收起來，三種教法才看得到；選好了再打開來寫 */
+@media (max-width: 599px), (max-height: 560px) and (max-width: 899px) {
+  .tc.is-asking .tc-desk {
+    grid-template-columns: 78px minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: end;
+    gap: 0 24px;
+    padding: 12px 12px 0;
+  }
+  .tc.is-asking .tc-book {
+    display: none;
+  }
+  .tc.is-asking .tc-bubble {
+    grid-area: 1 / 2;
+    margin: 0 0 16px;
+    padding: 12px 48px 14px 16px;
+  }
+  .tc.is-asking .tc-bubble::after {
+    bottom: 18px;
+    left: -27px;
+    transform: rotate(84deg);
+  }
+  .tc.is-asking .tc-face {
+    grid-area: 1 / 1;
+    margin-bottom: 18px;
+  }
+  .tc-ask {
+    padding-top: 18px;
+  }
+  .tc-ask h2 {
+    margin-bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc *,
+  .tc-paper {
+    animation: none !important;
+    transition: none !important;
+  }
+}

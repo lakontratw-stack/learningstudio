@@ -1,0 +1,1024 @@
+/* 說說的小鎮（2026-12-23）：每讀完一個單元，鎮上就多一樣東西。
+   還沒蓋的地方是著色本：只有鉛筆線；學會了才有顏色，腳下那塊地也跟著變綠。 */
+
+/* ---------- 1 一樣東西 ---------- */
+.tn-item {
+  fill: none;
+  stroke: #10302c;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tn text {
+  stroke: none;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-anchor: middle;
+}
+.tn .ni {
+  opacity: 0;
+}
+.tn.is-night .ni {
+  opacity: 1;
+}
+/* 還沒蓋：鉛筆畫的 */
+.tn-item.is-empty {
+  stroke: #a8a28a;
+  stroke-width: 4;
+}
+.tn-item.is-empty :is(path, rect, circle, ellipse)[fill]:not([fill="none"]) {
+  fill: #fdfaf0;
+}
+.tn-item.is-empty [stroke]:not([stroke="none"]) {
+  stroke: #c9c3ab;
+}
+.tn-item.is-empty .kp-ink :is(path, rect, circle, ellipse):not([fill="none"]) {
+  fill: #a8a28a;
+}
+.tn-item.is-empty .kp-ink * {
+  stroke: #a8a28a;
+}
+.tn-item.is-empty text {
+  fill: #b7b198;
+}
+.tn-item .if-empty {
+  display: none;
+}
+.tn-item.is-empty .if-empty {
+  display: inline;
+}
+.tn .tn-item.is-empty .mv-band path[stroke] {
+  stroke: #f8f3e2;
+}
+.tn-item.is-empty .ni {
+  display: none;
+}
+/* 平常看不到，點了或晚上才出現的光 */
+.tn .mv-shine,
+.tn .mv-beam,
+.tn .mv-flash,
+.tn .mv-lid,
+.tn .mv-lamp1,
+.tn .mv-lamp2 {
+  opacity: 0;
+}
+.tn.is-night .mv-shine,
+.tn.is-night .mv-beam {
+  opacity: 1;
+}
+.tn .f2 {
+  display: none;
+}
+
+/* ---------- 2 一條長長的街 ---------- */
+.tn {
+  --land: #f6f0de;
+  --green: #cde3b3;
+  --road: #ece2ca;
+  --pencil: #b9b29a;
+  --skyc: #d8ebf4;
+  --m0: #cbe0d8;
+  --m1: #bad4c9;
+  --cloud: #ffffff;
+  --mapbar: 66px;
+  position: relative;
+  overflow: hidden;
+  height: calc(100vh - var(--stuck-h) - var(--bar-h));
+  height: calc(100svh - var(--stuck-h) - var(--bar-h));
+  min-height: 200px;
+  background: var(--skyc);
+  color: var(--ink);
+}
+.tn.sky-dawn { --skyc: #fbe3d0; --m0: #ecd5c7; --m1: #e2c6b7; --cloud: #fff6ee; }
+.tn.sky-dusk { --skyc: #f8cfab; --m0: #e3b69d; --m1: #d5a48d; --cloud: #fdebd9; }
+.tn.sky-night { --skyc: #17324a; --m0: #24485e; --m1: #1d3d53; --cloud: #2c4f66; --land: #2a4958; --green: #356450; --road: #3b5464; --pencil: #7895a5; }
+main:has(> .tn) {
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+body:has(main > .tn) .footer {
+  display: none;
+}
+main.enter > .tn {
+  animation: none;
+}
+.tn-defs {
+  position: absolute;
+}
+.tn-sky,
+.tn-view {
+  position: absolute;
+  inset: 0 0 var(--mapbar);
+}
+.tn-view {
+  display: flex;
+  align-items: flex-end;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  outline: none;
+  transition: transform 420ms var(--ease);
+}
+.tn-sky {
+  transition: transform 420ms var(--ease);
+}
+.tn.has-panel :is(.tn-view, .tn-sky) {
+  transform: translateY(calc(-1 * var(--lift, 0px)));
+}
+.tn-view::-webkit-scrollbar {
+  display: none;
+}
+.tn-view:active {
+  cursor: grabbing;
+}
+.tn-world {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: min(100%, 990px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tn-place {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: auto;
+  height: 100%;
+  overflow: visible;
+}
+.tn-far {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: min(100%, 990px);
+  will-change: transform;
+}
+.tn .m0 { fill: var(--m0); }
+.tn .m1 { fill: var(--m1); }
+.tn-far .cl { fill: var(--cloud); }
+.tn-far .st { fill: #fdf0c0; opacity: 0; }
+.is-night .tn-far .st { opacity: 0.85; }
+.tn-sun {
+  position: absolute;
+  top: 3%;
+  right: 9%;
+  width: clamp(76px, 15vmin, 140px);
+  aspect-ratio: 1;
+}
+.tn-land { fill: var(--land); }
+.tn-green,
+.tn-patch { fill: var(--green); }
+.tn-green {
+  transition: opacity 900ms ease;
+}
+.tn-patch.is-new {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tn-spread 1.1s var(--ease) both;
+}
+@keyframes tn-spread {
+  from { transform: scale(0.05); }
+}
+.tn-line {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 4;
+}
+.tn-railline { fill: none; stroke: #7d8f8c; stroke-width: 3.5; }
+.tn-sleeper { fill: none; stroke: #b99a72; stroke-width: 12; stroke-dasharray: 9 21; }
+.is-night :is(.tn-railline, .tn-sleeper) { stroke: #5d7c8c; }
+.tn-road,
+.tn-path { fill: var(--road); }
+.tn-dash { fill: none; stroke: #d2522e; stroke-width: 5; stroke-dasharray: 26 26; opacity: 0.55; }
+.tn-zebra { fill: #fffdf6; stroke: var(--pencil); stroke-width: 2.5; }
+.tn-water {
+  fill: #9fd0e8;
+  stroke: #10302c;
+  stroke-width: 5;
+}
+.tn-water.is-dry {
+  fill: #fbf7ea;
+  stroke: var(--pencil);
+  stroke-width: 4;
+}
+.is-night .tn-water { fill: #2f6a8c; }
+.is-night .tn-water.is-dry { fill: #33566a; }
+.tn-wave { fill: none; stroke: #fffdf6; stroke-width: 4.5; stroke-linecap: round; }
+/* 晚上的鉛筆線 */
+.is-night .tn-item.is-empty { stroke: #86a2b1; }
+.is-night .tn-item.is-empty :is(path, rect, circle, ellipse)[fill]:not([fill="none"]) { fill: #35586b; }
+.is-night .tn-item.is-empty [stroke]:not([stroke="none"]) { stroke: #6d8b9b; }
+.is-night .tn-item.is-empty .kp-ink :is(path, rect, circle, ellipse):not([fill="none"]) { fill: #86a2b1; }
+.is-night .tn-item.is-empty .kp-ink * { stroke: #86a2b1; }
+.is-night .tn-item.is-empty text { fill: #a9c1cc; }
+.tn.is-night .tn-item.is-empty .mv-band path[stroke] { stroke: #35586b; }
+/* 一樣東西裡還空著的部分（還沒長的葉子、還沒掛的旗子） */
+.tn-item .is-blank :is(path, rect),
+.tn-item path.is-blank {
+  fill: #fdfaf0;
+  stroke: #c3bca4;
+}
+.is-night .tn-item .is-blank :is(path, rect),
+.is-night .tn-item path.is-blank {
+  fill: #35586b;
+  stroke: #6d8b9b;
+}
+.tn .hit {
+  fill: transparent !important;
+  stroke: none !important;
+}
+.tn :is(.tn-unit, .tn-thing, .tn-friend) {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tn :is(.tn-unit, .tn-thing, .tn-friend):focus-visible .hit {
+  stroke: var(--coral) !important;
+  stroke-width: 6px !important;
+  stroke-dasharray: 16 10;
+}
+.tn-stars path { fill: none; stroke: #8fb0c2; stroke-width: 2.5; }
+.tn-stars circle { fill: #fdf0c0; }
+.tn:not(.is-night) .tn-stars { display: none; }
+/* 剛聽懂的字：等一下才搬進來 */
+.tn-friend.is-soon { opacity: 0; }
+/* 想睡覺了：不會壞掉，只是閉上眼睛 */
+.tn-item .zz text { fill: #5d7fa3; font-family: var(--font-serif); }
+.is-night .tn-item .zz text { fill: #cfe4ee; }
+.tn-item.is-sleepy > .art { opacity: 0.62; }
+/* 說說想蓋的那塊地 */
+.tn-ask {
+  transform: translate(0, -262px);
+  animation: tn-bob 1.8s ease-in-out infinite;
+}
+.tn-ask > g { stroke: #10302c; stroke-width: 5; }
+.tn .tn-item.is-empty .tn-ask > g > :is(path, rect)[fill]:not([fill="none"]) { fill: #f7c93c; }
+.tn .tn-item.is-empty .tn-ask text { fill: #10302c; }
+@keyframes tn-bob {
+  50% { transform: translate(0, -276px); }
+}
+
+.tn-buddy {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  width: calc(var(--k, 0.7) * 164px);
+  margin-left: calc(var(--k, 0.7) * -82px);
+  pointer-events: none;
+  transition: left 700ms cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+.tn-buddy i {
+  display: block;
+}
+.tn-buddy .mascot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tn-buddy.is-hop i {
+  animation: tn-hop 700ms ease-in-out;
+}
+@keyframes tn-hop {
+  18% { transform: translateY(-26%) rotate(-5deg); }
+  36% { transform: translateY(0) scale(1.06, 0.92); }
+  58% { transform: translateY(-20%) rotate(4deg); }
+  80% { transform: translateY(0) scale(1.05, 0.94); }
+}
+.tn-train {
+  position: absolute;
+  bottom: calc(var(--k, 0.7) * 392px);
+  left: 0;
+  width: auto;
+  height: calc(var(--k, 0.7) * 128px);
+  visibility: hidden;
+}
+
+/* ---------- 3 上面的牌子、下面的地圖、左右 ---------- */
+.tn-head {
+  position: absolute;
+  z-index: 3;
+  top: clamp(10px, 1.8vw, 20px);
+  left: clamp(10px, 1.8vw, 22px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.tn-head > div {
+  padding: 8px 18px 9px;
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--sheet);
+}
+.tn-head h1 {
+  margin: 0;
+  outline: none;
+  font: 700 clamp(20px, 2.6vw, 28px) / 1.25 var(--font-serif);
+}
+.tn-count {
+  margin: 1px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.tn-count:empty {
+  display: none;
+}
+.tn-head .tt-home {
+  width: 60px;
+  height: 60px;
+  pointer-events: auto;
+}
+.tn-go {
+  position: absolute;
+  z-index: 3;
+  top: 44%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 3.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+}
+.tn-go:hover {
+  background: var(--marker);
+  color: var(--ink);
+}
+.tn-go.is-left { left: 14px; }
+.tn-go.is-right { right: 14px; }
+.tn-go .icon {
+  width: 28px;
+  height: 28px;
+}
+.tn.at-start .is-left,
+.tn.at-end .is-right,
+.tn.has-panel .tn-go {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .tn-go {
+    display: none;
+  }
+}
+.tn-map {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: var(--mapbar);
+  border-top: 3.5px solid var(--ink);
+  background: var(--sheet);
+}
+.tn-map button {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-right: 2px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.tn-map button:last-child {
+  border-right: 0;
+}
+.tn-map button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tn-map button[aria-current="true"] {
+  background: var(--marker);
+}
+.tn-map b {
+  font: 700 24px/1 var(--font-serif);
+}
+.tn-map b .icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.tn-map small {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tn-map small i {
+  display: block;
+  width: clamp(28px, 5vw, 64px);
+  height: 11px;
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
+  background: linear-gradient(90deg, #58a657 var(--p, 0%), var(--sheet) var(--p, 0%));
+}
+
+/* ---------- 4 說說說的話 ---------- */
+.tn-panel {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: calc(var(--mapbar) + 12px);
+  left: 12px;
+  max-width: 660px;
+  max-height: calc(100% - var(--mapbar) - 90px);
+  margin: 0 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: var(--sheet);
+}
+.tn-panel.is-in {
+  animation: tn-say 320ms var(--ease-spring);
+}
+@keyframes tn-say {
+  from { transform: translateY(26px) scale(0.96); opacity: 0; }
+}
+@media (min-width: 1000px) {
+  .tn-panel {
+    right: 26px;
+    left: auto;
+    width: 440px;
+    margin: 0;
+  }
+}
+.tn-say {
+  padding: 20px 24px 22px;
+}
+.tn-x {
+  position: sticky;
+  z-index: 1;
+  top: 10px;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: 10px 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+}
+.tn-x:hover {
+  background: var(--marker);
+  color: var(--ink);
+}
+.tn-panel h2 {
+  margin: 0 0 8px;
+  font: 700 clamp(22px, 2.4vw, 27px) / 1.4 var(--font-serif);
+}
+.tn-panel .tn-word {
+  font-size: clamp(30px, 4vw, 40px);
+}
+.tn-kick {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.tn-line {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.75;
+}
+.tn-line span {
+  color: var(--muted);
+}
+.tn-line.is-big {
+  font: 600 clamp(20px, 2.2vw, 24px) / 1.65 var(--font-serif);
+}
+.tn-quiz:not(:empty) {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--line);
+}
+.tn-q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+.tn-q b {
+  padding-top: 6px;
+  font-size: 19px;
+  line-height: 1.55;
+}
+.tn-hear {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: 0 -8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.tn-quiz ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tn-quiz li {
+  margin: 0;
+}
+.tn-opt {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 9px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+}
+.tn-opt:hover:not(:disabled) {
+  background: #fff4cf;
+  color: var(--ink);
+}
+.tn-opt:disabled {
+  opacity: 0.45;
+}
+.tn-opt.is-yes {
+  background: #cde3b3;
+  opacity: 1;
+}
+.tn-opt.is-no {
+  text-decoration: line-through;
+  animation: tt-shake 380ms ease;
+}
+.tn-why {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.tn-why b {
+  margin-right: 6px;
+}
+.tn-why span {
+  display: block;
+  margin-top: 4px;
+  color: #3f7f41;
+  font-weight: 700;
+}
+.tn-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.tn-b {
+  min-height: 50px;
+  margin: 0;
+  padding: 0 20px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--marker);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.tn-b:hover:not(:disabled) {
+  background: #ffdc74;
+  color: var(--ink);
+}
+.tn-b.is-soft {
+  background: var(--sheet);
+}
+.tn-grades {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.tn-grades .tn-b {
+  min-height: 58px;
+  padding: 0;
+  font: 700 24px/1 var(--font-serif);
+}
+
+/* ---------- 5 「今天」頁的小窗 ---------- */
+
+/* ---------- 6 動一動：點了才動 ---------- */
+.is-go .mv-swing { animation: tnm-swing 1.5s ease-in-out calc(var(--i, 0) * 90ms) both; }
+.is-go .mv-hop { animation: tnm-hop 620ms ease-in-out calc(var(--i, 0) * 170ms) 2 both; }
+.is-go .mv-drop { animation: tnm-drop 900ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.is-go .mv-nod { animation: tnm-nod 900ms ease-in-out calc(var(--i, 0) * 130ms) both; }
+.is-go .mv-grow { animation: tnm-grow 1.5s var(--ease-spring) both; }
+.is-go .mv-sweep { animation: tnm-sweep 2.4s ease-in-out both; }
+.is-go .mv-brush { animation: tnm-brush 320ms ease-in-out 5 both; }
+.is-go .mv-lamp1 { animation: tnm-lamp1 2.6s steps(1) both; }
+.is-go .mv-lamp2 { animation: tnm-lamp2 2.6s steps(1) both; }
+.is-go .mv-cross { animation: tnm-cross 2.8s ease-in-out both; }
+.is-go .mv-band { animation: tnm-band 700ms ease-out calc(var(--i, 0) * 190ms) both; }
+.is-go .mv-pop { animation: tnm-pop 620ms var(--ease-spring) calc(var(--i, 0) * 140ms) both; }
+.is-go .mv-tilt { animation: tnm-tilt 2.6s ease-in-out both; }
+.is-go .mv-tilt2 { animation: tnm-tilt2 2.4s ease-in-out both; }
+.is-go .mv-pin { animation: tnm-hop 620ms ease-in-out 2 both; }
+.is-go .mv-post { animation: tnm-post 1.9s ease-in-out both; }
+.is-go .mv-sway { animation: tnm-sway 1.6s ease-in-out calc(var(--i, 0) * 110ms) both; }
+.is-go .mv-mixl { animation: tnm-mixl 1.4s ease-in-out both; }
+.is-go .mv-mixr { animation: tnm-mixr 1.4s ease-in-out both; }
+.is-go .mv-mixc { animation: tnm-late 1.7s ease-in both; }
+.is-go .mv-race { animation: tnm-race 1.5s ease-in-out both; }
+.is-go .mv-page { animation: tnm-nod 700ms ease-in-out both; }
+.is-go .mv-search { animation: tnm-search 2.4s ease-in-out both; }
+.is-go .mv-ring { animation: tnm-swing 700ms ease-in-out 3 both; }
+.is-go .mv-lift { animation: tnm-lift 2.6s ease-in-out both; }
+.is-go .mv-spin { animation: tnm-spin 2.4s cubic-bezier(0.2, 0.6, 0.2, 1) calc(var(--i, 0) * 120ms) both; }
+.is-go .mv-melt { animation: tnm-melt 1.8s ease-in-out both; transform-origin: bottom center; }
+.is-go .mv-swim { animation: tnm-swim 2.8s ease-in-out both; }
+.is-go .mv-chalk { animation: tnm-late 1s steps(4) both; }
+.is-go .mv-shake { animation: tnm-shake 420ms ease-in-out 2 both; }
+.is-go .mv-coin { animation: tnm-coin 1.6s ease-in both; }
+.is-go .mv-flip { animation: tnm-flip 2.8s ease-in-out both; }
+.is-go .mv-flick { animation: tnm-flick 260ms ease-in-out 7 both; }
+.is-go .mv-steam { animation: tnm-hop 800ms ease-in-out 2 both; }
+.is-go .mv-swell { animation: tnm-pop 1.2s var(--ease-spring) both; }
+.is-go .mv-beam { animation: tnm-beam 2.6s ease-in-out both; }
+.is-go .mv-bulb circle { fill: #ffd766; }
+.is-go .mv-shine { opacity: 1; }
+.is-go .wire { stroke-dasharray: 22 14; animation: tnm-wire 700ms linear 4; }
+.is-go .mv-flutter { animation: tnm-flutter 2.8s ease-in-out both; }
+.is-go .mv-vane { animation: tnm-vane 1.8s ease-in-out both; }
+.is-go .mv-rain { animation: tnm-shake 520ms ease-in-out 3 both; }
+.is-go .go { stroke-dasharray: 700; animation: tnm-route 2.2s ease-in-out both; }
+.is-go .mv-prance { animation: tnm-prance 700ms ease-in-out 2 both; }
+.is-go .mv-beat { animation: tnm-beat 280ms ease-in-out 5 both; }
+.is-go .mv-boat { animation: tnm-boat 1.5s ease-in-out 2 both; }
+.is-go .mv-bob { animation: tnm-boat 1.6s ease-in-out 2 both; }
+.is-go .mv-dip { animation: tnm-dip 1.8s ease-in-out both; }
+.is-go .mv-climb { animation: tnm-climb 3s ease-in-out both; }
+.is-go .mv-hand { animation: tnm-spin 1.6s ease-in-out both; }
+.is-go .mv-stroke { animation: tnm-stroke 3s ease-in-out both; }
+.is-go .mv-orbit { animation: tnm-orbit 2.8s ease-in-out both; }
+.is-go .mv-aim { animation: tnm-aim 2.4s ease-in-out both; }
+.is-go .mv-lid { animation: tnm-lid 2.8s ease-in-out both; }
+.is-go[data-u="n5-burn"] .mv-flick { animation: tnm-out 2.8s ease-in-out both; }
+.is-go .mv-bubble { animation: tnm-shake 360ms ease-in-out calc(var(--i, 0) * 160ms) 3 both; }
+.is-go .mv-roll { animation: tnm-roll 2.8s cubic-bezier(0.4, 0, 0.5, 1) both; }
+.is-go .mv-strum { animation: tnm-shake 150ms linear 8 both; }
+.is-go .mv-note { animation: tnm-note 1.8s ease-out both; }
+.is-go .mv-spill { animation: tnm-spill 1.4s ease-in both; }
+.is-go .mv-unearth { animation: tnm-unearth 1.6s var(--ease-spring) both; }
+.is-go .mv-dash { animation: tnm-dash 2.4s ease-in-out both; }
+.is-go .mv-curl { animation: tnm-curl 2.2s ease-in-out both; }
+.is-go .mv-curr { animation: tnm-curl 2.2s ease-in-out both; }
+.is-go .mv-flash { animation: tnm-flash 1.2s ease-out both; }
+.is-go .mv-float { animation: tnm-float 3s ease-in-out both; }
+.is-go .mv-fall { animation: tnm-fall 420ms linear 5; }
+.is-go .mv-leap { animation: tnm-leap 1.1s ease-in-out 2 both; }
+.is-go .mv-weigh { animation: tnm-boat 1.1s ease-in-out 2 both; }
+.is-go .mv-turn { animation: tnm-turn 2.2s ease-in-out both; }
+.is-go .crown { animation: tnm-sway 1.4s ease-in-out both; transform-origin: 0 -300px; }
+.is-go.tn-thing[data-x="house"] { animation: none; }
+@keyframes tnm-swing { 20% { transform: rotate(13deg); } 45% { transform: rotate(-10deg); } 70% { transform: rotate(6deg); } }
+@keyframes tnm-hop { 40% { transform: translateY(-30px); } }
+@keyframes tnm-drop { 0% { transform: translateY(-150px); opacity: 0; } 55% { transform: none; opacity: 1; } 72% { transform: translateY(-24px); } }
+@keyframes tnm-nod { 30% { transform: rotate(-7deg); } 65% { transform: rotate(5deg); } }
+@keyframes tnm-grow { 0% { transform: scale(0.15); } 70% { transform: scale(1.12); } }
+@keyframes tnm-sweep { 0% { transform: scaleX(-1); } 50% { transform: scaleX(0.05); } }
+@keyframes tnm-brush { 50% { transform: translate(-30px, -14px); } }
+@keyframes tnm-lamp1 { 0% { opacity: 1; } 38% { opacity: 0; } }
+@keyframes tnm-lamp2 { 0% { opacity: 0; } 38% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tnm-cross { 0%, 38% { transform: translateX(150px); } 46%, 62%, 78% { transform: translate(110px, -12px); } 54% { transform: translate(84px, 0); } 70% { transform: translate(40px, 0); } }
+@keyframes tnm-band { 0% { opacity: 0.1; } }
+@keyframes tnm-pop { 45% { transform: scale(1.22); } }
+@keyframes tnm-tilt { 25%, 65% { transform: rotate(22deg); } }
+@keyframes tnm-tilt2 { 25%, 65% { transform: rotate(18deg); } }
+@keyframes tnm-post { 45% { transform: translate(-90px, 24px) scale(0.5); opacity: 1; } 55%, 75% { transform: translate(-96px, 40px) scale(0.2); opacity: 0; } 76% { transform: none; opacity: 0; } }
+@keyframes tnm-sway { 25% { transform: rotate(4deg); } 60% { transform: rotate(-3.5deg); } }
+@keyframes tnm-mixl { 0%, 25% { transform: translateX(-38px); } }
+@keyframes tnm-mixr { 0%, 25% { transform: translateX(38px); } }
+@keyframes tnm-late { 0%, 70% { opacity: 0; } }
+@keyframes tnm-race { 30% { transform: translateX(26px); } 70% { transform: translateX(-54px); } }
+@keyframes tnm-search { 30% { transform: translate(-170px, -84px); } 62% { transform: translate(-60px, -92px); } }
+@keyframes tnm-lift { 30%, 66% { transform: translateY(-58px); } 78% { transform: translateY(6px); } }
+@keyframes tnm-spin { to { transform: rotate(720deg); } }
+@keyframes tnm-melt { 45%, 65% { transform: scaleY(0.72); } }
+@keyframes tnm-swim { 42% { transform: translateX(88px); } 52% { transform: translateX(88px); } }
+@keyframes tnm-shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes tnm-coin { 55% { transform: translateY(58px); opacity: 1; } 60%, 80% { transform: translateY(66px); opacity: 0; } 81% { transform: none; opacity: 0; } }
+@keyframes tnm-flip { 14%, 86% { transform: scaleX(0.02); } 30%, 70% { transform: scaleX(1); } }
+.is-go .mv-flip .f1 { animation: tnm-f1 2.8s steps(1) both; }
+.is-go .mv-flip .f2 { display: inline; animation: tnm-f2 2.8s steps(1) both; }
+@keyframes tnm-f1 { 0% { opacity: 1; } 14% { opacity: 0; } 86% { opacity: 1; } }
+@keyframes tnm-f2 { 0% { opacity: 0; } 14% { opacity: 1; } 86% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes tnm-flick { 50% { transform: scale(0.94, 1.1); } }
+@keyframes tnm-beam { 0% { opacity: 0; transform: rotate(9deg); } 25% { opacity: 1; } 55% { opacity: 1; transform: rotate(-7deg); } 100% { opacity: 0; transform: rotate(4deg); } }
+.is-night .is-go .mv-beam { animation-name: tnm-beam2; }
+@keyframes tnm-beam2 { 30% { transform: rotate(9deg); } 70% { transform: rotate(-7deg); } }
+@keyframes tnm-wire { to { stroke-dashoffset: -72; } }
+@keyframes tnm-flutter { 20% { transform: translate(34px, -40px) scaleX(0.6); } 40% { transform: translate(66px, 6px); } 60% { transform: translate(20px, 34px) scaleX(0.6); } 80% { transform: translate(-22px, -8px); } }
+@keyframes tnm-vane { 40% { transform: scaleX(-1); } 70% { transform: scaleX(0.4); } }
+@keyframes tnm-route { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
+@keyframes tnm-prance { 45% { transform: translate(16px, -36px) rotate(-5deg); } }
+@keyframes tnm-beat { 50% { transform: scale(1.05, 0.93); } }
+@keyframes tnm-boat { 30% { transform: rotate(5deg); } 70% { transform: rotate(-5deg); } }
+@keyframes tnm-dip { 35%, 60% { transform: rotate(20deg); } }
+@keyframes tnm-climb { 20%, 34% { transform: translate(30px, -96px); } 48%, 60% { transform: translate(52px, -186px); } 74%, 88% { transform: translate(74px, -268px); } }
+@keyframes tnm-stroke { 48% { transform: translateX(150px); } 52% { transform: translateX(150px); } }
+@keyframes tnm-orbit { 55%, 65% { transform: rotate(100deg); } }
+@keyframes tnm-aim { 35%, 65% { transform: rotate(-26deg); } }
+@keyframes tnm-lid { 0% { opacity: 0; transform: translateY(-70px); } 22%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-70px); } }
+@keyframes tnm-out { 20% { opacity: 1; } 42%, 86% { opacity: 0; } }
+@keyframes tnm-roll { 0% { transform: none; } 46% { transform: translate(108px, 96px); } 62% { transform: translate(172px, 136px); } 80%, 90% { transform: translate(206px, 136px); opacity: 1; } 95% { transform: translate(206px, 136px); opacity: 0; } 96% { transform: none; opacity: 0; } }
+@keyframes tnm-note { 0% { transform: translateY(30px); opacity: 0; } 30% { opacity: 1; } 90% { transform: translateY(-60px); opacity: 0; } }
+@keyframes tnm-spill { 0%, 20% { transform: scaleY(0); } }
+@keyframes tnm-unearth { 0% { transform: translateY(66px); } }
+@keyframes tnm-dash { 40% { transform: translateX(270px); opacity: 1; } 50% { transform: translateX(300px); opacity: 0; } 51% { transform: translateX(-90px); opacity: 0; } 60% { opacity: 1; } }
+@keyframes tnm-curl { 30%, 55% { transform: scaleX(2.5); } }
+@keyframes tnm-flash { 0%, 24%, 52% { opacity: 1; } 12%, 38%, 100% { opacity: 0; } }
+@keyframes tnm-float { 50% { transform: translateY(-90px); } }
+@keyframes tnm-fall { to { transform: translate(8px, 16px); } }
+@keyframes tnm-leap { 45% { transform: translate(34px, -74px) rotate(-8deg); } }
+@keyframes tnm-turn { 30% { transform: rotate(-22deg); } 70% { transform: rotate(16deg); } }
+
+@media (max-width: 760px) {
+  .tn {
+    --mapbar: 58px;
+  }
+  .tn-map button {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-content: center;
+    gap: 5px;
+  }
+  .tn-map b { font-size: 19px; }
+  .tn-map b .icon { width: 20px; height: 20px; }
+  .tn-map small { font-size: 12px; line-height: 1; }
+  .tn-map small i { width: 30px; height: 9px; border-width: 2px; }
+  .tn-say { padding: 14px 16px 16px; }
+  .tn-panel { border-width: 3.5px; border-radius: 22px; }
+  .tn-line { font-size: 17px; line-height: 1.65; }
+  /* 手機：話在上面、圖在下面，不要蓋住圖 */
+  .tn-panel.is-quiz :is(.tn-line, .tn-kick) { display: none; }
+  .tn-panel.is-quiz .tn-quiz { margin-top: 0; padding-top: 0; border: 0; }
+}
+/* 手機橫著拿：很矮，框框放右邊、地圖薄一點 */
+@media (max-height: 520px) and (min-width: 600px) {
+  .tn {
+    --mapbar: 40px;
+  }
+  .tn-map button {
+    grid-template-columns: auto auto;
+    gap: 8px;
+    padding: 0 4px;
+  }
+  .tn-map b { font-size: 18px; }
+  .tn-map small { font-size: 13px; }
+  .tn-head > div { padding: 3px 12px 4px; border-width: 3px; }
+  .tn-head h1 { font-size: 18px; }
+  .tn-count { font-size: 13px; }
+  .tn-panel {
+    top: 8px;
+    right: 10px;
+    bottom: calc(var(--mapbar) + 8px);
+    left: auto;
+    width: min(420px, 56%);
+    height: fit-content;
+    max-height: calc(100% - var(--mapbar) - 16px);
+    margin: auto 0 0;
+  }
+  .tn-say { padding: 10px 16px 14px; }
+  .tn-panel h2 { margin-bottom: 4px; font-size: 20px; }
+  .tn-line, .tn-line.is-big { font-size: 17px; line-height: 1.6; }
+  .tn-acts { margin-top: 10px; }
+  .tn-b { min-height: 44px; font-size: 16px; }
+  .tn-grades { margin-top: 8px; gap: 6px; }
+  .tn-grades .tn-b { min-height: 46px; }
+  .tn-x { margin: 4px 6px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn *,
+  .tn-view {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- 7 從天空看（js/town-sky.js，立體的畫面在 tools/world3d/src/planet.js） ---------- */
+.tn.sk {
+  background: linear-gradient(var(--sky-a), var(--sky-b) 74%);
+  --sky-a: #bfe0ef;
+  --sky-b: #f1f8f2;
+}
+.tn.sk.sky-dawn { --sky-a: #f6c6a8; --sky-b: #fdf2e2; }
+.tn.sk.sky-dusk { --sky-a: #ea9873; --sky-b: #fbdcb4; }
+.tn.sk.sky-night { --sky-a: #0c1f35; --sky-b: #2a4c68; }
+.sk-gl {
+  position: absolute;
+  inset: 0 0 var(--mapbar);
+  width: 100%;
+  height: calc(100% - var(--mapbar));
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+.sk.is-drag .sk-gl {
+  cursor: grabbing;
+}
+.sk-gl:focus-visible {
+  box-shadow: inset 0 0 0 5px var(--marker);
+}
+/* 起飛、降落、看整顆：放在標題旁邊，兩頁在同一個地方 */
+.sk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 18px 6px 14px;
+  border: 3.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--marker);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.sk-btn:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+.sk-btn[hidden] {
+  display: none;
+}
+.sk-btn[data-far] {
+  background: var(--sheet);
+}
+.sk-btn .icon {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* 說說說的話：跟著他的紙飛機 */
+@media (max-width: 460px) {
+  .sk .tn-count span {
+    display: none;
+  }
+}
+.sk-say {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  max-width: min(300px, 62vw);
+  margin: 0;
+  padding: 12px 18px 13px;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.6;
+  pointer-events: none;
+}
+.sk-say[hidden] {
+  display: none;
+}
+.sk-say.is-in {
+  animation: sk-say 260ms ease-out;
+}
+@keyframes sk-say {
+  from { opacity: 0; }
+}
+.sk .tn-go {
+  top: auto;
+  bottom: calc(var(--mapbar) + 20px);
+}
+@media (min-width: 1000px) {
+  .sk.has-panel .tn-go {
+    visibility: visible;
+  }
+  .sk.has-panel .is-right {
+    right: 482px;
+  }
+}
+.sk-zz {
+  margin-top: 8px;
+}
+/* 穿過雲 */
+.sk-wipe {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sk-wipe.is-shut {
+  pointer-events: auto;
+}
+.sk-wipe i {
+  position: absolute;
+  inset: 0;
+  background: #fffefa;
+  opacity: 0;
+  transition: opacity 380ms ease 60ms;
+}
+.sk-wipe svg {
+  position: absolute;
+  overflow: visible;
+  transform: translate3d(calc(var(--s) * 130vw), 0, 0);
+  transition: transform 700ms cubic-bezier(0.45, 0, 0.2, 1);
+  transition-delay: calc(var(--i) * 18ms);
+}
+.sk-wipe path {
+  fill: #fffefa;
+  stroke: #10302c;
+  stroke-width: 1.5;
+  vector-effect: none;
+}
+.sk-wipe.is-shut i {
+  opacity: 1;
+  transition-delay: 240ms;
+}
+.sk-wipe.is-shut svg {
+  transform: none;
+}
+.tn.is-night .sk-wipe i {
+  background: #b6c9d8;
+}
+.tn.is-night .sk-wipe path {
+  fill: #b6c9d8;
+}
+@media (max-width: 640px) {
+  .sk-btn {
+    min-height: 48px;
+    padding: 4px 14px 4px 11px;
+    border-width: 3px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 460px) {
+  .tn-head .sk-btn {
+    width: 50px;
+    height: 50px;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  .tn-head .sk-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-wipe svg {
+    display: none;
+  }
+  .sk-wipe i,
+  .sk-wipe.is-shut i {
+    transition: opacity 140ms linear;
+  }
+  .sk-say.is-in {
+    animation: none;
+  }
+}

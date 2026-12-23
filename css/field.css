@@ -1,0 +1,618 @@
+/* 出門任務、觀察本（2026-12-23）：js/field-ui.js 的畫面，還有「今天」和「課程」頁上通往故事、任務的卡片 */
+.fd,
+.fd-one {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.fd-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s6);
+  align-items: end;
+}
+.fd-head .lead {
+  max-width: 32em;
+  margin: 10px 0 0;
+}
+.fd-buddy .mascot {
+  width: 150px;
+}
+.fd-h {
+  margin: var(--s6) 0 0;
+}
+/* 行李牌：上面打一個洞，用繩子掛著 */
+.fd-tags {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  padding-top: 46px;
+}
+.fd-tags::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: -8px;
+  left: -8px;
+  height: 34px;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.fd-tag {
+  --tag: #f6cdbd;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 58px 24px 22px;
+  border: 3px solid var(--ink);
+  clip-path: none;
+  border-radius: 34px 34px 8px 8px;
+  background: var(--tag);
+  color: var(--ink);
+  text-decoration: none;
+  transform-origin: 50% 0;
+  transition: transform 0.5s var(--ease);
+}
+.fd-tag.is-out {
+  --tag: #cfe3b4;
+}
+.fd-tag.is-night {
+  --tag: #24415a;
+  color: #fbf3dc;
+}
+.fd-tags .fd-tag:nth-child(1) {
+  transform: rotate(-1.6deg);
+}
+.fd-tags .fd-tag:nth-child(3) {
+  transform: rotate(1.4deg);
+}
+.fd-tags .fd-tag:is(:hover, :focus-visible) {
+  transform: rotate(0) translateY(6px) scale(1.02);
+}
+.fd-tag:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.fd-hole {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.fd-hole::before {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  width: 4px;
+  height: 34px;
+  margin-left: -2px;
+  background: var(--ink);
+}
+.fd-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+.fd-where i {
+  padding: 1px 10px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-style: normal;
+  font-weight: 700;
+}
+.fd-pic {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 132px;
+}
+.fd-pic .kp {
+  width: 118px;
+  height: 118px;
+  overflow: visible;
+}
+.fd-t {
+  font: 900 clamp(22px, 2vw, 27px) / 1.45 var(--font-serif);
+}
+.fd-go {
+  display: block;
+  font-size: 17px;
+  line-height: 1.75;
+}
+.fd-tag small {
+  margin-top: 4px;
+  font-size: 14px;
+}
+/* 觀察本：線圈筆記本 */
+.fd-book {
+  position: relative;
+  margin-top: var(--s8);
+  padding: 30px 30px 26px 74px;
+  border: 3px solid var(--ink);
+  border-radius: 10px 16px 16px 10px;
+  background:
+    radial-gradient(circle at 26px 30px, var(--paper) 0 9px, var(--ink) 9.5px 12px, transparent 12.5px) 0 0 / 52px 54px repeat-y,
+    linear-gradient(90deg, transparent 52px, #e9a48e 52px 54px, transparent 54px),
+    repeating-linear-gradient(transparent 0 37px, #e4ddca 37px 38.5px),
+    #fffdf6;
+}
+.fd-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.fd-book-head h2 {
+  margin: 0;
+}
+.fd-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 30px 22px;
+  margin: 26px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.fd-shot {
+  position: relative;
+  transform: rotate(var(--r));
+}
+.fd-shot figure {
+  margin: 0;
+  padding: 12px 12px 42px; /* 下面留一行給「刪掉」 */
+  border: 3.5px solid var(--ink);
+  background: #fff;
+}
+.fd-shot figure::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 78px;
+  height: 25px;
+  margin-left: -39px;
+  border: 2.5px solid var(--ink);
+  background: var(--marker);
+  transform: rotate(-3deg);
+}
+.fd-shot img,
+.fd-draw,
+.fd-gone {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--ink);
+  background: #e6efdc;
+  object-fit: cover;
+}
+.fd-draw .kp {
+  width: 62%;
+  height: 80%;
+}
+.fd-gone {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.fd-shot b {
+  display: block;
+  margin-top: 10px;
+  font: 700 18px/1.5 var(--font-serif);
+}
+.fd-shot time {
+  font-size: 14px;
+  color: var(--muted);
+}
+.fd-shot p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.fd-del {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.fd-more {
+  text-align: center;
+}
+.fd-note {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.fd-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 26px;
+  padding: 18px 0 8px;
+  font-size: 18px;
+}
+.fd-blank {
+  display: flex;
+}
+.fd-blank i {
+  width: 104px;
+  height: 116px;
+  border: 2.5px dashed #b9ad93;
+  background: #fff;
+  transform: rotate(-5deg);
+}
+.fd-blank i + i {
+  margin-left: -34px;
+  transform: rotate(3deg);
+}
+/* 一個任務 */
+.fd-mission {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+  margin-top: 40px;
+}
+.fd-tag.is-big {
+  min-height: 330px;
+  align-content: center;
+  transform: rotate(-2.5deg);
+}
+.fd-tag.is-big .fd-hole::before {
+  height: 62px;
+}
+.fd-tag.is-big .fd-pic {
+  height: 190px;
+}
+.fd-tag.is-big .fd-pic .kp {
+  width: 178px;
+  height: 178px;
+}
+.fd-steps {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: s;
+}
+.fd-steps li {
+  position: relative;
+  padding-inline-start: 50px;
+  font: 600 clamp(20px, 2vw, 26px) / 1.75 var(--font-serif);
+  counter-increment: s;
+}
+.fd-steps li::before {
+  content: counter(s);
+  position: absolute;
+  top: 0.32em;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--marker);
+  font: 700 18px/1 var(--font-sans);
+}
+.fd-big {
+  width: fit-content;
+  margin: 18px 0 0;
+  padding: 6px 16px;
+  border: 2.5px solid var(--ink);
+  background: var(--marker-soft);
+  font-weight: 700;
+}
+.fd-do .actions {
+  margin-top: 24px;
+}
+.fd-hear svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fd-bye {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+}
+.fd-form {
+  margin-top: var(--s7);
+  scroll-margin-top: calc(var(--stuck-h) + 16px);
+}
+.fd-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin: 18px 0;
+}
+.fd-cam {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.fd-cam input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.fd-frame {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 246px;
+  padding: 16px;
+  border: 3px dashed var(--ink);
+  background: #fff;
+  text-align: center;
+}
+.fd-frame svg {
+  width: 112px;
+  fill: #e6efdc;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.fd-frame b {
+  font: 900 26px/1.4 var(--font-serif);
+}
+.fd-frame small {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.fd-cam.has-pic .fd-frame {
+  border-style: solid;
+  transform: rotate(-1.5deg);
+}
+.fd-frame img {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  border: 2px solid var(--ink);
+  object-fit: contain;
+}
+.fd-cam:focus-within .fd-frame {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.fd-write label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.fd-write textarea {
+  width: 100%;
+}
+.fd-err {
+  margin: 0 0 14px;
+  color: var(--crimson);
+  font-weight: 700;
+}
+.fd-pasted {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+  margin-top: 40px;
+}
+.fd-shots.is-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fd-shots.is-one .fd-shot {
+  animation: fd-stick 0.55s var(--ease) both;
+}
+@keyframes fd-stick {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(9deg) scale(1.12);
+  }
+}
+.fd-tell h2 {
+  margin: 0;
+  font: 900 clamp(32px, 4vw, 52px) / 1.3 var(--font-serif);
+}
+.fd-stamp {
+  margin: 12px 0 0;
+}
+.fd-stamp .sm-stamp {
+  width: 104px;
+  height: 104px;
+}
+.fd-why {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin: 18px 0;
+}
+.fd-why .mascot {
+  width: 92px;
+}
+.fd-why p {
+  margin: 0;
+  padding: 14px 20px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px 20px 20px 20px;
+  background: var(--sheet);
+  font-size: 19px;
+  line-height: 1.8;
+}
+.fd-why b {
+  display: block;
+  font-size: 15px;
+  color: var(--coral-ink);
+}
+.fd-wait {
+  padding: 30vh 20px;
+  text-align: center;
+  font: 700 22px/1.6 var(--font-serif);
+}
+/* 觀察本的字：日期那一行小一點 */
+.sy.is-mine .sy-text .sy-line:first-child {
+  font-size: 0.74em;
+  opacity: 0.86;
+}
+.sy-num {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+
+/* ---------- 「今天」頁：故事和任務兩張卡 ---------- */
+.td-story {
+  grid-template-columns: minmax(0, 1fr) 46%;
+  background: var(--bg);
+}
+.td-text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+  padding: 20px 0 20px 26px;
+}
+.td-text small {
+  font-size: 15px;
+  font-weight: 700;
+}
+.td-text b {
+  font: 900 clamp(25px, 2.5vw, 36px) / 1.35 var(--font-serif);
+}
+.td-text span {
+  font-size: 16px;
+  line-height: 1.65;
+}
+.td-story .sy-mini {
+  align-self: end;
+  width: 100%;
+  height: 100%;
+  max-height: 240px;
+}
+.sy-mini .sy-up {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.6s var(--ease-spring);
+}
+.td-story:hover .sy-up {
+  transform: scale(1.08);
+}
+.td-field {
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: #cfe3b4;
+}
+.td-field.is-in {
+  background: #f6cdbd;
+}
+.td-field.is-night {
+  background: #24415a;
+  color: #fbf3dc;
+}
+.td-field .kp {
+  align-self: center;
+  width: 128px;
+  height: 128px;
+  margin-right: 22px;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .fd-tags {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    padding-top: 26px;
+  }
+  .fd-tags::before {
+    display: none;
+  }
+  .fd-tag:not(.is-big) {
+    grid-template-columns: minmax(0, 1fr) 120px;
+    column-gap: 16px;
+    padding: 24px 20px 20px;
+    border-radius: 24px 24px 8px 8px;
+  }
+  .fd-tag:not(.is-big) > * {
+    grid-column: 1;
+  }
+  .fd-tag:not(.is-big) .fd-pic {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: center;
+    height: auto;
+  }
+  .fd-tag:not(.is-big) .fd-hole {
+    display: none;
+  }
+  .fd-mission,
+  .fd-pasted,
+  .fd-desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .fd-tag.is-big {
+    justify-self: center;
+    width: min(300px, 100%);
+    min-height: 0;
+    padding-bottom: 14px;
+  }
+  .fd-tag.is-big .fd-pic {
+    height: 150px;
+  }
+  .fd-tag.is-big .fd-pic .kp {
+    width: 140px;
+    height: 140px;
+  }
+}
+@media (max-width: 600px) {
+  .fd-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fd-buddy {
+    display: none;
+  }
+  .fd-book {
+    padding: 24px 16px 20px 56px;
+    background:
+      radial-gradient(circle at 20px 30px, var(--paper) 0 8px, var(--ink) 8.5px 11px, transparent 11.5px) 0 0 / 40px 54px repeat-y,
+      linear-gradient(90deg, transparent 40px, #e9a48e 40px 42px, transparent 42px),
+      repeating-linear-gradient(transparent 0 37px, #e4ddca 37px 38.5px),
+      #fffdf6;
+  }
+  .td-story {
+    grid-template-columns: minmax(0, 1fr) 42%;
+  }
+  .td-text {
+    padding: 18px 0 18px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-tag,
+  .fd-shots.is-one .fd-shot,
+  .sy-mini .sy-up {
+    animation: none !important;
+    transition: none !important;
+  }
+}

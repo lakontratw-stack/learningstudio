@@ -164,6 +164,12 @@
     if (s.play) delete s.play[id];
     if (s.brain) delete s.brain[id];
     if (s.mathlab) delete s.mathlab[id];
+    if (s.write) delete s.write[id];
+    if (s.units) delete s.units[id];
+    if (s.tots) delete s.tots[id];
+    if (s.town) delete s.town[id];
+    if (s.reading) delete s.reading[id];
+    if (s.field) delete s.field[id];
     if (s.currentStudent === id) s.currentStudent = null;
   }
   function select(s, id) {

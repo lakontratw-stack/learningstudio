@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-973dd1165b";
+const VERSION = "1.0.0-22cec5fce7";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -9,6 +9,7 @@ const CACHE = PREFIX + VERSION;
 const AUDIO = "learning-studio-audio:" + self.registration.scope;
 // 看圖猜字的內建圖片（pics/）：也是用到才存。網址帶圖的內容雜湊（?v=…），圖換了就存新的、刪掉舊的。
 const PICS = "learning-studio-pics:" + self.registration.scope;
+// 寫字練習的筆順（strokes/）：最前面兩包（一到六年級的字）安裝時就存下；其他的用到才存，和圖片放在一起，網址也帶內容雜湊。
 const PRECACHE = [
   "./index.html",
   "./manifest.webmanifest",
@@ -16,6 +17,14 @@ const PRECACHE = [
   "./icons/icon.svg",
   "./icons/apple-touch-icon.png",
   "./css/app.css",
+  "./css/learn.css",
+  "./css/play.css",
+  "./css/town.css",
+  "./css/teach.css",
+  "./css/story.css",
+  "./css/field.css",
+  "./css/paper.css",
+  "./css/today.css",
   "./js/trial.js",
   "./js/brand.js",
   "./js/validator.js",
@@ -28,6 +37,7 @@ const PRECACHE = [
   "./js/prompt-engine.js",
   "./js/demo-course.js",
   "./js/router.js",
+  "./js/door.js",
   "./js/course-report.js",
   "./js/teacher-editor.js",
   "./js/html-export.js",
@@ -78,6 +88,51 @@ const PRECACHE = [
   "./js/hear.js",
   "./js/mic-check.js",
   "./js/art.js",
+  "./js/sfx.js",
+  "./js/zhuyin-data.js",
+  "./js/zhuyin.js",
+  "./js/read.js",
+  "./js/scratch.js",
+  "./js/dictate.js",
+  "./js/remind.js",
+  "./js/write-index.js",
+  "./js/write-sets.js",
+  "./js/write.js",
+  "./js/write-ui.js",
+  "./js/units.js",
+  "./js/units-12.js",
+  "./js/units-34.js",
+  "./js/units-56.js",
+  "./js/units-scenes.js",
+  "./js/teach.js",
+  "./js/teach-12.js",
+  "./js/teach-34.js",
+  "./js/teach-56.js",
+  "./js/teach-ui.js",
+  "./js/units-ui.js",
+  "./js/kid-pics.js",
+  "./js/tots-data.js",
+  "./js/tots.js",
+  "./js/tots-ui.js",
+  "./js/town-art.js",
+  "./js/town-data.js",
+  "./js/town.js",
+  "./js/town-park.js",
+  "./js/town-ui.js",
+  "./js/town-sky.js",
+  "./js/school-ui.js",
+  "./js/word-tree.js",
+  "./js/word-sea.js",
+  "./js/brain-wheel.js",
+  "./js/play-art.js",
+  "./js/story-art.js",
+  "./js/stories.js",
+  "./js/stories-12.js",
+  "./js/stories-34.js",
+  "./js/stories-56.js",
+  "./js/story-ui.js",
+  "./js/field.js",
+  "./js/field-ui.js",
   "./js/trial-play.js",
   "./js/app.js",
   "./fonts/studio-serif-tc-ext.woff2",
@@ -85,6 +140,7 @@ const PRECACHE = [
   "./fonts/studio-serif-latin.woff2",
   "./icons/film-sky.webp",
   "./icons/film-land.webp",
+  "./fonts/zhuyin.woff2",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
@@ -232,7 +288,10 @@ const PRECACHE = [
   "./mathlab/weight-quiz.html",
   "./mathlab/weight.css",
   "./mathlab/weight.html",
-  "./mathlab/weight.js"
+  "./mathlab/weight.js",
+  "./strokes/s01.js",
+  "./strokes/s02.js",
+  "./js/world3d.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -310,11 +369,11 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  // 內建的圖：先找存起來的（網址要完全一樣），沒有才連網，存好以後刪掉同一張圖的舊版本
-  if (new RegExp("/pics/[a-z]{3,12}[.]jpg$").test(url.pathname)) {
+  // 內建的圖、筆順：先找存起來的（網址要完全一樣），沒有才連網，存好以後刪掉同一個檔案的舊版本
+  if (new RegExp("/(?:pics/[a-z]{3,12}[.]jpg|strokes/s[0-9]{2}[.]js)$").test(url.pathname)) {
     event.respondWith(
-      caches.open(PICS).then((cache) =>
-        cache.match(request).then(
+      Promise.all([caches.open(PICS), caches.match(request, { cacheName: CACHE, ignoreSearch: true })]).then(([cache, own]) =>
+        own || cache.match(request).then(
           (hit) =>
             hit ||
             fetch(request).then((res) => {

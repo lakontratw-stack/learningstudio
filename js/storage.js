@@ -222,6 +222,36 @@
       if (!L.MathLab) bad("缺少數學實驗室模組");
       L.MathLab.validateStore(s.mathlab, students);
     }
+    // 寫字練習（可有可無，2026-12-23 起）
+    if (s.write !== undefined) {
+      if (!L.Write) bad("缺少寫字練習模組");
+      L.Write.validateStore(s.write, students);
+    }
+    // 國小教室（可有可無，2026-12-23 起）
+    if (s.units !== undefined) {
+      if (!L.Units) bad("缺少國小教室模組");
+      L.Units.validateStore(s.units, students);
+    }
+    // 大圖版（可有可無，2026-12-23 起）
+    if (s.tots !== undefined) {
+      if (!L.Tots) bad("缺少大圖版模組");
+      L.Tots.validateStore(s.tots, students);
+    }
+    // 說說的小鎮（可有可無，2026-12-23 起）
+    if (s.town !== undefined) {
+      if (!L.Town) bad("缺少小鎮模組");
+      L.Town.validateStore(s.town, students);
+    }
+    // 立體故事書讀過的書（可有可無，2026-12-23 起）
+    if (s.reading !== undefined) {
+      if (!L.Stories) bad("缺少故事書模組");
+      L.Stories.validateStore(s.reading, students);
+    }
+    // 出門任務的觀察本（可有可無，2026-12-23 起；照片不在這裡，在 js/field.js 的 IndexedDB）
+    if (s.field !== undefined) {
+      if (!L.Field) bad("缺少出門任務模組");
+      L.Field.validateStore(s.field, students);
+    }
     // 每日五字（可有可無：還沒用過的資料沒有這一欄）
     if (s.daily !== undefined) {
       if (!L.Daily || !L.Vocab) bad("缺少每日五字模組");

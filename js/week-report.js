@@ -40,6 +40,11 @@
       speak: null,
       stamps: 0,
       math: null,
+      write: null,
+      units: null,
+      tots: null,
+      stories: null,
+      field: null,
       tricky: [],
       empty: true,
     };
@@ -137,6 +142,33 @@
       const m = L.MathLab.week(s, sid, r.keys);
       if (m.tries) out.math = { ...m, units: m.units.map((u) => ({ ...u, ...L.MathLab.unitInfo(u.id) })) };
     }
+    // 寫字練習（2026-12-23 起）：這週寫了幾個字、會寫的一共幾個、還要再練的
+    if (L.Write) {
+      const w = L.Write.week(s, sid, r.keys);
+      if (w.n) out.write = w;
+    }
+    // 國小教室（2026-12-23 起）：這週讀了哪些單元、答對幾題、最近一次自己怎麼說
+    if (L.Units) {
+      const u = L.Units.week(s, sid, r.keys);
+      if (u.n) out.units = u;
+    }
+    // 大圖版（2026-12-23 起）：聽、寫、想、看各玩了幾次，認識幾個英文字，哪幾個還常聽錯
+    if (L.Tots) {
+      const t = L.Tots.week(s, sid, now);
+      const n = t.areas.reduce((a, b) => a + b, 0);
+      if (n) out.tots = { n, hear: t.areas[0], write: t.areas[1], think: t.areas[2], see: t.areas[3], minutes: t.minutes, fresh: t.fresh, met: t.met, known: t.known, hard: t.hard.map((w) => ({ word: w.en, zh: w.zh })) };
+    }
+    // 立體故事書（2026-12-23 起）：這週讀了哪幾本、三個問題最好答對幾題、看過幾個結局
+    if (L.Stories) {
+      const b = L.Stories.week(s, sid, now),
+        rec = L.Stories.record(s, sid).b;
+      if (b.n) out.stories = { n: b.n, books: b.books.map((x) => ({ title: x.t, grade: x.g, r: rec[x.id][1], n: 3, ends: rec[x.id][2] === 3 ? 2 : 1 })) };
+    }
+    // 出門任務（2026-12-23 起）：這週交回來幾個，寫了什麼（照片在這台裝置上，另外放）
+    if (L.Field) {
+      const f = L.Field.week(s, sid, now);
+      if (f.length) out.field = { n: f.length, items: f.map((x) => ({ k: x.k, title: (L.Field.get(x.i) || { t: "" }).t, day: x.d, text: x.t, photo: x.p === 1 })) };
+    }
     out.tricky = Array.from(tricky.values())
       .sort((a, b) => Number(b.still) - Number(a.still) || b.wrong - a.wrong || (at(b.last) || 0) - (at(a.last) || 0))
       .slice(0, TRICKY_MAX);
@@ -148,8 +180,45 @@
       !(out.vocab && out.vocab.practiced) &&
       !out.speak &&
       !out.stamps &&
-      !out.math;
+      !out.math &&
+      !out.write &&
+      !out.units &&
+      !out.tots &&
+      !out.stories &&
+      !out.field;
     return out;
+  }
+  // 這七天每一天做了哪幾種事（2026-12-23 起，家長看的小圖）：集章本有記的看章，沒有章的看那一區自己的紀錄。
+  // 回傳 { keys: 七天, rows: [{ type, name, on: [七個 true／false] }] }，只列這七天有做過的
+  const ROWS = [
+    ["daily", "每日五字"],
+    ["vocab", "單字練習"],
+    ["course", "課程"],
+    ["unit", "國小教室"],
+    ["write", "寫字"],
+    ["hear", "聽英文"],
+    ["math", "數學"],
+    ["brain", "動腦"],
+    ["story", "故事書"],
+    ["field", "出門任務"],
+  ];
+  function days(s, sid, now = new Date()) {
+    const keys = range(now).keys;
+    if (!s || !sid) return { keys, rows: [] };
+    const st = obj(s.stamps) && obj(s.stamps[sid]) && obj(s.stamps[sid].days) ? s.stamps[sid].days : {};
+    const math = obj(s.mathlab) && obj(s.mathlab[sid]) && Array.isArray(s.mathlab[sid].log) ? new Set(s.mathlab[sid].log.map((x) => x && x.d)) : new Set();
+    const brain = obj(s.brain) && obj(s.brain[sid]) && obj(s.brain[sid].time) ? s.brain[sid].time : {};
+    const book = obj(s.reading) && obj(s.reading[sid]) && obj(s.reading[sid].d) ? s.reading[sid].d : {};
+    const walk = obj(s.field) && obj(s.field[sid]) && Array.isArray(s.field[sid].r) ? new Set(s.field[sid].r.map((x) => x.d)) : new Set();
+    const did = (type, k) => {
+      if (Array.isArray(st[k]) && st[k].includes(type)) return true;
+      if (type === "math") return math.has(k);
+      if (type === "brain") return own(brain, k) && brain[k] > 0;
+      if (type === "story") return own(book, k);
+      if (type === "field") return walk.has(k);
+      return false;
+    };
+    return { keys, rows: ROWS.map(([type, name]) => ({ type, name, on: keys.map((k) => did(type, k)) })).filter((x) => x.on.some(Boolean)) };
   }
   // 11/10（一）
   const md = (key) => {
@@ -184,9 +253,22 @@
       lines.push(
         `・數學實驗室：做了 ${m.tries} 次小挑戰，第一次就答對 ${m.right} / ${m.total} 題（${m.units.map((u) => `${u.title} 最好 ${u.best.r}/${u.best.n}${u.tries > 1 ? `，做了 ${u.tries} 次` : ""}`).join("；")}）`,
       );
+    const un = rep.units;
+    if (un) lines.push(`・國小教室：讀了 ${un.n} 個單元，答對 ${un.right} / ${un.total} 題（${un.units.map((x) => `${x.subject}「${x.title}」${x.r}/${x.n}`).join("；")}）${un.teach ? `；教說說 ${un.teach.n} 個單元，第一次就教對 ${un.teach.full} 個${un.teach.again.length ? `，教錯過再教對：${un.teach.again.map((x) => `「${x}」`).join("、")}` : ""}` : ""}`);
+    const tt = rep.tots;
+    if (tt)
+      lines.push(
+        `・大圖版：${[["聽英文", tt.hear, "輪"], ["描寫", tt.write, "個"], ["動腦", tt.think, "次"], ["看", tt.see, "個"]].filter((x) => x[1]).map((x) => `${x[0]} ${x[1]} ${x[2]}`).join("、")}${tt.met ? `；這週新認識 ${tt.fresh} 個英文字，一共 ${tt.met} 個` : ""}${tt.hard.length ? `；還常聽錯：${tt.hard.map((x) => `${x.word}（${x.zh}）`).join("、")}` : ""}`,
+      );
+    const sb = rep.stories;
+    if (sb) lines.push(`・立體故事書：讀了 ${sb.n} 次（${sb.books.map((x) => `《${x.title}》問題答對 ${x.r}/${x.n}，看過 ${x.ends} 個結局`).join("；")}）`);
+    const fd = rep.field;
+    if (fd) lines.push(`・出門任務：做了 ${fd.n} 個（${fd.items.map((x) => `${x.title}${x.text ? `：「${x.text}」` : ""}`).join("；")}）`);
+    const wr = rep.write;
+    if (wr) lines.push(`・寫字練習：寫了 ${wr.chars} 個字，會寫的一共 ${wr.know} 個${wr.again.length ? `；還要再練：${wr.again.join("、")}` : ""}`);
     if (rep.tricky.length)
       lines.push(`・常錯的字：${rep.tricky.map((t) => (t.zh ? `${t.word}（${t.zh}）` : t.word)).join("、")}`);
     return lines.join("\n");
   }
-  L.WeekReport = { TRICKY_DAYS, TRICKY_MAX, range, build, text, md };
+  L.WeekReport = { TRICKY_DAYS, TRICKY_MAX, range, build, days, text, md };
 })(typeof window !== "undefined" ? window : globalThis);
