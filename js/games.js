@@ -857,6 +857,7 @@
     gamesFor,
     N,
     BEST,
+    LOWER_BETTER,
     QUESTS,
     KIND_NAME,
     pool,

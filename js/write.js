@@ -328,10 +328,11 @@
     if (!ok) lv = 0;
     else if (!old[2] || !old[0] || dayNo(today) - dayNo(old[1]) >= GAP[old[0]]) lv = Math.min(5, old[0] + 1);
     w.c[c] = [lv, today, Math.min(9999, old[2] + 1), Math.min(99, miss)];
-    const last = w.log[w.log.length - 1];
-    if (last && last.d === today) {
-      last.n++;
-      if (!ok) last.w++;
+    // 今天的那一筆不一定在最後：別台的日期可能比較晚（跨過半夜、日期被調過）
+    const row = w.log.find((x) => x.d === today);
+    if (row) {
+      row.n++;
+      if (!ok) row.w++;
     } else {
       w.log.push({ d: today, n: 1, w: ok ? 0 : 1 });
       w.log.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));

@@ -1002,20 +1002,24 @@
       // 招呼的字後面不放雲
       const edge = x + (hello.offsetLeft + hello.offsetWidth) / k;
       for (const [c0, cx] of clouds) c0.style.display = cx < edge && !phone ? "none" : "";
-      // 字後面有高高的東西（房子、旗子）：上面那一段淡掉，字才看得清楚
-      // 大字那一行比下面的說明寬：樹沒有高到大字那裡，就只淡掉說明後面的，樹才不會缺一角
-      const o = box.getBoundingClientRect(),
-        all = hello.offsetLeft + hello.offsetWidth,
-        lead = hello.querySelector(".lead"),
-        words = document.createRange();
-      let hx = all + 40;
-      if (lead && !phone) {
-        words.selectNodeContents(lead);
-        const end = words.getBoundingClientRect().right - o.left,
-          low = lead.getBoundingClientRect().top - o.top - 24;
-        const tall = Array.from(box.querySelectorAll(".th-street .tn-item, .th-street .tn-big"), (e) => e.getBoundingClientRect()).some((q) => q.width && q.left - o.left < all + 12 && q.right - o.left > end + 24 && q.top - o.top < low);
-        if (!tall) hx = Math.min(hx, end + 76); // 字的後面完全乾淨，再過去才慢慢出現
+      // 字後面有高高的東西（樹、房子、旗子）：真的在那一行字後面，才把那一段淡掉。沒有碰到字的樹、房子都完整
+      const o = box.getBoundingClientRect();
+      let hx = phone ? hello.offsetLeft + hello.offsetWidth + 40 : 0,
+        hl = Infinity; // 從哪裡開始淡（字左邊的樹不用跟著缺一角）
+      if (!phone) {
+        const words = document.createRange(),
+          tall = Array.from(box.querySelectorAll(".th-street .tn-item, .th-street .tn-big"), (e) => e.getBoundingClientRect()).filter((q) => q.width);
+        for (const e of hello.children) {
+          words.selectNodeContents(e);
+          for (const l of words.getClientRects())
+            for (const q of l.width ? tall : [])
+              if (q.top < l.bottom + 10 && q.left < l.right + 28 && q.right > l.left + 10) {
+                hx = Math.max(hx, l.right - o.left + 76); // 字的後面完全乾淨，再過去才慢慢出現
+                hl = Math.min(hl, Math.max(q.left, l.left) - o.left - 8);
+              }
+        }
       }
+      box.style.setProperty("--hl", n1(hl < 1e4 ? Math.max(0, hl) : 0) + "px");
       box.style.setProperty("--hx", n1(hx) + "px");
       box.style.setProperty("--hy", n1(hello.offsetTop + hello.offsetHeight + 26) + "px");
       // 煙囪剛好在字的後面：整根不畫，不要剩下半截

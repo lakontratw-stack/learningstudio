@@ -62,9 +62,9 @@
 .tn .mv-lamp2 {
   opacity: 0;
 }
-.tn.is-night .mv-shine,
-.tn.is-night .mv-beam {
-  opacity: 1;
+.tn.is-night .tn-item:not(.is-empty) .mv-shine,
+.tn.is-night .tn-item:not(.is-empty) .mv-beam {
+  opacity: 1; /* 還沒蓋好的燈塔不會亮 */
 }
 .tn .f2 {
   display: none;

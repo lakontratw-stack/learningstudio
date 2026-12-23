@@ -123,6 +123,7 @@
     state = next;
     rememberTabStudent(state.currentStudent);
     updateStudentChip();
+    if (L.Cloud) L.Cloud.changed(); // 自動同步：停手一下子就傳出去（沒打開就什麼都不做）
   }
   function mutate(fn) {
     if (storageBlocked)
@@ -190,8 +191,11 @@
           : "builtin",
         st ? L.Daily.learner(state, st.id) : null,
       ];
+    // 首頁、集章本這一類只是看的畫面：這個人的紀錄有變就換成新的（別台裝置剛做完的也會出現）
+    if (st && L.Merge && HUBS.has(path)) view.kid = L.Merge.STORES.map((k) => L.Merge.readStore(state, k, st.id) || null);
     return JSON.stringify(view);
   }
+  const HUBS = new Set(["home", "student", "stamps", "play", "brain", "story", "field", "unit", "write", "math", "vocab", "daily", "daily/map"]);
   // 輸入框裡的文字屬於哪位學生、哪一節；換了就不把文字搬過去。
   function inputContext() {
     const path = L.Router.current(),
@@ -219,7 +223,6 @@
     }
   }
   // 另一個分頁寫入後，換成瀏覽器裡的最新資料（這個分頁的學生不變）。
-  // 畫面上的內容沒變就不重畫；備課工作室不重畫，避免清掉還沒儲存的備課修改。
   function syncFromStorage(message) {
     const before = viewSignature(),
       context = inputContext();
@@ -236,10 +239,32 @@
     }
     applyTabStudent();
     updateStudentChip();
+    if (L.Cloud) L.Cloud.changed();
+    refreshView(before, context, message);
+  }
+  // 別台裝置的紀錄進來了（js/cloud.js 的自動同步）：寫進瀏覽器，換成合起來的樣子。
+  // 剛好另一個分頁也寫過（STALE）：先換成最新的，由同步再合一次
+  function adoptRemote(next) {
+    const before = viewSignature(),
+      context = inputContext();
+    try {
+      loadedRaw = L.Storage.save(next, loadedRaw);
+    } catch (error) {
+      if (error.code === "STALE") syncFromStorage();
+      throw error;
+    }
+    state = next;
+    rememberTabStudent(state.currentStudent);
+    updateStudentChip();
+    refreshView(before, context);
+  }
+  // 資料換過以後，畫面上的內容沒變就不重畫；備課工作室不重畫，避免清掉還沒儲存的備課修改。
+  function refreshView(before, context, message) {
     const path = L.Router.current();
     // 正在備課、新增單字本、練習單字、造句或修改每日五字的單字時不重畫，避免打斷手上的事。
     if (
       path === "teacher" ||
+      path === "cloud" ||
       path.startsWith("edit/") ||
       path === "vocab/new" ||
       path === "vocab/practice" ||
@@ -338,7 +363,7 @@
       : `<button type="button" class="secondary${gate ? " add-tile" : ""}" id="add-student-toggle" aria-expanded="false" aria-controls="add-student-form">${icon("plus")}新增一個人</button>`;
     const form = `<form id="add-student-form" class="add-student"${none && !locked ? "" : " hidden"}><label for="new-student-name">${none ? "你的名字" : "名字或暱稱"}</label><div class="inline-row"><input id="new-student-name" maxlength="20" autocomplete="off" placeholder="例如：小明、媽媽"><button type="submit">${none ? "新增並開始" : "新增"}</button>${none ? "" : '<button type="button" class="quiet" id="add-student-cancel">取消</button>'}</div>${rolePickHTML("new-student-role")}</form>`;
     if (!gate)
-      return `<h2 id="who-title">誰在學習？</h2><div class="student-list" role="group" aria-labelledby="who-title">${list}</div><div class="actions" style="margin-top:12px">${addButton}</div>${form}${whoSetHTML(st)}<div class="who-foot"><span class="muted">每個人的進度分開保存</span><a href="#parent">${anyAdult() ? "管理家人" : "管理孩子"}</a></div>`;
+      return `<h2 id="who-title">誰在學習？</h2><div class="student-list" role="group" aria-labelledby="who-title">${list}</div><div class="actions" style="margin-top:12px">${addButton}</div>${form}${whoSetHTML(st)}<div class="who-foot"><span class="muted"${cloudOn() ? ` data-cloud-line>${E(L.CloudUI.line())}` : ">每個人的進度分開保存"}</span><a href="#parent">${anyAdult() ? "管理家人" : "管理孩子"}</a></div>`;
     const lead = none
       ? locked
         ? "請家長解鎖後，先寫下孩子的名字。"
@@ -12044,6 +12069,46 @@
       );
     });
   }
+  // ---------- 自動同步（js/cloud.js、js/cloud-ui.js） ----------
+  const cloudOn = () => Boolean(L.Cloud && !TRIAL && L.Cloud.linked());
+  function cloudPage() {
+    if (TRIAL || !L.CloudUI) {
+      main.innerHTML = crumb() + pageHead("自動同步", "現在是試用，示範的內容不會同步。結束試用以後，再到這裡打開。") + `<div class="actions"><a class="button" href="#parent">回到家長專區</a></div>`;
+      return;
+    }
+    L.CloudUI.page(main, {
+      E,
+      icon,
+      notice,
+      safe,
+      crumb,
+      pageHead,
+      parentOnly,
+      avatar,
+      download,
+      mascot: (pose) => Art.mascot(pose),
+      state: () => state,
+      // 全新的裝置登入以後就不用再設定一次
+      onDone: () => {
+        if (deviceGet(ONBOARD_KEY)) return false;
+        finishOnboarding();
+        L.Router.go("home");
+        return true;
+      },
+    });
+  }
+  // 同步的樣子變了：頁尾、名字選單、家長首頁跟著換字
+  function cloudChanged() {
+    footer();
+    const text = cloudOn() ? L.CloudUI.line() : "";
+    document.querySelectorAll("[data-cloud-line]").forEach((el) => {
+      if (text) el.textContent = text;
+    });
+    document.querySelectorAll("[data-cloud-kid]").forEach((el) => {
+      const line = L.CloudUI.kidLine(el.dataset.cloudKid);
+      if (line) el.textContent = line;
+    });
+  }
   function dataPage() {
     updateStudentChip();
     const preUpgrade = L.Storage.preUpgradeCopy();
@@ -12051,10 +12116,10 @@
       crumb() +
       pageHead(
         "保管好你的學習足跡。",
-        "課程和進度只保存在這台裝置的瀏覽器。定期下載備份，方便換裝置或還原。",
+        cloudOn() ? "自動同步開著：這台有一份，雲端也有一份，每天還會留底。" : "課程和進度只保存在這台裝置的瀏覽器。定期下載備份，方便換裝置或還原。",
         `${icon("folder")}資料管理`,
       ) +
-      `<div class="stack data-page"><section class="card"><h2>${icon("download")}備份與還原</h2><p class="muted">目前有 ${state.courses.length} 門課程、${state.students.length} 位學生、${vocabSets().length} 本單字本。清除瀏覽器資料可能會移除學習紀錄。上次下載備份：${lastBackupText()}。</p><div class="actions"><button id="export-data" class="big">${icon("download")}下載全部資料備份</button></div><div class="filepick" style="margin-top:20px"><label for="data-import" class="button secondary">${icon("upload")}從備份檔還原</label><input type="file" id="data-import" class="visually-hidden" accept=".json,application/json"><small>選擇之前下載的備份檔（.json）。</small></div><p class="field-note">還原會取代目前全部課程、單字本、學生與進度；檔案通過檢查後才會詢問確認。舊版備份也能還原，原本的進度會放在「學生 1」。</p><div id="import-preview"></div></section>${spaceHTML()}${studentsManageHTML()}${coursesManageHTML()}${setsManageHTML()}${localFilesHTML("student")}<section class="card"><h2>${icon("sparkle")}先試試一堂課</h2><p>使用內附 8 個概念的「用生活學會資料判讀」示範課程，體驗練習與「概念連連看」（整合檢核）。按下方按鈕，就會直接放上書架。</p><button id="demo" class="secondary">載入示範課程</button></section>${legacyHTML(preUpgrade)}<section class="card danger-zone"><h2>${icon("trash")}清除本機資料</h2><p>此動作會刪除目前瀏覽器中的所有課程、單字本、學生與學習進度${preUpgrade ? "，也包含升級前的原始資料" : ""}，請先下載備份。家長密碼和 AI 設定會保留。</p><button id="clear-data" class="danger">清除所有本機資料</button></section></div>`;
+      `<div class="stack data-page"><section class="card"><h2>${icon("download")}備份與還原</h2><p class="muted">目前有 ${state.courses.length} 門課程、${state.students.length} 位學生、${vocabSets().length} 本單字本。清除瀏覽器資料可能會移除學習紀錄。上次下載備份：${lastBackupText()}。</p><div class="actions"><button id="export-data" class="big">${icon("download")}下載全部資料備份</button></div><div class="filepick" style="margin-top:20px"><label for="data-import" class="button secondary">${icon("upload")}從備份檔還原</label><input type="file" id="data-import" class="visually-hidden" accept=".json,application/json"><small>選擇之前下載的備份檔（.json）。</small></div><p class="field-note">檔案通過檢查以後，可以選「合進來」（兩邊的紀錄都留著）或「整份取代」。舊版備份也可以，原本的進度會放在「學生 1」。${L.CloudUI && !TRIAL ? (cloudOn() ? "" : "常常在兩台之間換備份？打開<a href=\"#cloud\">自動同步</a>就不用換了。") : ""}</p><div id="import-preview"></div></section>${spaceHTML()}${studentsManageHTML()}${coursesManageHTML()}${setsManageHTML()}${localFilesHTML("student")}<section class="card"><h2>${icon("sparkle")}先試試一堂課</h2><p>使用內附 8 個概念的「用生活學會資料判讀」示範課程，體驗練習與「概念連連看」（整合檢核）。按下方按鈕，就會直接放上書架。</p><button id="demo" class="secondary">載入示範課程</button></section>${legacyHTML(preUpgrade)}<section class="card danger-zone"><h2>${icon("trash")}清除本機資料</h2><p>此動作會刪除目前瀏覽器中的所有課程、單字本、學生與學習進度${preUpgrade ? "，也包含升級前的原始資料" : ""}，請先下載備份。家長密碼和 AI 設定會保留。</p><button id="clear-data" class="danger">清除所有本機資料</button></section></div>`;
     bindManagement();
     bindSpace();
     bindLocalFiles("student");
@@ -12116,9 +12181,23 @@
         const inspected = L.Storage.inspect(await f.text());
         const imported = inspected.state;
         $("#import-preview").innerHTML =
-          `<div class="warn" style="margin-top:16px">已檢查備份，包含 ${imported.courses.length} 門課程、${imported.students.length} 位學生${inspected.from === 1 && imported.students.length ? "（舊版備份，原本的進度會放在「學生 1」）" : ""}。確認後會取代目前的全部資料。<div class="actions"><button id="confirm-import">確認還原</button></div></div>`;
+          `<div class="warn" style="margin-top:16px">已檢查備份，包含 ${imported.courses.length} 門課程、${imported.students.length} 位學生${inspected.from === 1 && imported.students.length ? "（舊版備份，原本的進度會放在「學生 1」）" : ""}。<div class="actions"><button id="import-merge">合進來，兩邊都留著</button>${cloudOn() ? "" : '<button id="confirm-import" class="secondary">整份取代</button>'}</div><small>${cloudOn() ? "自動同步開著，所以只能合進來。要整個家回到以前，請到「自動同步 › 回到以前」。" : "整份取代：這台現在的紀錄會全部換成備份檔裡的。"}</small></div>`;
+        // 合進來：同一個孩子的紀錄合在一起，什麼都不刪（js/merge.js）
+        button("import-merge", () => {
+          parentOnly();
+          if (storageBlocked) throw Error("這台的資料讀不出來，不能合。請先下載原始備份，再用「整份取代」。");
+          // 設定（年級、程度……）以這台現在的為準
+          const r = L.Merge.merge(null, imported, state);
+          r.state.currentStudent = state.currentStudent;
+          commit(r.state);
+          deviceSet(BACKUP_KEY, new Date().toISOString());
+          editingCourseId = null;
+          dataPage();
+          notice("合進來了，兩邊的紀錄都在。");
+        });
         button("confirm-import", () => {
           parentOnly();
+          if (!confirm("這台現在的紀錄會全部換成備份檔裡的，確定嗎？")) return;
           commit(imported, true);
           deviceSet(BACKUP_KEY, new Date().toISOString());
           storageBlocked = false;
@@ -12136,10 +12215,12 @@
       notInTrial("現在是試用。按「結束試用」，示範內容就會全部清掉。");
       if (
         !confirm(
-          `確定清除全部課程、學生與進度${preUpgrade ? "（包含升級前的原始資料）" : ""}？此操作無法復原，請先備份。`,
+          `確定清除全部課程、學生與進度${preUpgrade ? "（包含升級前的原始資料）" : ""}？此操作無法復原，請先備份。${cloudOn() ? "\n\n這台會先停止同步：雲端和其他裝置上的紀錄都不會動。" : ""}`,
         )
       )
         return;
+      // 先停止同步：清掉的是這台，不能把「全部刪掉」傳到別台去
+      if (L.Cloud) L.Cloud.clean().catch(() => {});
       state = L.Storage.clear();
       if (L.Pics) L.Pics.clear();
       if (L.Field) L.Field.photo.clear().catch(() => {}); // 觀察本的照片
@@ -12258,7 +12339,7 @@
       return false;
     }
   }
-  const PARENT_ROUTES = ["parent", "teacher", "data", "vocab/new", "ai", "daily/domains", "pics"];
+  const PARENT_ROUTES = ["parent", "teacher", "data", "cloud", "vocab/new", "ai", "daily/domains", "pics"];
   const isParentRoute = (path) =>
     PARENT_ROUTES.includes(path) ||
     path.startsWith("edit/") ||
@@ -12288,9 +12369,14 @@
     document
       .querySelectorAll("[data-icon]")
       .forEach((el) => (el.innerHTML = Art.icon(el.dataset.icon)));
-    const foot = $(".footer");
-    if (foot)
-      foot.innerHTML = `<span class="footer-line">慢一點理解，走遠一點。<small>學習紀錄留在這台裝置 · 不用帳號 · 沒有廣告與追蹤</small></span><small class="foot-links"><a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a> · <a href="#about">關於</a><br>${E(Brand.name)} ${E(Brand.edition)} v${E(Brand.version)}</small>`;
+    footer();
+  }
+  let footText = "";
+  function footer() {
+    const foot = $(".footer"),
+      text = cloudOn() ? "學習紀錄在你家的裝置和你自己的雲端 · 沒有廣告與追蹤" : "學習紀錄留在這台裝置 · 不用帳號 · 沒有廣告與追蹤";
+    if (foot && text !== footText)
+      foot.innerHTML = `<span class="footer-line">慢一點理解，走遠一點。<small>${(footText = text)}</small></span><small class="foot-links"><a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a> · <a href="#about">關於</a><br>${E(Brand.name)} ${E(Brand.edition)} v${E(Brand.version)}</small>`;
   }
   // 家長專區的分頁：上鎖時換成鎖頭圖示（螢幕閱讀器念「需要家長密碼」）
   function updateParentLink() {
@@ -12345,6 +12431,8 @@
   }
   function backupReminderHTML() {
     if (!hasData()) return "";
+    // 自動同步開著，雲端每天都留一份：不用再提醒下載備份
+    if (cloudOn() && !L.Cloud.status().stop) return "";
     const age = backupAgeDays();
     if (age !== null && age < BACKUP_REMIND_DAYS) return "";
     // 還沒備份過：開始使用一週後才提醒，剛設定好時不打擾。
@@ -12683,7 +12771,7 @@
         const days = L.Profiles.week(state, k.id, now);
         const on = days.filter((d) => d.on).length;
         const voice = latestVoice(k);
-        return `<article class="card kid-card${L.Profiles.isAdult(k) ? " is-adult" : ""}"><div class="kid-head">${avatar(k, "lg")}<div><h3>${E(k.name)}${roleTag(k)}</h3><span class="kid-last">${last ? "最近學習：" + dayText(last) : sum.concepts ? `已完成 ${sum.concepts} 個概念` : "還沒開始練習"}</span></div>${state.currentStudent === k.id ? '<span class="badge soft">目前學生</span>' : ""}</div><div class="kid-week">${weekHTML(days)}<small>${on} / 7 天</small></div><dl class="kid-stats"><div><dt>完成概念</dt><dd>${sum.concepts}<small> 個</small></dd></div><div><dt>熟練單字</dt><dd>${o.mastered}<small> 個</small></dd></div><div><dt>今天要複習</dt><dd>${o.due}<small> 個</small></dd></div></dl>${dailyKidLine(k)}${examKidLine(k)}${totKidLine(k)}${o.wrong ? `<p class="kid-due">錯題本裡有 ${o.wrong} 個字，可以陪${E(k.name)}再練一次。</p>` : ""}${voice ? `<details class="kid-voice"><summary>${icon("chat")}讀讀${E(k.name)}怎麼說「${E(voice.title)}」</summary><blockquote>${E(voice.text)}</blockquote></details>` : `<p class="kid-voice empty-voice">${icon("chat")}還沒有寫下自己的說明</p>`}${weekReportHTML(k, now)}</article>`;
+        return `<article class="card kid-card${L.Profiles.isAdult(k) ? " is-adult" : ""}"><div class="kid-head">${avatar(k, "lg")}<div><h3>${E(k.name)}${roleTag(k)}</h3><span class="kid-last" data-cloud-kid="${E(k.id)}">${(cloudOn() && E(L.CloudUI.kidLine(k.id))) || (last ? "最近學習：" + dayText(last) : sum.concepts ? `已完成 ${sum.concepts} 個概念` : "還沒開始練習")}</span></div>${state.currentStudent === k.id ? '<span class="badge soft">目前學生</span>' : ""}</div><div class="kid-week">${weekHTML(days)}<small>${on} / 7 天</small></div><dl class="kid-stats"><div><dt>完成概念</dt><dd>${sum.concepts}<small> 個</small></dd></div><div><dt>熟練單字</dt><dd>${o.mastered}<small> 個</small></dd></div><div><dt>今天要複習</dt><dd>${o.due}<small> 個</small></dd></div></dl>${dailyKidLine(k)}${examKidLine(k)}${totKidLine(k)}${o.wrong ? `<p class="kid-due">錯題本裡有 ${o.wrong} 個字，可以陪${E(k.name)}再練一次。</p>` : ""}${voice ? `<details class="kid-voice"><summary>${icon("chat")}讀讀${E(k.name)}怎麼說「${E(voice.title)}」</summary><blockquote>${E(voice.text)}</blockquote></details>` : `<p class="kid-voice empty-voice">${icon("chat")}還沒有寫下自己的說明</p>`}${weekReportHTML(k, now)}</article>`;
       })
       .join("")}</div>`;
   }
@@ -12727,10 +12815,10 @@
     const errors = errorLog();
     const ai = AI.status();
     const age = backupAgeDays();
-    const strip = `<ul class="status-strip">${st.set ? `<li>${icon("shield")}家長密碼已設定</li>` : ""}<li${age === null || age >= BACKUP_REMIND_DAYS ? ' class="attention"' : ""}>${icon("download")}上次備份：${lastBackupText()}</li><li>${icon("sparkle")}AI：${ai.active ? `${E(ai.provider.short)} 自動整理` : "複製貼上"}</li></ul>`;
+    const strip = `<ul class="status-strip">${st.set ? `<li>${icon("shield")}家長密碼已設定</li>` : ""}${cloudOn() ? `<li>${icon("refresh")}<span data-cloud-line>${E(L.CloudUI.line())}</span></li>` : `<li${age === null || age >= BACKUP_REMIND_DAYS ? ' class="attention"' : ""}>${icon("download")}上次備份：${lastBackupText()}</li>`}<li>${icon("sparkle")}AI：${ai.active ? `${E(ai.provider.short)} 自動整理` : "複製貼上"}</li></ul>`;
     main.innerHTML =
       `<header class="page-head desk-head glass-head"><div><p class="kicker">${icon("calendar")}${E(new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" }))}</p><h1>家長專區</h1><p class="lead">${st.set ? "管理孩子的學習內容和資料。孩子只能練習，這裡的功能都要家長密碼。" : "管理孩子的學習內容和資料。建議設定家長密碼，孩子就不會誤觸這裡的功能。"}</p>${strip}</div>${st.set ? `<button id="lock-now" class="secondary">${icon("lock")}立即上鎖</button>` : ""}</header>` +
-      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日五字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section><section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools"><article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日五字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}</p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
+      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日五字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section><section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools">${L.CloudUI && !TRIAL ? L.CloudUI.cardHTML(icon, E) : ""}<article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日五字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}</p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
     main.querySelectorAll("[data-scroll]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -13375,7 +13463,7 @@
     if (step === "welcome") {
       main.innerHTML = onboardShell(
         step,
-        `<div class="onboard-hero"><div><p class="kicker">歡迎使用 ${E(Brand.name)} ${E(Brand.edition)}</p><h1 class="display"><span class="ph">陪孩子把理解，</span><span class="ph">變成<em>自己的話。</em></span></h1><p class="lead">${E(Brand.description)}</p><div class="actions"><button id="onboard-go" class="big">開始設定（約 1 分鐘）${icon("arrow")}</button><button id="onboard-skip" class="quiet">直接進入，稍後再設定</button></div></div>${L.TownUI && L.TownUI.demo ? `<div class="onboard-town">${L.TownUI.demo()}</div>` : `<div class="onboard-art" aria-hidden="true">${Art.doodle("stars")}<div class="sheet"><small>今天的思考筆記</small><p>我懂了，<br>所以我能解釋。</p><span class="scribble"></span><span class="scribble"></span></div>${Art.stamp("懂了")}${Art.mascot("hello")}</div>`}</div>${L.Trial && !TRIAL ? `<button type="button" id="onboard-try" class="onboard-try"><svg viewBox="0 0 1000 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path class="a" d="M560 132A160 108 0 0 1 880 132"/><circle class="s1" cx="607" cy="56" r="13"/><circle class="s2" cx="720" cy="24" r="13"/><circle class="s3" cx="833" cy="56" r="13"/><path class="h" d="M0 150v-14c190 12 380 0 560-8s300-2 440 8v14z"/></svg><span><b>先試用每個功能</b><small>16 個功能都放好示範，現在就能玩。</small></span>${icon("arrow")}</button>` : ""}<ol class="onboard-flow"><li>${icon("pencil")}<strong>家長備課</strong><span>把課本、講義和單字表交給 AI，整理成課程和單字本。</span></li><li>${icon("book")}<strong>孩子理解</strong><span>一次一個概念：讀懂、試試看；單字每天複習一點。</span></li><li>${icon("chat")}<strong>用自己的話說</strong><span>說給別人聽，才是真的懂了。每個孩子有自己的進度。</span></li></ol><div class="privacy-promise">${icon("shield")}<div><strong>你的資料只在這台裝置</strong><p>不用註冊帳號。孩子的名字和學習紀錄只存在這台裝置，我們看不到。整理教材時，用的是你自己的 ChatGPT 或 AI 帳號，我們不另外收費。</p></div></div><details class="onboard-restore"><summary>已經有備份檔？從備份還原</summary><div class="filepick"><label for="onboard-restore" class="button secondary">${icon("upload")}選擇備份檔（.json）</label><input type="file" id="onboard-restore" class="visually-hidden" accept=".json,application/json"></div><div id="onboard-restore-preview"></div></details><p class="onboard-legal">開始使用即表示你同意<a href="#terms">使用條款</a>與<a href="#privacy">隱私權政策</a>。</p>`,
+        `<div class="onboard-hero"><div><p class="kicker">歡迎使用 ${E(Brand.name)} ${E(Brand.edition)}</p><h1 class="display"><span class="ph">陪孩子把理解，</span><span class="ph">變成<em>自己的話。</em></span></h1><p class="lead">${E(Brand.description)}</p><div class="actions"><button id="onboard-go" class="big">開始設定（約 1 分鐘）${icon("arrow")}</button>${L.CloudUI && !TRIAL && L.Cloud.config() ? `<a class="button secondary" id="onboard-cloud" href="#cloud">別台用過了，登入家庭帳號</a>` : ""}<button id="onboard-skip" class="quiet">直接進入，稍後再設定</button></div></div>${L.TownUI && L.TownUI.demo ? `<div class="onboard-town">${L.TownUI.demo()}</div>` : `<div class="onboard-art" aria-hidden="true">${Art.doodle("stars")}<div class="sheet"><small>今天的思考筆記</small><p>我懂了，<br>所以我能解釋。</p><span class="scribble"></span><span class="scribble"></span></div>${Art.stamp("懂了")}${Art.mascot("hello")}</div>`}</div>${L.Trial && !TRIAL ? `<button type="button" id="onboard-try" class="onboard-try"><svg viewBox="0 0 1000 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path class="a" d="M560 132A160 108 0 0 1 880 132"/><circle class="s1" cx="607" cy="56" r="13"/><circle class="s2" cx="720" cy="24" r="13"/><circle class="s3" cx="833" cy="56" r="13"/><path class="h" d="M0 150v-14c190 12 380 0 560-8s300-2 440 8v14z"/></svg><span><b>先試用每個功能</b><small>16 個功能都放好示範，現在就能玩。</small></span>${icon("arrow")}</button>` : ""}<ol class="onboard-flow"><li>${icon("pencil")}<strong>家長備課</strong><span>把課本、講義和單字表交給 AI，整理成課程和單字本。</span></li><li>${icon("book")}<strong>孩子理解</strong><span>一次一個概念：讀懂、試試看；單字每天複習一點。</span></li><li>${icon("chat")}<strong>用自己的話說</strong><span>說給別人聽，才是真的懂了。每個孩子有自己的進度。</span></li></ol><div class="privacy-promise">${icon("shield")}<div><strong>${L.CloudUI && !TRIAL && L.Cloud.config() ? "你的資料由你自己保管" : "你的資料只在這台裝置"}</strong><p>${L.CloudUI && !TRIAL && L.Cloud.config() ? "孩子的名字和學習紀錄存在這台裝置。登入家庭帳號以後，也會放一份在你自己的雲端，讓家裡的裝置互相同步；我們看不到。" : "不用註冊帳號。孩子的名字和學習紀錄只存在這台裝置，我們看不到。"}整理教材時，用的是你自己的 ChatGPT 或 AI 帳號，我們不另外收費。</p></div></div><details class="onboard-restore"><summary>已經有備份檔？從備份還原</summary><div class="filepick"><label for="onboard-restore" class="button secondary">${icon("upload")}選擇備份檔（.json）</label><input type="file" id="onboard-restore" class="visually-hidden" accept=".json,application/json"></div><div id="onboard-restore-preview"></div></details><p class="onboard-legal">開始使用即表示你同意<a href="#terms">使用條款</a>與<a href="#privacy">隱私權政策</a>。</p>`,
       );
       button("onboard-go", () => {
         onboard.step = "pin";
@@ -13758,6 +13846,7 @@
       else if (path.startsWith("daily/domain/"))
         dailyDomain(decodeURIComponent(path.slice(13)));
       else if (path === "data") dataPage();
+      else if (path === "cloud") cloudPage();
       else if (path === "ai") aiSettings();
       else if (path.startsWith("learn/"))
         learn(decodeURIComponent(path.slice(6)));
@@ -14060,6 +14149,14 @@
     }, 15000);
     L.Router.start(render);
     document.body.classList.remove("is-boot"); // 第一頁畫好了
+    // 自動同步：以前登入過就接著同步。沒有打開的家庭，什麼都不會載入、也不會連出去
+    if (L.Cloud && !TRIAL) {
+      L.Cloud.on(cloudChanged);
+      setTimeout(() => L.Cloud.init({ get: () => state, set: adoptRemote, blocked: () => storageBlocked }), 400);
+      setInterval(cloudChanged, 30000); // 「3 分鐘前」要跟著走
+      document.addEventListener("visibilitychange", () => (document.hidden ? L.Cloud.flush() : L.Cloud.resume()));
+      window.addEventListener("pagehide", () => L.Cloud.flush());
+    }
     // 觀察本裡已經沒有人用的照片：過了三十天才清（試用、資料讀不出來的時候都不動）
     if (L.Field && !TRIAL && !storageBlocked && state.students.length) setTimeout(() => L.Field.sweep(state, deviceGet, deviceSet).catch(() => {}), 5000);
   }

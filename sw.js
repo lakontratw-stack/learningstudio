@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-22cec5fce7";
+const VERSION = "1.0.0-04b0cb46a5";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -25,6 +25,7 @@ const PRECACHE = [
   "./css/field.css",
   "./css/paper.css",
   "./css/today.css",
+  "./css/cloud.css",
   "./js/trial.js",
   "./js/brand.js",
   "./js/validator.js",
@@ -133,6 +134,11 @@ const PRECACHE = [
   "./js/story-ui.js",
   "./js/field.js",
   "./js/field-ui.js",
+  "./js/merge.js",
+  "./js/sync.js",
+  "./js/cloud-config.js",
+  "./js/cloud.js",
+  "./js/cloud-ui.js",
   "./js/trial-play.js",
   "./js/app.js",
   "./fonts/studio-serif-tc-ext.woff2",
@@ -291,15 +297,31 @@ const PRECACHE = [
   "./mathlab/weight.js",
   "./strokes/s01.js",
   "./strokes/s02.js",
-  "./js/world3d.js"
+  "./js/world3d.js",
+  "./js/vendor/firebase.js"
 ];
+// 這個版本的安全規則（和 dist/_headers 一樣）
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
+// 本機伺服器可能是更新前就開著的，送出來的首頁帶著舊的規則（例如還不准連到自動同步的資料庫）。
+// 首頁存下來以後會一直用，所以規則和這個版本不一樣時，換成這個版本的。主機沒有送規則（例如 GitHub Pages）就不動。
+function freshRules(cache) {
+  return cache.match("./index.html").then((res) => {
+    const had = res && res.headers.get("Content-Security-Policy");
+    if (!had || had === CSP) return;
+    const headers = new Headers(res.headers);
+    headers.set("Content-Security-Policy", CSP);
+    headers.delete("Content-Encoding");
+    headers.delete("Content-Length");
+    return res.blob().then((body) => cache.put("./index.html", new Response(body, { status: 200, headers })));
+  });
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) =>
-        cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" }))),
+        cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" }))).then(() => freshRules(cache)),
       ),
   );
 });

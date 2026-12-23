@@ -25,8 +25,8 @@
 }
 @media (min-width: 700px) {
   .th .th-world {
-    -webkit-mask: linear-gradient(90deg, transparent calc(var(--hx, 0px) - 68px), #000 var(--hx, 0px)), linear-gradient(transparent calc(var(--hy, 0px) - 34px), #000 var(--hy, 0px));
-    mask: linear-gradient(90deg, transparent calc(var(--hx, 0px) - 68px), #000 var(--hx, 0px)), linear-gradient(transparent calc(var(--hy, 0px) - 34px), #000 var(--hy, 0px));
+    -webkit-mask: linear-gradient(90deg, #000 calc(var(--hl, 0px) - 40px), transparent var(--hl, 0px), transparent calc(var(--hx, 0px) - 68px), #000 var(--hx, 0px)), linear-gradient(transparent calc(var(--hy, 0px) - 34px), #000 var(--hy, 0px));
+    mask: linear-gradient(90deg, #000 calc(var(--hl, 0px) - 40px), transparent var(--hl, 0px), transparent calc(var(--hx, 0px) - 68px), #000 var(--hx, 0px)), linear-gradient(transparent calc(var(--hy, 0px) - 34px), #000 var(--hy, 0px));
   }
 }
 .th :is(.th-far, .th-sky) {
