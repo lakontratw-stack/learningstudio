@@ -33,18 +33,36 @@
     const now = new Date();
     const today = now.getDay();
     const due = U.due(d.state(), d.sid, now).length;
-    const next = U.next(d.state(), d.sid, n, now);
+    const next = U.next(d.state(), d.sid, n, now),
+      again = next ? null : U.again(d.state(), d.sid, n, now); // 都讀過了：再來一次，題目不一樣
     const list = U.byGrade(n);
     const read = list.filter((u) => rec.u[u.id]).length;
+    const weeks = U.weeks(n),
+      week = Math.min(weeks - 1, deps.week === undefined ? U.weekAt(d.state(), d.sid, n) : deps.week);
     root.innerHTML =
-      `<div class="un-hub"><header class="un-hero"><div class="un-hero-in"><div class="un-hero-text"><h1>國小教室</h1><p class="un-lead">${read ? `${U.GRADE[n]}的 ${list.length} 個單元，讀過 ${read} 個。` : `${U.GRADE[n]}有 ${list.length} 個單元，一個大約十分鐘。`}</p><div class="un-hero-go">${next ? `<a class="button" href="#unit/${next.id}">讀「${d.E(next.t)}」</a>` : ""}${due ? `<a class="button${next ? " secondary" : ""}" href="#unit/daily">複習 ${due} 題</a>` : ""}</div></div>` +
+      `<div class="un-hub"><header class="un-hero"><div class="un-hero-in"><div class="un-hero-text"><h1>國小教室</h1><p class="un-lead">${read ? `${U.GRADE[n]}的 ${list.length} 個單元，讀過 ${read} 個。` : `${U.GRADE[n]}有 ${list.length} 個單元，一個大約十分鐘。`}</p><div class="un-hero-go">${next ? `<a class="button" href="#unit/${next.id}">讀「${d.E(next.t)}」</a>` : again ? `<a class="button" href="#unit/${again.id}">再讀一次「${d.E(again.t)}」</a>` : ""}${due ? `<a class="button${next ? " secondary" : ""}" href="#unit/daily">複習 ${due} 題</a>` : ""}</div></div>` +
       `<div class="un-grades" role="radiogroup" aria-label="選年級">${[1, 2, 3, 4, 5, 6].map((x) => `<button type="button" role="radio" aria-checked="${x === n}" tabindex="${x === n ? 0 : -1}" data-g="${x}" aria-label="${U.GRADE[x]}">${NUM[x]}</button>`).join("")}<span aria-hidden="true">年級</span></div></div></header>` +
-      `<div class="un-week">${tableHTML(n, rec, today)}</div>` +
+      (weeks > 1 ? `<div class="un-wk" role="radiogroup" aria-label="看哪一個星期的功課表">${Array.from({ length: weeks }, (_, k) => `<button type="button" role="radio" aria-checked="${k === week}" tabindex="${k === week ? 0 : -1}" data-wk="${k}">第${NUM[k + 1]}個星期</button>`).join("")}</div>` : "") +
+      `<div class="un-week">${tableHTML(n, rec, today, week)}</div>` +
       `<details class="un-about"><summary>這些內容是怎麼來的？</summary><div><p>範圍照教育部的 108 課綱，每個單元下面都寫了是課綱的哪一條，可以點開原文。解說、例子和題目是自己寫的，不是哪一本課本的內容，順序也可能和學校教的不同。</p><p>重要的名詞、讀音和歷史年代，查過教育部的辭典和政府的資料。英語在課綱裡從三年級開始，一、二年級的兩個英語單元是先玩玩看。</p><p>不是每一句話都附了來源，也可能還有錯。發現哪裡怪怪的，先問老師或查課本，以學校教的為準。</p></div></details></div>`;
+    const wk = Array.from(root.querySelectorAll(".un-wk button"));
+    const turn = (k) => {
+      hub(root, { ...deps, week: k });
+      if (d.onEnter) d.onEnter();
+      root.querySelector(`.un-wk [data-wk="${k}"]`).focus({ preventScroll: true });
+    };
+    wk.forEach((b, i) => {
+      b.onclick = () => turn(i);
+      b.onkeydown = (e) => {
+        if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
+        e.preventDefault();
+        turn((i + (/Right|Down/.test(e.key) ? 1 : wk.length - 1)) % wk.length);
+      };
+    });
     const bs = Array.from(root.querySelectorAll(".un-grades button"));
     const pick = (x) => {
       d.mutate((s) => U.setGrade(s, d.sid, x));
-      hub(root, deps);
+      hub(root, { ...deps, week: undefined });
       if (d.onEnter) d.onEnter();
       const b = root.querySelector(`.un-grades [data-g="${x}"]`);
       if (b) b.focus({ preventScroll: true });
@@ -57,18 +75,20 @@
       };
     });
   }
-  function tableHTML(n, rec, today) {
+  // 這個單元有三組題目，考過幾組就亮幾顆
+  const lapsHTML = (u, r) => (u.m ? `<i class="un-laps" aria-hidden="true">${[1, 2, 3].map((k) => `<b${r.n >= k ? ' class="on"' : ""}></b>`).join("")}</i>` : "");
+  function tableHTML(n, rec, today, week = 0) {
     const math = d.math ? d.math(n) : [];
     const fresh = math.filter((x) => !x.best);
     const pool = fresh.length >= 5 ? fresh : [...fresh, ...math.filter((x) => x.best)];
     let mi = 0;
-    return U.timetable(n)
+    return U.timetable(n, week)
       .map((day, i) => {
         const cells = day.map((x) => {
           if (x.kind === "unit") {
             const u = U.get(x.id),
               r = rec.u[u.id];
-            return `<li><a class="un-cell is-${u.s}${r ? " is-done" : ""}" href="#unit/${u.id}"><small>${U.SUBJECTS[u.s].name}</small><b class="zy-on">${d.E(u.t)}</b>${r ? `<span class="un-tick" aria-label="讀過了，最好答對 ${r.r} 題，一共 ${r.t} 題">${d.icon("check")}${r.r} / ${r.t}</span>` : ""}</a></li>`;
+            return `<li><a class="un-cell is-${u.s}${r ? " is-done" : ""}" href="#unit/${u.id}"><small>${U.SUBJECTS[u.s].name}</small><b class="zy-on">${d.E(u.t)}</b>${r ? `<span class="un-tick" aria-label="讀過 ${r.n} 次，最好答對 ${r.r} 題，一共 ${r.t} 題">${d.icon("check")}${r.r} / ${r.t}${lapsHTML(u, r)}</span>` : ""}</a></li>`;
           }
           if (x.kind === "math") {
             const m = pool[mi++];
@@ -89,7 +109,8 @@
     const u = U.get(id);
     if (!u) return d.go("unit");
     const s = U.SUBJECTS[u.s];
-    const run = { u, done: new Set(), wrong: [], right: 0, answered: 0 };
+    const times = U.roundsOf(d.state(), d.sid, u.id);
+    const run = { u, done: new Set(), wrong: [], right: 0, answered: 0, list: U.round(u, times), again: times > 0 };
     root.innerHTML =
       `<article class="un is-${u.s}"><header class="un-top"><div class="un-top-in"><a class="un-back" href="#unit">${d.icon("back")}<span>功課表</span></a><p class="un-kick">${U.GRADE[u.g]}　${s.name}　${d.E(u.t)}</p><h1 class="zy-on"${lang(u.q)}>${d.E(u.q)}</h1></div></header>` +
       `<nav class="un-steps" aria-label="學習的步驟">${STEP.map(([k, name], i) => `<button type="button" data-step="${k}"${i ? ' aria-disabled="true"' : ""}><i>${i + 1}</i>${name}</button>`).join("")}</nav><div class="un-body zy-on zy-btn"></div>` +
@@ -242,36 +263,47 @@
       }));
     }
   }
-  // 一題：回傳答對了嗎（只算第一次）
-  function ask(at, z, head, next, u) {
+  // 一題：回傳答對了嗎（只算第一次）。答對的時候說說跳出來、紅筆把答案圈起來（js/joy.js）；
+  // run：這一次連對幾題（{ n, miss }）；more：這一題的事（第幾題、以前錯過今天再考一次）
+  function ask(at, z, head, next, u, run = {}, more = {}) {
     const opts = shuffle(z[1].map((x, i) => ({ x, ok: i === 0 })));
     at.innerHTML = `<div class="un-ask"><p class="un-count">${head}</p><h2 class="zy-on">${zt(z[0], u)}</h2><ul class="un-opts">${opts.map((o) => `<li><button type="button" class="un-opt zy-on${/^[\u3105-\u312fˊˇˋ˙]+$/.test(o.x) ? " is-zy" : ""}" data-read${lang(o.x)}>${zt(o.x, u)}</button></li>`).join("")}</ul><div class="un-why" role="status"></div></div>`;
     const bs = Array.from(at.querySelectorAll(".un-opt")),
-      why = at.querySelector(".un-why");
+      why = at.querySelector(".un-why"),
+      t0 = g.performance ? g.performance.now() : 0;
     bs.forEach((b, i) => (b.onclick = () => {
       if (b.closest(".is-shown")) return;
       const ok = opts[i].ok;
-      if (L.Sfx && L.Sfx.result) L.Sfx.result(ok);
+      const cheer = ok && L.Joy ? L.Joy.say({ streak: (run.n || 0) + 1, back: Boolean(run.miss), think: L.Cheer.isThink("quiz", g.performance.now() - t0), ...more }) : null;
+      run.n = ok ? (run.n || 0) + 1 : 0;
+      run.best = Math.max(run.best || 0, run.n);
+      run.miss = !ok;
+      if (!ok && L.Sfx && L.Sfx.result) L.Sfx.result(false); // 答對的聲音：稱讚出來的時候一起響（js/sfx.js）
       at.querySelector(".un-opts").classList.add("is-shown");
       bs.forEach((x, k) => {
         if (opts[k].ok) x.classList.add("is-yes");
         else if (k === i) x.classList.add("is-wrong");
         else x.classList.add("is-off");
       });
-      why.innerHTML = `<p class="${ok ? "is-ok" : "is-bad"}"><b>${ok ? "答對了" : `答案是「${d.E(z[1][0])}」`}</b><span class="zy-on">${plainZ(z[2])}</span></p>`;
+      why.innerHTML = cheer
+        ? `<div class="success has-cheer">${L.Joy.card(cheer)}<p class="zy-on">${plainZ(z[2])}</p></div>`
+        : `<p class="${ok ? "is-ok" : "is-bad"}"><b>${ok ? "答對了" : `答案是「${d.E(z[1][0])}」`}</b><span class="zy-on">${plainZ(z[2])}</span></p>`;
+      if (cheer) L.Joy.mark(b);
       next(ok, why);
     }));
   }
   function quiz(at, run, go) {
-    const z = run.u.z;
+    const list = run.list, // 這一次考題目庫裡的哪幾題：每次來都不一樣
+      bank = U.bank(run.u);
     let i = 0;
     run.right = 0;
     run.wrong = [];
+    run.cheer = {};
     const show = () =>
-      ask(at, z[i], `第 ${i + 1} 題，一共 ${z.length} 題`, (ok, why) => {
+      ask(at, bank[list[i]], `第 ${i + 1} 題，一共 ${list.length} 題${run.again && !i && run.u.m ? "　這次的題目換過了" : ""}`, (ok, why) => {
         if (ok) run.right++;
-        else run.wrong.push(i);
-        const last = i === z.length - 1;
+        else run.wrong.push(list[i]);
+        const last = i === list.length - 1;
         const b = nextBtn(why, last ? "換你教說說" : "下一題", () => {
           if (last) return run.done.add("quiz"), go("teach");
           i++;
@@ -282,7 +314,7 @@
         });
         b.querySelector("button").focus({ preventScroll: true });
         b.scrollIntoView({ block: "nearest" });
-      }, run.u);
+      }, run.u, run.cheer, { at: { i, n: list.length } });
     show();
   }
   // 教：說說搞不懂，換孩子教他；考過了才算讀完（js/teach-ui.js）
@@ -325,23 +357,52 @@
       finish(run, t.value);
     };
   }
+  // 讀完一個單元，值得高興的事：都照真的發生的說（js/cheer.js 的 highlights 是同一種格式）
+  function proud(run, total, exam) {
+    const t = `「${run.u.t}」`,
+      miss = total - run.right,
+      best = (run.cheer && run.cheer.best) || 0,
+      out = [];
+    if (exam === 100) out.push({ id: "again", word: "", text: "教會說說，他考了一百分", tell: `你把${t}教給說說，他考了一百分` });
+    else if (exam !== undefined) out.push({ id: "again", word: "", text: "說說搞錯的地方，被你教會了", tell: `${t}說說搞錯的地方，被你教會了` });
+    if (total && !miss) out.push({ id: "perfect", word: "", text: `${total} 題全部答對`, tell: `${t}${total} 題全部答對` });
+    else if (best >= 3) out.push({ id: "streak", word: "", text: `連續答對 ${best} 題`, tell: `${t}連續答對 ${best} 題` });
+    if (miss >= 2) out.push({ id: "finish", word: "", text: `錯了 ${miss} 題，還是一路做到最後`, tell: `錯了 ${miss} 題，你還是一路做到最後` });
+    if (!out.length) out.push({ id: "finish", word: "", text: "從頭到尾讀完了", tell: `你把${t}從頭到尾讀完了` });
+    return out;
+  }
   function finish(run, text, exam) {
     const u = run.u,
-      total = u.z.length;
+      bank = U.bank(u),
+      total = run.list.length;
     const res = d.mutate((s) => U.finish(s, d.sid, u.id, { right: run.right, total, wrong: run.wrong, say: text, exam }));
     drafts.delete(u.id);
     const next = U.next(d.state(), d.sid, u.g);
     const root = document.querySelector(".un").parentNode;
     // 第一次讀完：小鎮上那塊地可以蓋東西了
     const plot = res.first && d.plot ? d.plot(u.id) : "";
+    const road = d.road ? d.road() : null;
     root.innerHTML =
-      `<div class="un-end is-${u.s}${plot ? " has-plot" : ""}">${plot}<div class="un-end-in"><p class="un-score"><b>${run.right}</b><span>/ ${total}</span></p><h1>${run.right === total ? `「${d.E(u.t)}」都懂了` : `「${d.E(u.t)}」讀完了`}</h1><p class="un-lead">${run.wrong.length ? `答錯的 ${run.wrong.length} 題，明天會再出來一次。` : res.first ? "第一次就全部答對。" : "這次全部答對。"}${exam === undefined ? "" : exam === 100 ? "說說也考了一百分，是你教會他的。" : "說說訂正以後也全對了，是你教會他的。"}</p>` +
-      `${run.wrong.length ? `<ul class="un-miss">${run.wrong.map((k) => `<li><p>${d.E(u.z[k][0])}</p><p><b>${d.E(u.z[k][1][0])}</b>　${plainZ(u.z[k][2])}</p></li>`).join("")}</ul>` : ""}` +
-      `<div class="actions">${plot ? `<a class="button" href="#town">去小鎮看「${d.E(L.TownData.WHERE.get(u.id).name)}」蓋起來</a>` : ""}${next ? `<a class="button${plot ? " secondary" : ""}" href="#unit/${next.id}">下一個：${d.E(next.t)}</a>` : ""}<a class="button secondary" href="#unit">回功課表</a>${plot ? "" : `<a class="button secondary" href="#home">回到今天</a>`}</div></div></div>`;
+      `<div class="un-end is-${u.s}${plot ? " has-plot" : ""}">${plot}<div class="un-end-in">${road ? road.html : ""}<p class="un-score"><b>${run.right}</b><span>/ ${total}</span></p><h1>${run.right === total ? `「${d.E(u.t)}」都懂了` : `「${d.E(u.t)}」讀完了`}</h1><p class="un-lead">${run.wrong.length ? `答錯的 ${run.wrong.length} 題，明天會再出來一次。` : res.first ? "第一次就全部答對。" : "這次全部答對。"}${exam === undefined ? "" : exam === 100 ? "說說也考了一百分，是你教會他的。" : "說說訂正以後也全對了，是你教會他的。"}${u.m && U.roundsOf(d.state(), d.sid, u.id) < 3 ? "下次再來，考的是別的題目。" : ""}</p>` +
+      `${run.wrong.length ? `<ul class="un-miss">${run.wrong.map((k) => `<li><p>${d.E(bank[k][0])}</p><p><b>${d.E(bank[k][1][0])}</b>　${plainZ(bank[k][2])}</p></li>`).join("")}</ul>` : ""}` +
+      `<div class="actions">${road && !road.done ? road.next : ""}${plot ? `<a class="button${road && !road.done ? " secondary" : ""}" href="#town">去小鎮看「${d.E(L.TownData.WHERE.get(u.id).name)}」蓋起來</a>` : ""}${next ? `<a class="button${plot || (road && !road.done) ? " secondary" : ""}" href="#unit/${next.id}">下一個：${d.E(next.t)}</a>` : ""}<a class="button secondary" href="#unit">回功課表</a>${plot ? "" : `<a class="button secondary" href="#home">回到今天</a>`}</div></div></div>`;
     const h = root.querySelector("h1");
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
     g.scrollTo(0, 0);
+    if (L.Joy) {
+      // 左邊有小鎮的那塊地、畫面夠寬：放在地的下面；不然放在按鈕上面
+      const side = plot && g.matchMedia && g.matchMedia("(min-width: 900px)").matches;
+      const glad = L.Joy.glad(proud(run, total, exam), { ask: String(u.y[0]).replace(/[{}]/g, ""), tall: Boolean(side), art: !plot });
+      if (side) {
+        const box = el('<div class="un-end-side"></div>'),
+          land = root.querySelector(".un-end").firstElementChild;
+        land.before(box);
+        box.append(land, el(glad));
+      } else root.querySelector(".un-end .actions").insertAdjacentHTML("beforebegin", glad);
+      if (plot) L.Joy.swap(root.querySelector(".tn-plot"), run.right === total ? "jump" : "clap"); // 站在地上的說說，替他高興
+    }
+    if (road) road.bind();
     if (d.stamp) d.stamp();
     if (d.onEnter) d.onEnter();
   }
@@ -359,6 +420,7 @@
     let i = 0,
       right = 0,
       gone = 0;
+    const cheer = {};
     const show = () => {
       const x = U.question(keys[i]);
       ask(at, x.z, `第 ${i + 1} 題，一共 ${keys.length} 題　${U.GRADE[x.unit.g]}${U.SUBJECTS[x.unit.s].name}「${d.E(x.unit.t)}」`, (ok, why) => {
@@ -369,12 +431,14 @@
         const last = i === keys.length - 1;
         const b = nextBtn(why, last ? "看結果" : "下一題", () => {
           if (!last) return i++, show(), d.onEnter && d.onEnter();
-          root.innerHTML = `<div class="un-end"><p class="un-score"><b>${right}</b><span>/ ${keys.length}</span></p><h1>複習完了</h1><p class="un-lead">${gone ? `有 ${gone} 題學會了，不會再出現。` : "隔幾天再考一次，記得更久。"}</p><div class="actions center"><a class="button" href="#unit">回功課表</a><a class="button secondary" href="#home">回到今天</a></div></div>`;
+          const good = right ? [{ id: "again", word: "", text: `以前錯過的，今天答對了 ${right} 題`, tell: `以前錯過的題目，今天答對了 ${right} 題` }] : [];
+          if (gone) good.push({ id: "mastered", word: "", text: `有 ${gone} 題學會了，不會再出現`, tell: "" });
+          root.innerHTML = `<div class="un-end"><p class="un-score"><b>${right}</b><span>/ ${keys.length}</span></p><h1>複習完了</h1><p class="un-lead">${gone ? `有 ${gone} 題學會了，不會再出現。` : "隔幾天再考一次，記得更久。"}</p>${L.Joy ? L.Joy.glad(good) : ""}<div class="actions center"><a class="button" href="#unit">回功課表</a><a class="button secondary" href="#home">回到今天</a></div></div>`;
           g.scrollTo(0, 0);
           if (d.stamp) d.stamp();
         });
         b.querySelector("button").focus({ preventScroll: true });
-      }, x.unit);
+      }, x.unit, cheer, { again: true });
     };
     show();
     if (d.onEnter) d.onEnter();

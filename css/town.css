@@ -686,6 +686,7 @@ main.enter > .tn {
 .is-go .mv-bob { animation: tnm-boat 1.6s ease-in-out 2 both; }
 .is-go .mv-dip { animation: tnm-dip 1.8s ease-in-out both; }
 .is-go .mv-climb { animation: tnm-climb 3s ease-in-out both; }
+.is-go .mv-steps { animation: tnm-steps 3s ease-in-out both; }
 .is-go .mv-hand { animation: tnm-spin 1.6s ease-in-out both; }
 .is-go .mv-stroke { animation: tnm-stroke 3s ease-in-out both; }
 .is-go .mv-orbit { animation: tnm-orbit 2.8s ease-in-out both; }
@@ -753,6 +754,7 @@ main.enter > .tn {
 @keyframes tnm-beat { 50% { transform: scale(1.05, 0.93); } }
 @keyframes tnm-boat { 30% { transform: rotate(5deg); } 70% { transform: rotate(-5deg); } }
 @keyframes tnm-dip { 35%, 60% { transform: rotate(20deg); } }
+@keyframes tnm-steps { 0%, 5% { transform: none; } 14% { transform: translate(34px, -54px); } 22%, 26% { transform: translate(68px, -32px); } 35% { transform: translate(102px, -86px); } 43%, 47% { transform: translate(136px, -64px); } 56% { transform: translate(170px, -118px); } 64%, 88% { transform: translate(204px, -96px); } }
 @keyframes tnm-climb { 20%, 34% { transform: translate(30px, -96px); } 48%, 60% { transform: translate(52px, -186px); } 74%, 88% { transform: translate(74px, -268px); } }
 @keyframes tnm-stroke { 48% { transform: translateX(150px); } 52% { transform: translateX(150px); } }
 @keyframes tnm-orbit { 55%, 65% { transform: rotate(100deg); } }

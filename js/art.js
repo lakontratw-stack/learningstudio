@@ -110,6 +110,7 @@
   const setWear = (w) => {
     WEAR_NOW = w && typeof w === "object" && Object.keys(w).length ? { ...w } : null;
   };
+  const wearing = () => WEAR_NOW;
   const WEAR_SVG = {
     glasses:
       '<g class="wr wr-glasses"><circle class="wr-lens" cx="56" cy="45" r="11"/><circle class="wr-lens" cx="84" cy="43" r="11"/><path class="wr-line" d="M67 43.6q3-3 6-1M45 43.4l-9-3M95 41.4l10-4"/></g>',
@@ -235,5 +236,5 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  L.Art = { icon, mascot, robot, doodle, logo, tone, ring, stamp, medal, setWear, wearSVG, ICONS: Object.keys(ICONS) };
+  L.Art = { icon, mascot, robot, doodle, logo, tone, ring, stamp, medal, setWear, wearing, wearSVG, ICONS: Object.keys(ICONS) };
 })(typeof window !== "undefined" ? window : globalThis);

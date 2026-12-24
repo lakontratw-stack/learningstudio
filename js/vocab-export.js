@@ -38,7 +38,7 @@
       if (q.type === "en2def")
         return `<strong class="en">${esc(q.word)}</strong>${q.pos ? ` <span class="pos">${esc(q.pos)}</span>` : ""}`;
       if (q.type === "zh2en")
-        return `${esc(q.zh)}${q.pos ? ` <span class="pos">${esc(q.pos)}</span>` : ""}`;
+        return `${esc(q.ask || q.zh)}${q.pos ? ` <span class="pos">${esc(q.pos)}</span>` : ""}`;
       if (q.type === "cloze")
         return `<span class="en">${esc(q.cloze.before)}<span class="blank"></span>${esc(q.cloze.after)}</span>`;
       return `<span class="en">${esc(q.clue || q.definition)}</span>`;

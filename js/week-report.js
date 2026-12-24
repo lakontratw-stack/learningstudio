@@ -75,14 +75,14 @@
         sources: [source],
       });
     };
-    // 每日五字
+    // 每日新字
     const ln = L.Daily ? L.Daily.learner(s, sid) : null;
     if (ln) {
       const seen = Object.values(ln.seen || {}).filter((x) => obj(x) && days.has(x.day));
       const sentences = (ln.sentences || []).filter((x) => obj(x) && days.has(x.day));
       const verdicts = { great: 0, fix: 0, retry: 0 };
       for (const x of sentences) if (x.fb && own(verdicts, x.fb.v)) verdicts[x.fb.v]++;
-      // 第一組完成就算達成那一天的目標（和每日五字一樣；done 是完成的時間）
+      // 第一組完成就算達成那一天的目標（和每日新字一樣；done 是完成的時間）
       const goalDays = r.keys.filter((k) => own(ln.days, k) && Array.isArray(ln.days[k].sets) && ln.days[k].sets[0] && Boolean(ln.days[k].sets[0].done)).length;
       const review = obj(ln.review) ? ln.review : {};
       out.daily = {
@@ -97,7 +97,7 @@
       const idx = L.Daily.index(s);
       for (const k of Object.keys(review)) {
         const hit = idx.get(k);
-        note(k, review[k], "每日五字", hit ? hit.entry : null);
+        note(k, review[k], "每日新字", hit ? hit.entry : null);
       }
     }
     // 單字本
@@ -191,7 +191,7 @@
   // 這七天每一天做了哪幾種事（2026-12-23 起，家長看的小圖）：集章本有記的看章，沒有章的看那一區自己的紀錄。
   // 回傳 { keys: 七天, rows: [{ type, name, on: [七個 true／false] }] }，只列這七天有做過的
   const ROWS = [
-    ["daily", "每日五字"],
+    ["daily", "每日新字"],
     ["vocab", "單字練習"],
     ["course", "課程"],
     ["unit", "國小教室"],
@@ -237,7 +237,7 @@
     if (d && (d.learned || d.sentences || d.reviewed || d.goalDays)) {
       const v = d.verdicts;
       const fb = v.great + v.fix + v.retry ? `（AI 批改：很好 ${v.great}、小修改 ${v.fix}、再想想 ${v.retry}）` : "";
-      lines.push(`・每日五字：新學 ${d.learned} 個字，寫了 ${d.sentences} 句${fb}，複習 ${d.reviewed} 個字，完成 ${d.goalDays} 天`);
+      lines.push(`・每日新字：新學 ${d.learned} 個字，寫了 ${d.sentences} 句${fb}，複習 ${d.reviewed} 個字，完成 ${d.goalDays} 天`);
     }
     const w = rep.vocab;
     if (w && w.practiced) lines.push(`・單字本：練了 ${w.practiced} 個字，其中 ${w.wrong} 個答錯過；熟練的字一共 ${w.mastered} 個`);

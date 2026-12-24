@@ -144,7 +144,7 @@
   // 學習的日子
   K.activity = (cx, b, m, t) => set3(cx, b, m, t).sort().slice(-400);
 
-  // 一個字的練習（單字本、每日五字的複習）：熟練度和下次複習的日子用比較晚練的那一次，答對答錯的次數加起來
+  // 一個字的練習（單字本、每日新字的複習）：熟練度和下次複習的日子用比較晚練的那一次，答對答錯的次數加起來
   function word(cx, b, m, t) {
     const [last, first] = time(m.last) > time(t.last) ? [m, t] : [t, m]; // 同一刻的用雲端的：再合一次也不會變
     const right = count3(cx, at(b, "right"), m.right, t.right),
@@ -161,7 +161,7 @@
   }
   K.vocab = (cx, b, m, t) => map3(cx, b, m, t, word);
 
-  // 每日五字
+  // 每日新字
   const SET_SIZE = 5;
   function sentence(cx, b, m, t) {
     if (m.text === t.text) {
@@ -718,7 +718,7 @@
     const docs = new Map(out.courses.map((c) => [c.id, c.document]));
     for (const st of out.students) if (st.currentCourse && !docs.has(st.currentCourse)) st.currentCourse = null;
 
-    // 單字本、每日五字的領域
+    // 單字本、每日新字的領域
     if (obj(mine.vocab) || obj(theirs.vocab)) {
       const newest = (_, __, x, y) => clone(time(x.updatedAt || x.createdAt) >= time(y.updatedAt || y.createdAt) ? x : y);
       out.vocab = { sets: list3(cx, at(B.vocab, "sets"), at(mine.vocab, "sets"), at(theirs.vocab, "sets"), (x) => x.id, newest).slice(0, 200), progress: {} };

@@ -36,9 +36,9 @@
   const BEST = { riddle: 15, family: 5, spot: 5, listen: 6, "memory-chunk": 999, "memory-word": 999, letters: 18, chunks: 5, survival: 50, picture: 15 };
   const LOWER_BETTER = new Set(["memory-chunk", "memory-word"]);
   const MAX_DAYS = 120;
-  // 每週任務：一個習慣（每日五字）、一個還沒常用的功能、一個小遊戲。進度都照真的紀錄算。
+  // 每週任務：一個習慣（每日新字）、一個還沒常用的功能、一個小遊戲。進度都照真的紀錄算。
   const QUESTS = {
-    daily: { title: "完成 3 天的每日五字", goal: 3, unit: "天", icon: "pencil", href: "#daily/today" },
+    daily: { title: "完成 3 天的每日新字", goal: 3, unit: "天", icon: "pencil", href: "#daily/today" },
     chunk: { title: "用語塊造 1 個句子", goal: 1, unit: "句", icon: "blocks", href: "#daily/today" },
     speak: { title: "用「我念念看」念 5 次", goal: 5, unit: "次", icon: "mic", href: "#daily/today" },
     practice: { title: "練習 15 個學過的字", goal: 15, unit: "個字", icon: "refresh", href: "#play" },
@@ -57,23 +57,8 @@
   const keyOf = (w) => L.Vocab.key(w);
   const kindOf = (pos) => (L.English ? L.English.kindOf(pos) : "");
   const kindsOf = (pos) => (L.English ? L.English.kindsOf(pos) : []);
-  // 出題用的中文提示：中文裡寫了這個英文字本身（例如「應用程式；App」「關鍵績效指標（KPI）」），就拿掉那一段，不然直接看到答案
-  function clueZh(zh, word) {
-    const z = clean(zh);
-    const w = clean(word).toLowerCase();
-    const has = (t) => t.toLowerCase().includes(w);
-    if (!w || !has(z)) return z;
-    let out = z.replace(/[（(]([^（）()]*)[）)]/g, (m, inner) => (has(inner) ? "" : m));
-    out = clean(
-      out
-        .split(/[；;]/)
-        .map((x) => x.trim())
-        .filter((x) => x && !has(x))
-        .join("；"),
-    );
-    if (out && !has(out)) return out;
-    return clean(z.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "＿"));
-  }
+  // 出題用的中文提示：中文裡寫了這個英文字本身，就拿掉那一段（規則在 js/vocab-engine.js）
+  const clueZh = (zh, word) => L.Vocab.clueZh(zh, word);
   function shuffle(list, rand) {
     const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -746,7 +731,7 @@
   }
 
   // ---------- 每週任務 ----------
-  // 進度：照真的紀錄算（每日五字完成的日子、造的句子、我念念看的次數、複習紀錄、AI 小旅行、玩過的遊戲）
+  // 進度：照真的紀錄算（每日新字完成的日子、造的句子、我念念看的次數、複習紀錄、AI 小旅行、玩過的遊戲）
   function progress(s, sid, id, now = new Date()) {
     const D = L.Daily;
     const ln = D ? D.learner(s, sid) : null;

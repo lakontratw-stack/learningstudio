@@ -7,7 +7,7 @@
   const doc = g.document;
   if (!doc || !doc.documentElement) return;
   const root = doc.documentElement;
-  const CARD = ".t-ticket,.td-story,.td-field,.t-card,.sch-room,.nb,.gm-tile,.d-game,.vt-card,.vocab-set-card,.fd-tag,.sy-today,.d-play-list a,.d-quest,.mode-card,.th,.un-cell";
+  const CARD = ".t-ticket,.td-story,.td-field,.t-card,.sch-room,.nb,.gm-tile,.d-game,.vt-card,.wq-card,.wq-mix,.wq-auto,.vocab-set-card,.fd-tag,.sy-today,.d-play-list a,.d-quest,.mode-card,.th,.un-cell";
   const ROOM = "main > .tn,.th,main > .page-head,.un-hero,.un-top,.ml-hero,.hw-hero,.sy-head,.fd-head,.d-today,.today-hero,.workspace > .sidebar,.gm-stage,.vocab-question";
   const OWN = /^(tot(\/|$)|town\/sky|film\/|math\/|story\/|field\/book|unlock|parent|teacher|edit\/|data$|ai$|pics$|try$|vocab\/(new|edit))/;
   const still = () => Boolean(g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -38,6 +38,15 @@
     if (named) named.style.viewTransitionName = "";
     named = e;
     if (e) e.style.viewTransitionName = "door";
+  };
+
+  // Safari 的核心（WebKit 2.52）有個毛病：黏在上面的（position: sticky）東西參加過換頁的動作以後，就不畫出來了，
+  // 整條選單會不見。放開再黏回去，它就會重新畫（位置和捲動都不變）
+  const wake = (e) => {
+    if (!e || g.getComputedStyle(e).position !== "sticky") return;
+    e.style.position = "relative";
+    void e.offsetHeight;
+    e.style.position = "";
   };
 
   function run(change) {
@@ -83,8 +92,11 @@
     t.finished
       .catch(() => {})
       .then(() => {
+        const last = named;
         call(null);
         root.classList.remove("door-on");
+        wake(doc.querySelector(".topbar"));
+        wake(last); // 課程左邊那一欄也是黏著的
       });
   }
   L.Door = { run, first: () => ((here = L.Router.current()), (trail = [here])) };

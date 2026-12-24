@@ -939,8 +939,47 @@
     }, 0, "年份");
   };
 
+  // 動一下：ms 毫秒裡從 0 走到 1（關掉動畫的人直接看結果）；圖不在畫面上就停
+  const ease = (k) => 1 - Math.pow(1 - k, 3);
+  function tween(at, ms, fn, done) {
+    if (still()) return fn(1), done && done(), () => {};
+    let t0 = 0,
+      id = 0;
+    const step = (t) => {
+      t0 = t0 || t;
+      const k = Math.min(1, (t - t0) / ms);
+      if (!at.isConnected) return;
+      fn(k);
+      if (k < 1) id = requestAnimationFrame(step);
+      else if (done) done();
+    };
+    fn(0);
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }
+  // 一直動的：fn(經過幾秒, 一共幾秒) 回傳 false 就停
+  function loop(at, fn) {
+    let last = 0,
+      sum = 0,
+      id = 0,
+      on = true;
+    const step = (t) => {
+      if (!on || !at.isConnected) return (on = false);
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+      last = t;
+      sum += dt;
+      if (!document.hidden && fn(dt, sum) === false) return (on = false);
+      id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return { stop: () => ((on = false), cancelAnimationFrame(id)), get on() { return on; } };
+  }
   L.UnitScenes = {
-    names: Object.keys(S),
+    get names() {
+      return Object.keys(S);
+    },
+    // 給 js/units-scenes-2.js、js/units-scenes-5.js 用的零件
+    kit: { S, frame, plain, seg, range, btn, toggle, T, f, rad, el, pick, still, tween, loop, ease, kid, zySpan, INK, RED, SUN, LEAF, SKY, SOIL, WATER, PAPER, GREY, get c() { return c; } },
     draw(root, v, deps) {
       c = { ...c, ...deps };
       root.innerHTML = "";

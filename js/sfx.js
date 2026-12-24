@@ -25,6 +25,17 @@
     // k：第幾筆（0 起）
     stroke: (k = 0) => [[0, "kalimba", step(k % 8), 0.38]],
     stamp: () => [[0, "thud", 130, 0.9], [0.02, "paper", 0, 0.2], [0.24, "kalimba", 84, 0.36], [0.31, "kalimba", 88, 0.36], [0.38, "kalimba", 91, 0.4]],
+    // 替你高興（js/joy.js）：擊掌（k 是 2 的話更大聲：跟家人的）、大家歡呼、拍手、心跳、吹捲、說說的小叫聲
+    slap: (k = 1) => [[0, "clap", 1500, k > 1 ? 1 : 0.7], [0.006, "thud", 210, k > 1 ? 0.9 : 0.5]],
+    cheer: () => Array.from({ length: 26 }, (_, i) => [0.05 + i * 0.045 + (i % 3) * 0.013, "clap", 1100 + ((i * 397) % 900), 0.3 * Math.min(1, (28 - i) / 14)]).concat([[0.02, "kalimba", 79, 0.4], [0.12, "kalimba", 84, 0.42], [0.22, "kalimba", 88, 0.46], [0.36, "bell", 96, 0.18]]),
+    claps: () => [0, 0.17, 0.34, 0.51, 0.68].map((t, i) => [t, "clap", 1250 + (i % 2) * 260, 0.42]),
+    beat: () => [[0, "thud", 96, 0.7], [0.19, "thud", 84, 0.5], [0.62, "thud", 96, 0.6], [0.81, "thud", 84, 0.4]],
+    toot: () => [[0, "toot", 520, 0.3], [0.52, "toot", 620, 0.34]],
+    boing: () => [[0, "chirp", 420, 0.34], [0.44, "chirp", 380, 0.24]],
+    giggle: () => [[0, "chirp", 620, 0.26], [0.12, "chirp", 700, 0.28], [0.24, "chirp", 660, 0.24]],
+    ooh: () => [[0, "coo", 380, 0.32]],
+    drop: () => [[0, "slide", 1300, 0.16], [0.46, "wood", 420, 0.4], [0.56, "kalimba", 91, 0.26]],
+    shake: () => Array.from({ length: 8 }, (_, i) => [i * 0.11, "paper", 0, i % 2 ? 0.22 : 0.3]),
     done: () => [[0, "kalimba", 72, 0.45], [0.1, "kalimba", 76, 0.45], [0.2, "kalimba", 79, 0.45], [0.32, "kalimba", 84, 0.55], [0.32, "kalimba", 91, 0.25], [0.46, "bell", 96, 0.16]],
     star: (k = 0) => [[0, "bell", step(5 + k), 0.24], [0.07, "bell", step(7 + k), 0.16]],
     build: () => [[0, "wood", 430, 0.4], [0.17, "wood", 480, 0.42], [0.34, "wood", 430, 0.4], [0.56, "pop", 260, 0.5], [0.66, "kalimba", 79, 0.4], [0.75, "kalimba", 84, 0.45], [0.84, "bell", 91, 0.2]],
@@ -38,6 +49,7 @@
     drum: () => [[0, "thud", 120, 0.8], [0.3, "thud", 120, 0.6], [0.45, "thud", 150, 0.7], [0.75, "thud", 120, 0.85]],
     wood: () => [[0, "wood", 330, 0.36], [0.15, "wood", 390, 0.32]],
     steam: () => [[0, "steam", 0, 0.22], [0.2, "steam", 0, 0.18], [0.42, "steam", 0, 0.14]],
+    meow: () => [[0, "meow", 600, 0.5]], // 便利商店門口的貓
     coin: () => [[0, "bell", 98, 0.2], [0.09, "bell", 103, 0.22], [0.34, "wood", 620, 0.2]],
     fire: () => Array.from({ length: 11 }, (_, i) => [i * 0.12 + (i % 4) * 0.03, "tick", 900 + (i % 5) * 330, 0.13]),
     camera: () => [[0, "tick", 2400, 0.28], [0.08, "paper", 0, 0.24], [0.3, "tick", 1500, 0.2]],
@@ -142,6 +154,70 @@
       hiss(420, 1, t, 0.05, v * 0.35);
     },
     steam: (_, t, v) => hiss(520, 0.7, t, 0.16, v, 260),
+    // 拍手：兩聲很近的短雜音，悶悶的尾巴
+    clap(f, t, v) {
+      hiss(f, 1.1, t, 0.022, v * 1.1);
+      hiss(f * 0.9, 0.9, t + 0.011, 0.09, v, f * 0.55);
+    },
+    // 說說的小叫聲：往上滑的短音
+    chirp: (f, t, v) => tone("sine", f, t, 0.15, v, f * 1.7),
+    coo(f, t, v) {
+      tone("sine", f, t, 0.2, v, f * 1.55);
+      tone("sine", f * 1.5, t + 0.17, 0.34, v * 0.9, f * 1.08);
+    },
+    slide: (f, t, v) => tone("sine", f, t, 0.46, v, f * 0.36),
+    // 吹捲：有一點鼻音的喇叭
+    toot(f, t, v) {
+      const o = ac.createOscillator(),
+        b = ac.createBiquadFilter(),
+        a = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f * 0.86, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+      b.type = "bandpass";
+      b.Q.value = 2.2;
+      b.frequency.setValueAtTime(900, t);
+      b.frequency.linearRampToValueAtTime(1700, t + 0.12);
+      a.gain.setValueAtTime(0.0001, t);
+      a.gain.exponentialRampToValueAtTime(v, t + 0.03);
+      a.gain.setValueAtTime(v, t + 0.27);
+      a.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      o.connect(b);
+      b.connect(a);
+      a.connect(out);
+      o.start(t);
+      o.stop(t + 0.4);
+    },
+    // 貓叫：音高往上再往下，嘴巴「咪——嗷」張開再合起來
+    meow(f, t, v) {
+      const o = ac.createOscillator(),
+        a = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f * 0.82, t);
+      o.frequency.linearRampToValueAtTime(f * 1.32, t + 0.13);
+      o.frequency.linearRampToValueAtTime(f * 1.16, t + 0.32);
+      o.frequency.linearRampToValueAtTime(f * 0.74, t + 0.6);
+      a.gain.setValueAtTime(0.0001, t);
+      a.gain.exponentialRampToValueAtTime(v, t + 0.07);
+      a.gain.setValueAtTime(v, t + 0.28);
+      a.gain.exponentialRampToValueAtTime(0.0001, t + 0.64);
+      a.connect(out);
+      for (const [f0, f1, f2, q, k] of [[480, 1000, 540, 5, 0.9], [2300, 1550, 980, 7, 0.55]]) {
+        const b = ac.createBiquadFilter(),
+          e = ac.createGain();
+        b.type = "bandpass";
+        b.Q.value = q;
+        b.frequency.setValueAtTime(f0, t);
+        b.frequency.linearRampToValueAtTime(f1, t + 0.26);
+        b.frequency.linearRampToValueAtTime(f2, t + 0.6);
+        e.gain.value = k;
+        o.connect(b);
+        b.connect(e);
+        e.connect(a);
+      }
+      o.start(t);
+      o.stop(t + 0.7);
+    },
     whistle(f, t, v) {
       tone("triangle", f, t, 0.55, v * 0.6);
       tone("triangle", f * 1.26, t, 0.55, v * 0.5);
@@ -177,6 +253,38 @@
     const t0 = ac.currentTime + 0.012;
     out.gain.setValueAtTime(0.62 * loud(new Date().getHours()), ac.currentTime);
     for (const [at, who, f, v] of SCORE[name](k)) PLAYERS[who](f, t0 + at, Math.max(0.0005, v));
+  }
+
+  // 放一段錄好的聲音（js/voices.js 家人的聲音）：開關、晚上小聲都和音效一樣。
+  // 回傳 { done：播完給 true、沒有放或中途停掉給 false, stop() }
+  function clip(pcm, rate) {
+    let end = () => {};
+    const done = new Promise((r) => (end = r));
+    if (!on || !ready || document.hidden || !ensure()) return end(false), { done, stop() {} };
+    const b = ac.createBuffer(1, pcm.length, rate),
+      s = ac.createBufferSource(),
+      a = ac.createGain();
+    b.getChannelData(0).set(pcm);
+    s.buffer = b;
+    out.gain.setValueAtTime(0.62 * loud(new Date().getHours()), ac.currentTime);
+    a.gain.value = 1.6; // 比音效大聲一點，聽得清楚
+    s.connect(a);
+    a.connect(out);
+    s.onended = () => end(true);
+    s.start(ac.currentTime + 0.02);
+    setTimeout(() => end(true), (pcm.length / rate) * 1000 + 1500); // 播完的通知沒來：時間到也算播完
+    return {
+      done,
+      stop() {
+        end(false);
+        try {
+          a.gain.setTargetAtTime(0, ac.currentTime, 0.06);
+          s.stop(ac.currentTime + 0.3);
+        } catch (_) {
+          // 已經停了
+        }
+      },
+    };
   }
 
   // ---------- 背景的聲音：下雨、颱風、海浪、風、晚上的蟲（立體故事書） ----------
@@ -281,6 +389,9 @@
     else run = 0;
     play(ok ? "right" : "wrong", run);
   }
+  // 說說做什麼動作，就有什麼聲音：答對的那一聲先響，動作的聲音跟在後面
+  const ACT = { clap: "claps", heart: "beat", hug: "giggle", horn: "toot", jump: "boing", dance: "giggle", wow: "ooh", hat: "drop", pom: "shake", flag: "shake", gift: "pop", seal: "stamp", thumb: "pop", five: "ooh" };
+  const act = (mood) => ACT[mood] && setTimeout(() => play(ACT[mood]), mood === "seal" ? 330 : mood === "hat" ? 120 : 260);
   const GOOD = ".cheer.is-new";
   const MISS = ".rd-result.is-miss,.fm-why.is-miss,.sp-why.is-miss,.ls-result.is-miss,.lt-result.is-miss,.warn.vocab-feedback-card,.warn.bt-feedback";
   function look(node) {
@@ -290,8 +401,17 @@
     const good = has(GOOD);
     if (good) {
       const m = /連對 (\d+)/.exec(good.textContent);
-      return result(true, m ? Number(m[1]) : 1);
+      const before = said;
+      result(true, m ? Number(m[1]) : 1);
+      if (said !== before) {
+        act((/\bmd-(\w+)/.exec(good.className) || [])[1]);
+        // 家人錄的聲音（js/voices.js）：輪到了才放，接在答對的聲音後面
+        if (L.Voices) L.Voices.cue(/\bkd-(?:fixed|again)\b/.test(good.className) ? "fixed" : /\blv-[23]\b/.test(good.className) ? "streak" : "right", good.querySelector(".ch-text"));
+      }
+      return;
     }
+    const glad = has(".jy-glad.is-new");
+    if (glad && L.Voices) L.Voices.cue("done", glad.querySelector(".jy-glad-in"), 1500);
     const w = has(".warn");
     if (has(MISS) || (w && /^\s*(?:差一點|沒關係|正確答案是)/.test(w.textContent))) result(false);
   }
@@ -311,5 +431,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin);
   else begin();
 
-  Object.assign(L.Sfx, { loop, play, set, on: () => on, result, streak: () => run });
+  Object.assign(L.Sfx, { loop, play, clip, set, on: () => on, result, act, streak: () => run });
 })(typeof window !== "undefined" ? window : globalThis);

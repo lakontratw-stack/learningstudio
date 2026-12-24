@@ -170,10 +170,29 @@
 
   // ---------- 做完了 ----------
   // got：拿到的圖；again、next：再玩一次、下一個（網址，沒有就不放）
+  let also = ""; // 從英文路走進來的：做完也算走完那一站
+  // 做完了，值得高興的事：給旁邊的大人看，他可以說給孩子聽（孩子還不識字）
+  function proud(area, res, o, r) {
+    const out = [];
+    const words = [...new Set(o.words || [])].slice(0, 4);
+    if (words.length) out.push({ id: "mastered", word: "", text: `聽懂了 ${words.join("、")}`, tell: `你今天聽懂了 ${words.join("、")}` });
+    if (res.total > 1 && res.right === res.total) out.push({ id: "perfect", word: "", text: `${res.total} 題，第一下就都對了`, tell: `${res.total} 題，你第一下就都對了` });
+    else if (res.total > 1) out.push({ id: "finish", word: "", text: `${res.total} 題，一題一題做完了`, tell: `${res.total} 題，你一題一題做完了` });
+    if (!out.length) out.push({ id: "finish", word: "", text: `做完了，拿到 ${r.stars} 顆星`, tell: `你做完了，拿到 ${r.stars} 顆星` });
+    return out;
+  }
   function ending(f, area, id, res, o) {
     const sec = Math.round((Date.now() - o.t0) / 1000);
+    const step = also;
+    if (step) {
+      o = { ...o, back: "tot/hear", next: L.TotsWeeksUI ? L.TotsWeeksUI.after(step) : "" };
+      const again = o.again;
+      o.again = () => ((also = step), again());
+      also = "";
+    }
     const r = d.mutate((s) => {
       if (o.save) o.save(s);
+      if (step) T.mark(s, d.sid, step, res.star || T.starsOf(res.right, res.total), new Date());
       return T.finish(s, d.sid, id, { right: res.right, total: res.total, star: res.star, sec }, new Date());
     });
     const mark = d.stamp ? d.stamp(area) : null;
@@ -183,7 +202,11 @@
       angle = (i) => Math.round(-90 - fan / 2 + (got.length > 1 ? (fan / (got.length - 1)) * i : 0));
     f.body.innerHTML =
       `<div class="tt-end"><div class="tt-show">${L.Art.mascot("cheer")}${got.map((x, i) => `<span class="tt-got" style="--i:${i};--a:${angle(i)}deg">${pic(x)}</span>`).join("")}${mark ? `<span class="tt-mark" aria-hidden="true">${mark.html}</span>` : ""}</div><p class="tt-stars" aria-label="${r.stars} 顆星">${[1, 2, 3].map((i) => `<span class="${i <= r.stars ? "is-on" : ""}" style="--i:${i}">${pic("star")}</span>`).join("")}</p>` +
-      `<div class="tt-ways"><button type="button" class="tt-round" data-again aria-label="再玩一次">${d.icon("refresh")}</button>${o.next ? `<a class="tt-round is-big" href="#${o.next}" data-go="${o.next}" aria-label="下一個">${d.icon("arrow")}</a>` : ""}<a class="tt-round" href="#${o.back}" data-go="${o.back}" aria-label="選別的">${GRID}</a></div></div>`;
+      `<div class="tt-ways"><button type="button" class="tt-round" data-again aria-label="再玩一次">${d.icon("refresh")}</button>${o.next ? `<a class="tt-round is-big" href="#${o.next}" data-go="${o.next}" aria-label="下一個">${d.icon("arrow")}</a>` : ""}<a class="tt-round" href="#${o.back}" data-go="${o.back}" aria-label="選別的">${GRID}</a>${L.Joy ? `<button type="button" class="tt-round is-fam" data-family aria-label="跟家人擊掌">${L.Joy.handIcon()}</button>` : ""}</div></div>`;
+    if (L.Joy) {
+      L.Joy.swap(f.body.querySelector(".tt-show"), glad(1));
+      L.Joy.ready(proud(area, res, o, r), { ask: { hear: "今天聽到哪一個英文字？說給我聽", think: "你是怎麼找到的？", write: "再寫一次給我看，好不好？" }[area] });
+    }
     f.root.querySelector(".tt").classList.add("is-end");
     sfx("done");
     for (let i = 0; i < r.stars; i++) setTimeout(() => f.on() && sfx("star", i), 420 + i * 260);
@@ -215,12 +238,20 @@
     const star = (id) => `<span class="tt-mini" aria-hidden="true">${[1, 2, 3].map((k) => `<i class="${t[id] && t[id][1] >= k ? "is-on" : ""}"></i>`).join("")}</span>`;
     const combo = (x, i) => `<a class="tt-tile c-${TINTS[(i + 1) % 5]}" href="#tot/hear/${x.id}" data-go="tot/hear/${x.id}" data-en="${d.E(x.en)}" aria-label="${d.E(x.zh)}">${x.kind === "size" ? `<span class="tt-pair">${pic(x.pic)}${pic(x.pic)}</span>` : x.kind === "many" ? `<span class="tt-trio">${pic("duck").repeat(3)}</span>` : x.kind === "colour" ? `<span class="tt-pair is-even">${pic("#ball-red")}${pic("#hat-blue")}</span>` : pic(x.pic)}${star("hear/" + x.id)}</a>`;
     const act = (x, i) => `<a class="tt-tile is-wide c-${TINTS[(i + 2) % 5]}" href="#tot/hear/${x.id}" data-go="tot/hear/${x.id}" data-en="${d.E(x.en)}" aria-label="${d.E(x.zh)}"><svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[x.scene].back}${SCENE[x.scene].front}</svg>${star("hear/" + x.id)}</a>`;
+    const road = L.TotsWeeksUI ? L.TotsWeeksUI.train(s, d) : null;
     f.body.innerHTML =
+      (road ? road.html : "") +
+      (L.ShopUI ? L.ShopUI.tile() : "") +
+      (road ? `<h2 class="tt-sub">自己選</h2>` : "") +
       `<div class="tt-shelf">${again}${sets.map(tile).join("")}</div>` +
       `<h2 class="tt-sub"><span class="tt-subpic" aria-hidden="true">${pic("#ball-red")}${pic("#hat-blue")}</span>兩個字、三個字一起聽</h2><div class="tt-shelf">${D.COMBOS.map(combo).join("")}</div>` +
       `<h2 class="tt-sub"><span class="tt-subpic" aria-hidden="true">${pic("red-apple")}${pic("backhand-index-pointing-down")}</span>聽一句話，動手做</h2><div class="tt-shelf is-wide">${D.DO.map(act).join("")}</div>`;
     bindOpen(f.body);
-    tell();
+    if (road) {
+      road.bind(f.body, d);
+      f.setSay(() => road.tell(d));
+      road.tell(d);
+    } else tell();
     // 這台裝置有沒有英文的聲音
     setTimeout(() => {
       if (f.on() && L.Read && L.Read.voice && !L.Read.voice("en") && "speechSynthesis" in g && g.speechSynthesis.getVoices().length)
@@ -231,10 +262,15 @@
     if (o.n) return `<span class="tt-many" data-n="${o.n}">${Array.from({ length: o.n }, () => pic(o.pic)).join("")}</span>`;
     return `<span class="tt-one${o.small ? " is-small" : ""}">${pic(o.pic)}</span>`;
   };
+  // 說說高興的樣子，和一般版同一套（js/cheer.js 挑、js/joy.js 畫）。擊掌要停下來按，這裡不用
+  const glad = (streak) => {
+    const c = L.Joy ? L.Joy.say({ streak }) : null;
+    return !c || !c.mood || c.mood === "five" ? "jump" : c.mood;
+  };
   // 問一題：選到對的才會往下。回傳第一下就點對了嗎
   function ask(f, q, streak) {
     return new Promise((done) => {
-      const box = el(`<div class="tt-ask n-${q.opts.length}"><button type="button" class="tt-lis" aria-label="再聽一次">${L.Art.mascot("curious")}<span>${d.icon("speaker")}</span></button><button type="button" class="tt-slow" aria-label="慢慢說">${pic("snail")}</button><ul class="tt-opts n-${q.opts.length}">${q.opts.map((o, i) => `<li><button type="button" class="tt-opt c-${TINTS[(i + q.no) % 5]}" aria-label="第 ${i + 1} 張圖">${o.html}</button></li>`).join("")}</ul></div>`);
+      const box = el(`<div class="tt-ask n-${q.opts.length}${q.cls ? " " + q.cls : ""}"><button type="button" class="tt-lis" aria-label="再聽一次">${L.Art.mascot("curious")}<span>${d.icon("speaker")}</span></button><button type="button" class="tt-slow" aria-label="慢慢說">${pic("snail")}</button><ul class="tt-opts n-${q.opts.length}">${q.opts.map((o, i) => `<li><button type="button" class="tt-opt c-${TINTS[(i + q.no) % 5]}" aria-label="第 ${i + 1} 張圖">${o.html}</button></li>`).join("")}</ul></div>`);
       f.body.replaceChildren(box);
       const bs = Array.from(box.querySelectorAll(".tt-opt")),
         lis = box.querySelector(".tt-lis");
@@ -273,9 +309,14 @@
           bs.forEach((x) => x !== b && x.classList.add("is-off"));
           jelly(b);
           burst(b, first ? 16 : 8);
+          const mood = glad(first ? streak + 1 : 1);
+          if (L.Joy) L.Joy.swap(lis, mood);
+          if (L.Sfx && L.Sfx.act) L.Sfx.act(mood);
           if (o.word) b.append(el(`<b class="tt-en" lang="en">${d.E(o.word)}</b>`));
           await wait(260);
           await d.en(q.yes || o.name);
+          // 家人錄的聲音（js/voices.js）：輪到了才放，說完再出下一題
+          if (f.on() && L.Voices) await L.Voices.cue(first && streak >= 2 ? "streak" : "right", null, 150);
           await wait(420);
           if (f.on()) done(first);
         };
@@ -286,6 +327,8 @@
   const bar = (n) => `<span class="tt-bar" aria-hidden="true">${"<i></i>".repeat(n)}</span>`;
   async function hearSet(root, deps, id) {
     d = deps;
+    if (L.TotsWeeksUI && L.TotsWeeksUI.owns(id)) return L.TotsWeeksUI.open(root, deps, id);
+    if (id === "store" && L.ShopUI) return L.ShopUI.tot(root, deps, L.ShopUI.fit(d.state(), d.sid), "");
     const act = D.DO.find((x) => x.id === id);
     if (act) return doIt(root, id);
     const combo = D.COMBOS.find((x) => x.id === id);
@@ -358,15 +401,18 @@
     const list = [...last].map(([wid, ok]) => ({ id: wid, ok }));
     const sets = [...T.SETS.keys()];
     const more = T.SETS.has(id) && T.SETS.get(id).words.some((w) => !T.of(d.state(), d.sid).w[w.id] && !fresh.includes(w));
-    const next = combo ? (D.COMBOS[D.COMBOS.indexOf(combo) + 1] || D.DO[0]).id : id === "again" ? "" : more ? id : sets[sets.indexOf(id) + 1] || D.COMBOS[0].id;
+    // 走在英文路上：這一組都認識了，下一站是聽句子
+    const wk = L.TotsWeeksUI && T.SETS.has(id) ? L.TotsWeeks.WEEKS.find((w) => w.set === id) : null;
+    const next = combo ? (D.COMBOS[D.COMBOS.indexOf(combo) + 1] || D.DO[0]).id : id === "again" ? "" : more ? id : wk ? wk.id + "-say" : sets[sets.indexOf(id) + 1] || D.COMBOS[0].id;
     ending(f, "hear", "hear/" + id, { right, total: qs.length }, {
       t0,
       again,
       back: "tot/hear",
       next: next && next !== id ? "tot/hear/" + next : "",
       got: fresh.length ? fresh.map((w) => w.pic) : [...new Set(qs.filter((q) => q.w).map((q) => q.w.pic))],
+      words: qs.filter((q) => q.w && last.get(q.w.id)).map((q) => q.w.en),
       save: (s) => list.length && T.heard(s, d.sid, list, new Date()),
-      say: (r) => (fresh.length ? `你認識了 ${fresh.length} 個新的英文字！` : r.stars === 3 ? "全部都聽懂了，好厲害！" : "聽完了！再聽一次會更熟喔。"),
+      say: (r) => (fresh.length ? `你認識了 ${fresh.length} 個新的英文字！` : r.stars === 3 ? "全部都聽懂了！" : "聽完了！再聽一次會更熟喔。"),
     });
     // 還有新的字：「下一個」就是同一組再來一輪
     if (next === id) {
@@ -592,7 +638,7 @@
       back: "tot/hear",
       next: nx ? "tot/hear/" + nx.id : "",
       got: things.map((x) => x[1]),
-      say: (r) => (r.stars === 3 ? "一整句英文都聽懂了，好厲害！" : "都放好了！再玩一次，會聽得更清楚。"),
+      say: (r) => (r.stars === 3 ? "一整句英文都聽懂了！" : "都放好了！再玩一次，會聽得更清楚。"),
     });
   }
 
@@ -826,7 +872,7 @@
           back: "tot/think",
           next: nx ? "tot/think/" + nx[0] : "",
           got: [],
-          say: () => (r.opened ? "過關了，下一次會更難一點點喔！" : r.stars === 3 ? "太厲害了！" : "做完了！再玩一次會更熟。"),
+          say: () => (r.opened ? "過關了，下一次會更難一點點喔！" : r.stars === 3 ? "三顆星，全部亮起來了！" : "做完了！再玩一次會更熟。"),
         });
       },
     });
@@ -888,7 +934,7 @@
     await wait(500);
     if (!f.on()) return;
     const n = cards.length / 2;
-    ending(f, "think", id, { right: Math.max(1, n - Math.floor(miss / 3)), total: n }, { t0, again: () => pairsGame(root, deps), back: "tot/think", next: "tot/think/odd", got: [...new Set(cards.map((w) => w.pic))], say: () => "全部都找到了！記性真好。" });
+    ending(f, "think", id, { right: Math.max(1, n - Math.floor(miss / 3)), total: n }, { t0, again: () => pairsGame(root, deps), back: "tot/think", next: "tot/think/odd", got: [...new Set(cards.map((w) => w.pic))], say: () => "全部都找到了！" });
   }
   async function oddGame(root, deps) {
     d = deps;
@@ -1121,6 +1167,7 @@
     }
   };
   function page(root, deps, path) {
+    also = "";
     const [area, ...rest] = path.split("/"),
       id = plain(rest.join("/"));
     if (area === "hear") return id ? hearSet(root, deps, id) : hear(root, deps);
@@ -1145,5 +1192,7 @@
     return home(root, deps);
   }
   const stop = () => void token++;
-  L.TotsUI = { page, stop, jelly, burst, open, SCENE };
+  // 給英文路（js/tots-weeks-ui.js）、做怪獸和換衣服（js/tots-make.js）、便利商店用的
+  const kit = { frame, ask, ending, bar, pic, el, wait, sfx, jelly, burst, bindOpen, picOf, TINTS, S, use: (deps) => (d = deps), play: (root, deps, id, step) => ((also = step || ""), hearSet(root, deps, id)), step: (k) => (also = k || "") };
+  L.TotsUI = { page, stop, jelly, burst, open, SCENE, kit };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -179,6 +179,58 @@
       };
       draw();
     },
+    // 英文路：兩張圖只差一個地方，每個字都聽懂才點得對
+    road(el, ctx) {
+      const Q = [["The ball is under the chair.", [["place", { w: "ball", at: "on the chair" }], ["place", { w: "ball", at: "under the chair" }]], 1], ["Three ducks.", [["many", { w: "duck", n: 3 }], ["many", { w: "duck", n: 2 }]], 0], ["The cat is angry.", [["feel", { who: "cat", mood: "happy" }], ["feel", { who: "cat", mood: "angry" }]], 1]];
+      let i = 0;
+      const draw = () => {
+        const [say, cards, ok] = Q[i];
+        el.innerHTML = `<div class="ts-tots ts-road"><p lang="en">${say}</p><div>${cards.map((c, k) => `<button type="button" aria-label="第 ${k + 1} 張圖">${L.TotsCards.draw(...c)}${k === ok ? DOT : ""}</button>`).join("")}</div><p class="ts-why" role="status">聽完整句，哪一張才對？</p></div>`;
+        el.querySelectorAll("button").forEach((b, k) => (b.onclick = () => {
+          if (b.classList.contains("is-up")) {
+            i = (i + 1) % Q.length;
+            return draw();
+          }
+          b.classList.remove("is-bad");
+          void b.offsetWidth;
+          b.classList.add(k === ok ? "is-up" : "is-bad");
+          el.querySelector(".ts-why").textContent = k === ok ? "對了！再點一下，換下一句" : "再聽一次整句話";
+          ctx.speak(say);
+        }));
+      };
+      draw();
+    },
+    // 說說便利店：說說要幾個，就拿幾個
+    shop(el, ctx) {
+      const NUM = ["", "one", "two", "three"];
+      const Q = [["Two bananas, please.", 1, 2, ["apple", "banana", "lemon"], ["red-apple", "banana", "lemon"]], ["Three oranges, please.", 0, 3, ["orange", "carrot", "egg"], ["tangerine", "carrot", "egg"]], ["One ice cream, please.", 2, 1, ["cake", "cookie", "ice cream"], ["shortcake", "cookie", "ice-cream"]]];
+      let i = 0;
+      const draw = () => {
+        const [say, ok, n, words, pics] = Q[i];
+        let got = 0;
+        el.innerHTML = `<div class="ts-shop"><img src="${L.ShopUI ? L.ShopUI.photo() : ""}" alt="下過雨的傍晚，街角亮著燈的說說便利店"><p lang="en">${say}</p><div>${pics.map((p, k) => `<button type="button" lang="en" aria-label="${words[k]}">${L.KidPics.svg(p)}${k === ok ? DOT : ""}<i aria-hidden="true"></i></button>`).join("")}</div><span class="ts-why" role="status">說說要什麼？點一點，放進籃子</span></div>`;
+        const why = el.querySelector(".ts-why");
+        el.querySelectorAll("button").forEach((b, k) => (b.onclick = () => {
+          if (got >= n) {
+            i = (i + 1) % Q.length;
+            return draw();
+          }
+          b.classList.remove("is-bad", "is-up");
+          void b.offsetWidth;
+          if (k !== ok) {
+            b.classList.add("is-bad");
+            why.textContent = `這是 ${words[k]}，再聽一次說說要什麼`;
+            return ctx.speak(say);
+          }
+          got++;
+          b.classList.add("is-up");
+          b.lastElementChild.textContent = got;
+          why.textContent = got < n ? `${got} 個，還要 ${n - got} 個` : "拿對了！再點一下，換下一位客人要的";
+          ctx.speak(got < n ? NUM[got] : `${NUM[got]}. Thank you!`);
+        }));
+      };
+      draw();
+    },
     // 說說的小鎮：學會了才有顏色
     town(el) {
       const T = [["n3-air", "空氣和風"], ["n4-insect", "昆蟲的一生"], ["e2-animal", "動物的英文"], ["s5-sea", "大航海的時代"]].filter(([id]) => L.Units.get(id));
@@ -240,7 +292,7 @@
         say.textContent = ok ? `${n}${why}，吸住了` : `${n}吸不住：${why}`;
       }));
     },
-    // 每日五字：翻字卡
+    // 每日新字：翻字卡
     daily(el) {
       const W = words(),
         list = ["recipe", "dessert", "hungry", "snack", "cookie"].map((w) => W.get(w)).filter(Boolean);
@@ -358,6 +410,76 @@
             i = (i + 1) % ask.length;
             draw();
           }, 900);
+        }));
+      };
+      draw();
+    },
+    // 答對以後：每按一次，說說換一個樣子替你高興，第五題跟他擊掌；下面是跟家人擊掌
+    joy(el) {
+      const seen = L.Cheer.history();
+      let n = 0;
+      const draw = (fresh) => {
+        n = (n % 5) + 1;
+        el.innerHTML = `<div class="ts-quiz ts-joy">${L.Joy.card(L.Cheer.praise({ streak: n, recent: seen }), { fresh })}<div class="ts-col"><button type="button" class="ts-btn" data-more>再答對一題${DOT}</button><button type="button" class="ts-btn" data-hi>${L.Joy.handIcon()}跟家人擊掌</button></div></div>`;
+        const more = el.querySelector("[data-more]");
+        more.onclick = () => draw(true);
+        el.querySelector("[data-hi]").onclick = () => L.Joy.family({ name: "孩子", tone: "kid", list: [] });
+        if (fresh) more.focus({ preventScroll: true });
+      };
+      draw(false);
+    },
+    // 單字測驗：同一個字，換四種考法（看英選中 → 看中選英 → 看英文解釋 → 聽英拼字）
+    quiz(el, ctx) {
+      const W = words(),
+        T = L.WordTest;
+      const Q = [["pilot", ["baker", "pilot", "mechanic"]], ["baker", ["zookeeper", "pilot", "baker"]]];
+      let n = 0,
+        k = 0,
+        typed = 0;
+      const draw = (note = "") => {
+        const [w, list] = Q[n],
+          zh = (x) => W.get(x).zh.split("；")[0],
+          done = k > 3,
+          m = T.mode(T.GROUPS[Math.min(k, 3)].modes[0]);
+        const steps = `<ol class="ts-four" aria-hidden="true">${T.GROUPS.map((x, i) => `<li class="is-${x.id}${i < k ? " is-ok" : i === k ? " is-now" : ""}">${x.name.replace("英文", "")}</li>`).join("")}</ol>`;
+        const ask = k === 3 ? `<button type="button" class="ts-btn ts-hear" data-hear>${ctx.icon("speaker")}再聽一次</button>` : `<p class="ts-ask${k === 2 ? " is-def" : ""}"${k === 1 ? "" : ' lang="en"'}>${esc(k === 1 ? zh(w) : k === 2 ? W.get(w).definition : w)}</p>`;
+        const pick = k < 3 ? `<div class="ts-col">${list.map((x) => `<button type="button" class="ts-btn" data-o="${esc(x)}"${k ? ' lang="en"' : ""}>${esc(k ? x : zh(x))}${!k && x === w ? DOT : ""}</button>`).join("")}</div>` : "";
+        const mix = [...w].map((c, i) => [c, i]).sort((a, b) => ((a[1] * 7 + 3) % 5) - ((b[1] * 7 + 3) % 5));
+        const spell = k === 3 ? `<p class="ts-spell" lang="en">${[...w].map((c, i) => `<b>${i < typed ? esc(c) : ""}</b>`).join("")}</p><div class="ts-keys" lang="en">${mix.map(([c, i]) => `<button type="button" class="ts-btn" data-k="${i}"${i < typed ? " disabled" : ""}>${esc(c)}</button>`).join("")}</div>` : "";
+        el.innerHTML = `<div class="ts-quiz ts-ways">${steps}${ask}${pick}${spell}${done ? `<button type="button" class="ts-btn ts-wide" data-again>換一個字${DOT}</button>` : ""}<p class="ts-why" role="status">${note || (done ? "同一個字，四種都會了" : m.line || "讀英文的意思，選出是哪個字")}</p></div>`;
+        const go = () => {
+          k++;
+          typed = 0;
+          draw();
+          if (k === 3) ctx.speak(w);
+        };
+        el.querySelectorAll("[data-hear]").forEach((b) => (b.onclick = () => ctx.speak(w)));
+        el.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => {
+          if (b.dataset.o !== w) {
+            b.classList.add("is-bad");
+            el.querySelector(".ts-why").textContent = "再想一下";
+            return;
+          }
+          b.classList.add("is-ok");
+          el.querySelectorAll("[data-o]").forEach((x) => (x.disabled = true));
+          setTimeout(() => el.isConnected && go(), 700);
+        }));
+        el.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
+          if (b.textContent !== w[typed]) {
+            b.classList.add("is-bad");
+            el.querySelector(".ts-why").textContent = "再聽一次，下一個是哪個字母？";
+            return ctx.speak(w);
+          }
+          typed++;
+          if (typed === w.length) return go();
+          draw();
+          const next = el.querySelector("[data-k]:not(:disabled)");
+          if (next) next.focus({ preventScroll: true });
+        }));
+        el.querySelectorAll("[data-again]").forEach((b) => (b.onclick = () => {
+          n = (n + 1) % Q.length;
+          k = 0;
+          draw();
         }));
       };
       draw();
@@ -489,12 +611,12 @@
     // 集章本：蓋章，說說就有新東西穿（門檻照 js/stamps.js 的衣櫃）
     stamps(el) {
       let n = 0;
-      const T = ["五字", "單字", "課程", "任務", "五字"];
+      const T = ["新字", "單字", "課程", "任務", "新字"];
       const draw = () => {
         const wear = {};
         for (const w of L.Stamps.WEAR) if (w.need <= n) wear[w.slot] = w.id;
         const last = L.Stamps.WEAR.filter((w) => w.need === n)[0];
-        el.innerHTML = `<div class="ts-stamps"><div class="ts-mate">${L.Art.mascot(n >= 5 ? "cheer" : "hello", "", wear)}</div><div class="ts-book">${T.map((t, i) => (i === n ? `<button type="button" class="ts-slot" aria-label="蓋第 ${i + 1} 個章">${DOT}</button>` : `<span class="ts-slot${i < n ? " is-on" : ""}${i === n - 1 ? " is-new" : ""}">${i < n ? `<b>${t}</b>` : ""}</span>`)).join("")}</div><p class="ts-why" role="status">${n === 5 ? `說說戴上${last ? last.name : "新衣服"}了！<button type="button" class="ts-link">重新蓋</button>` : last ? `說說拿到${last.name}了！` : n ? "再蓋幾個，說說還有新東西。" : "做完一件事，就蓋一個章。"}</p></div>`;
+        el.innerHTML = `<div class="ts-stamps"><div class="ts-mate">${L.Art.mascot(n >= 5 ? "cheer" : "hello", "", wear)}</div><div class="ts-stampbook">${T.map((t, i) => (i === n ? `<button type="button" class="ts-slot" aria-label="蓋第 ${i + 1} 個章">${DOT}</button>` : `<span class="ts-slot${i < n ? " is-on" : ""}${i === n - 1 ? " is-new" : ""}">${i < n ? `<b>${t}</b>` : ""}</span>`)).join("")}</div><p class="ts-why" role="status">${n === 5 ? `說說戴上${last ? last.name : "新衣服"}了！<button type="button" class="ts-link">重新蓋</button>` : last ? `說說拿到${last.name}了！` : n ? "再蓋幾個，說說還有新東西。" : "做完一件事，就蓋一個章。"}</p></div>`;
         const b = el.querySelector("button.ts-slot");
         if (b) b.onclick = () => {
           n++;
@@ -512,7 +634,7 @@
     },
     // 學習狀況：這週每天學了什麼
     report(el) {
-      const D = [["一", 2, "五個字、10 個單字練習"], ["二", 0, "休息一天"], ["三", 3, "五個字、一個概念、數學 4／5"], ["四", 1, "五個字"], ["五", 2, "五個字、玩猜謎"], ["六", 4, "五個字、兩個概念、動腦"], ["日", 1, "聽了 10 個單字"]];
+      const D = [["一", 2, "3 個新字、複習 15 個"], ["二", 0, "休息一天"], ["三", 3, "3 個新字、一個概念、數學 4／5"], ["四", 1, "3 個新字"], ["五", 2, "3 個新字、玩猜謎"], ["六", 4, "五個字、兩個概念、動腦"], ["日", 1, "聽了 10 個單字"]];
       let at = 2;
       const draw = () => {
         el.innerHTML = `<div class="ts-week"><p class="ts-ask">星期${D[at][0]}<small>${D[at][2]}</small></p><div class="ts-bars">${D.map(([d, v], i) => `<button type="button" aria-pressed="${i === at}" aria-label="星期${d}：${D[i][2]}"><span style="height:${v ? 18 + v * 23 : 4}px"></span><small>${d}</small></button>`).join("")}</div></div>`;

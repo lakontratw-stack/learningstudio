@@ -111,6 +111,14 @@
     addLog(r, area, right, total, Math.min(sec, 1800), now);
     return { stars, first: old[0] === 0, times: r.t[id][0] };
   }
+  // 同一次練習也算走完英文路上的一站（js/tots-weeks.js）：只記玩過，不再算一次題數和時間
+  function mark(s, sid, id, stars = 3, now = new Date()) {
+    const r = ensure(s, sid);
+    if (!obj(r.t)) r.t = {};
+    const old = r.t[id] || [0, 0, ""];
+    r.t[id] = [Math.min(9999, old[0] + 1), Math.max(old[1], Math.max(1, Math.min(3, stars))), dayKey(now)];
+    return r.t[id];
+  }
   // 聽完一輪：每個字算一次。ok 是最後一次問的時候，第一下就點對
   function heard(s, sid, list, now = new Date()) {
     const r = ensure(s, sid);
@@ -329,6 +337,6 @@
 
   L.Tots = {
     AREAS, SETS, GAP, REST_SEC, KINDS, word: (id) => BY_ID.get(id) || null, words: () => [...BY_ID.values()],
-    of, isOn, setOn, finish, heard, dueWords, setInfo, starsOf, round, question, named, meet, combos, doRound, odd, pairs, todaySec, week, validateStore, dayKey, shuffle,
+    of, isOn, setOn, finish, mark, heard, dueWords, setInfo, starsOf, round, question, named, meet, combos, doRound, odd, pairs, todaySec, week, validateStore, dayKey, shuffle,
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -46,7 +46,7 @@
     flags: (x) => (x.chars.length ? [`旗子上是你會寫的字，一共 ${x.chars.length} 個。`, ["去寫字", "write"]] : ["這裡要掛旗子。會寫一個字，就掛上一面。", ["去寫字", "write"]]),
     kites: (x) => (x.kites.length ? [`天上有 ${x.kites.length} 個風箏：${x.kites.map((k) => k.name).join("、")}。動腦遊樂場玩過一種，就多一個。`, ["去動腦", "brain"]] : ["動腦遊樂場玩過一種遊戲，天上就多一個風箏。", ["去動腦", "brain"]]),
     train: (x) => (x.cars.length ? [`火車有 ${x.cars.length} 節車廂，一節就是數學實驗室做過的一個小挑戰。`, ["去數學實驗室", "mathlab"]] : ["數學實驗室每做一個單元的小挑戰，火車就多一節車廂。", ["去數學實驗室", "mathlab"]]),
-    flowers: (x) => [`這些花是每日五字開的，做完一天開一朵，現在有 ${x.flowers} 朵。`, ["去自學", "daily"]],
+    flowers: (x) => [`這些花是每日新字開的，做完一天開一朵，現在有 ${x.flowers} 朵。`, ["去自學", "daily"]],
   };
   function plazaThings(x) {
     const out = [];
@@ -942,7 +942,7 @@
     const [line, act, href] = d.adult
       ? words
         ? [`你學會的 ${words} 個字，都長在這棵樹上。`, ...(L.Daily && L.Daily.learner(s, d.sid) ? ["看單字地圖", "daily/map"] : ["去看單字本", "vocab"])]
-        : ["每學會一個字，這棵樹就長一片葉子。", "學今天的五個字", "daily"]
+        : ["每學會一個字，這棵樹就長一片葉子。", "學今天的新字", "daily"]
       : fresh.length
       ? [`「${w.name}」可以蓋起來了！`, "去看它蓋起來", "town"]
       : u
@@ -958,7 +958,10 @@
       `<svg class="th-world tn-place" aria-hidden="true"><g class="th-sky">${sky}</g><g class="th-far">${far}</g><g class="th-street">${west}${east}${street}<g class="th-train">${st.extras.cars.length ? trainInner(st.extras.cars) : ""}</g><g class="th-guide">${guide}</g></g></svg>` +
       `<div class="th-hello">${hello}</div>` +
       `<a class="th-say" href="#${href}"><b class="zy-on" data-read>${d.E(line)}</b><i>${d.E(act)}${d.icon("arrow")}</i></a>` +
-      (d.adult ? "" : `<a class="sk-btn th-go" href="#town"><span>走進小鎮</span>${d.icon("arrow")}</a>`) +
+      // 路口的牌子：上面一塊「開始今天」（還沒走完的時候），下面一塊走進小鎮
+      (d.start || !d.adult
+        ? `<div class="th-post${d.start ? " has-start" : ""}">${d.start ? `<button type="button" class="th-start" data-today-go><b>${d.E(d.start.text)}</b><small>${d.E(d.start.note)}</small>${d.icon("arrow")}</button>` : ""}${d.adult ? "" : `<a class="sk-btn th-go" href="#town"><span>走進小鎮</span>${d.icon("arrow")}</a>`}</div>`
+        : "") +
       `</section>`
     );
   }
@@ -996,7 +999,7 @@
       const k = phone ? 0.45 : h < 380 ? 0.36 : Math.max(0.5, Math.min(0.7, h * 0.00098)),
         vw = w / k,
         vh = h / k,
-        x = Math.max(lo, Math.min(hi - vw, (side > 0 ? gx + 60 : X) - vw * (phone || w < 1100 ? 0.79 : 0.73)));
+        x = Math.max(lo, Math.min(hi - vw, (side > 0 ? gx + 60 : X) - vw * (phone ? 0.825 : w < 1100 ? 0.79 : 0.73)));
       view = { x, y: 900 - vh, k };
       world.setAttribute("viewBox", `${n1(x)} ${n1(900 - vh)} ${n1(vw)} ${n1(vh)}`);
       // 招呼的字後面不放雲
@@ -1062,7 +1065,7 @@
           b = (hello.querySelector(".th-who") || hello.querySelector(".greet")).getBoundingClientRect(),
           e = box.getBoundingClientRect();
         if (a.left < b.right + 6 && a.right > b.left - 6 && a.bottom > b.top - 4) {
-          if (b.right + 10 + a.width < e.right - 6) light.style.left = n1(b.right - e.left + 10 + (light.offsetLeft - (a.left - e.left))) + "px";
+          if (b.right + 10 + a.width < e.right - 6) light.style.left = n1((parseFloat(light.style.left) / 100) * w + b.right + 10 - a.left) + "px";
           else {
             light.style.left = n1(e.width - a.width - 12) + "px";
             light.style.top = n1(Math.max(2, b.top - e.top - a.height - 4)) + "px";
@@ -1073,6 +1076,7 @@
     fit();
     const seen = new ResizeObserver(fit);
     seen.observe(box);
+    if (hello.querySelector(".greet")) seen.observe(hello.querySelector(".greet")); // 字型到了，名字會變寬
     const zy = new MutationObserver(() => fit()); // 標上注音以後，框會變高
     zy.observe(say, { childList: true, subtree: true });
     const off = [() => seen.disconnect(), () => zy.disconnect()];
@@ -1175,8 +1179,9 @@
       const x1 = cx + side(end - 5) - hw,
         c0 = (hw * 2) / 6;
       finish.setAttribute("d", range(12).map((i) => ((i + (i > 5 ? 1 : 0)) % 2 ? "" : `M${n1(x1 + (i % 6) * c0)} ${n1(end - c0 * (i > 5 ? 2 : 1))}h${n1(c0)}v${n1(c0)}h${n1(-c0)}Z`)).join(""));
-      flag.setAttribute("transform", `translate(${n1(cx + hw)} ${n1(end - 2)}) scale(${size < 50 ? 0.72 : 1})`);
-      const g0 = at[marks.indexOf(now)];
+      flag.setAttribute("transform", `translate(${n1(cx + hw + (all ? 12 : 0))} ${n1(end - 2)}) scale(${size < 50 ? 0.72 : 1})`);
+      // 都走完了，說說站在旗子旁邊；還沒走完，站在現在這一站上面
+      const g0 = all ? [cx - 6, end + 8] : at[marks.indexOf(now)];
       guide.style.left = n1(g0[0]) + "px";
       guide.style.top = n1(g0[1] - top) + "px";
     };

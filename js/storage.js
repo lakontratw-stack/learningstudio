@@ -252,9 +252,9 @@
       if (!L.Field) bad("缺少出門任務模組");
       L.Field.validateStore(s.field, students);
     }
-    // 每日五字（可有可無：還沒用過的資料沒有這一欄）
+    // 每日新字（可有可無：還沒用過的資料沒有這一欄）
     if (s.daily !== undefined) {
-      if (!L.Daily || !L.Vocab) bad("缺少每日五字模組");
+      if (!L.Daily || !L.Vocab) bad("缺少每日新字模組");
       L.Daily.validateStore(s.daily, students);
     }
     for (const [sid, map] of Object.entries(s.progress)) {

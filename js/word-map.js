@@ -97,7 +97,7 @@
     const out = [];
     for (const d of D.domains(s)) {
       const base = d.builtin || d.id;
-      // 同一個字出現在好幾個領域時，只放在第一個（和每日五字一樣）
+      // 同一個字出現在好幾個領域時，只放在第一個（和每日新字一樣）
       const mine = (d.words || []).map((w) => ({ w, k: key(w.word) })).filter((x) => {
         const hit = idx.get(x.k);
         return hit && hit.domain === d;

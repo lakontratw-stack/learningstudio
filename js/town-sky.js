@@ -167,7 +167,7 @@
         v.k = K * v.z;
         add(v);
       }
-      // 每日五字開的花
+      // 每日新字開的花
       const n = Math.min(16, x.flowers);
       for (let i = 0; i < n; i++) {
         const hue = T.HUES[i % T.HUES.length];

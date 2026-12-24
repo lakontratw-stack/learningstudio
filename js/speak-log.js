@@ -41,7 +41,7 @@
     return r;
   }
   const mine = (s, sid) => (s && obj(s.speak) && own(s.speak, sid) && obj(s.speak[sid]) ? s.speak[sid] : null);
-  // 記下一次念念看。ev：js/hear.js 的評價；focus：這次要練的字（單字本的字、每日五字的字）
+  // 記下一次念念看。ev：js/hear.js 的評價；focus：這次要練的字（單字本的字、每日新字的字）
   function record(s, sid, ev, focus = [], now = new Date()) {
     if (!s || !Array.isArray(s.students) || !sid || !s.students.some((x) => x.id === sid)) return false;
     if (!ev || ev.empty) return false;

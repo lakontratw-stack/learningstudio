@@ -9,13 +9,14 @@
   //   no: [很多人以為, 其實是]     看：容易弄錯的地方
   //   v: [圖的名字, 參數]          看：可以動手的圖
   //   p: { sort: [類別…], i: [[東西, 第幾類]…] } 或 { order: [照順序…], q } 或 { pair: [[左, 右]…], q }   玩
-  //   z: [[題目, [對的, 錯的, 錯的], 為什麼]…]   練：第一個選項是對的，畫面上會打散
+  //   z: [[題目, [對的, 錯的, 錯的], 為什麼]…]   練：第一次考的 4 題。第一個選項是對的，畫面上會打散
+  //   m: 同 z 的格式，8 題（可以沒有）             再來一次時換的題目：第 2 次考前 4 題，第 3 次考後 4 題，之後從 12 題裡換著考
   //   y: [問題, [檢查重點…], 參考的說法]          說
   // }
   // 紀錄：state.units[學生 id] = {
   //   g: 3,                                          上次看的年級
   //   u: { 單元: { d: 上次的日子, n: 讀完幾次, r: 最好一次答對幾題, t: 一共幾題, s: 自己說的話 } },
-  //   q: { "n3-magnet#2": [級, 日子] },               答錯過的題目：隔 1、3、7 天再考，連續答對三次就拿掉
+  //   q: { "n3-magnet#2": [級, 日子] },               答錯過的題目（編號：z 是 0–3，m 接著 4–11）：隔 1、3、7 天再考，連續答對三次就拿掉
   //   log: [{ d, u, r, n }]                          每一次的成績（最近 120 天）
   // }
   const DOC = "https://stv.naer.edu.tw/data/course_outline/";
@@ -37,13 +38,62 @@
     }
   }
   const get = (id) => byId.get(id) || null;
+  // 原本就有的單元，另外補上換的題目（js/units-2.js、js/units-5.js）
+  function more(map) {
+    for (const [id, m] of Object.entries(map)) {
+      const u = get(id);
+      if (!u || u.m) throw Error("沒有這個單元，或已經有換的題目：" + id);
+      u.m = m;
+    }
+  }
   const byGrade = (n) => all.filter((u) => u.g === n);
 
-  // ---------- 功課表：星期一到五，每天幾節。數學每天一節（到數學實驗室），寫字一個星期一節 ----------
-  function timetable(n) {
+  // ---------- 題目庫：同一個單元再來一次，考的題目不一樣（2026-12-24） ----------
+  const ROUND = 4;
+  const bank = (u) => (u.m ? u.z.concat(u.m) : u.z);
+  // 固定的打散：同一個單元、同一輪，每次打開都一樣；換一輪就不一樣
+  function mixed(n, seed) {
+    const list = Array.from({ length: n }, (_, i) => i);
+    let a = seed >>> 0;
+    for (let i = n - 1; i > 0; i--) {
+      a = (Math.imul(a ^ (a >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0;
+      const j = a % (i + 1);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  // 第 n 次來（0 是第一次）考哪 4 題，回傳題目庫裡的編號。整個題目庫考過一遍以後，每一輪重新分組
+  function round(u, n) {
+    const size = bank(u).length,
+      sets = Math.floor(size / ROUND),
+      lap = Math.floor(n / sets),
+      at = (n % sets) * ROUND;
+    const order = lap ? mixed(size, Array.from(u.id).reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), lap * 7919)) : Array.from({ length: size }, (_, i) => i);
+    return order.slice(at, at + ROUND);
+  }
+  const roundsOf = (s, sid, id) => {
+    const r = of(s, sid).u[id];
+    return r && Number.isInteger(r.n) ? r.n : 0;
+  };
+
+  // ---------- 功課表：星期一到五，每天幾節。數學每天一節（到數學實驗室），排不滿的節數寫字 ----------
+  // 一個星期最多 15 個單元；多的排成兩個星期，每一科各分一半
+  const weeks = (n) => Math.max(1, Math.ceil(byGrade(n).length / 15));
+  function weekUnits(n, week) {
+    const w = weeks(n);
+    if (w === 1) return byGrade(n);
+    const bySubject = {};
+    for (const u of byGrade(n)) (bySubject[u.s] = bySubject[u.s] || []).push(u);
+    return Object.values(bySubject).flatMap((list) => {
+      const cut = (k) => Math.round((list.length * k) / w);
+      return list.slice(cut(week), cut(week + 1));
+    });
+  }
+  function timetable(n, week = 0) {
     const left = {};
-    for (const u of byGrade(n)) (left[u.s] = left[u.s] || []).push(u.id);
-    const count = byGrade(n).length;
+    const list = weekUnits(n, week);
+    for (const u of list) (left[u.s] = left[u.s] || []).push(u.id);
+    const count = list.length;
     const rows = Math.ceil(count / 5);
     const days = Array.from({ length: 5 }, () => []);
     const hand = count % 5 !== 0; // 單元沒有剛好排滿：空的那一節寫字
@@ -104,7 +154,7 @@
   function finish(s, sid, id, { right, total, wrong = [], say = "", exam }, now = new Date()) {
     const u = get(id);
     if (!u) throw Error("找不到這個單元");
-    if (!Number.isInteger(right) || !Number.isInteger(total) || total !== u.z.length || right < 0 || right > total) throw Error("成績不對");
+    if (!Number.isInteger(right) || !Number.isInteger(total) || total !== ROUND || right < 0 || right > total) throw Error("成績不對");
     if (exam !== undefined && !(Number.isInteger(exam) && exam >= 0 && exam <= 100)) throw Error("說說的分數不對");
     const w = store(s, sid);
     const today = dayKey(now);
@@ -115,7 +165,7 @@
     // 說說的分數：留最好的一次
     const taught = Math.max(exam === undefined ? -1 : exam, old && Number.isInteger(old.e) ? old.e : -1);
     if (taught >= 0) w.u[id].e = taught;
-    for (const k of wrong) if (Number.isInteger(k) && k >= 0 && k < total) w.q[`${id}#${k}`] = [0, today];
+    for (const k of wrong) if (Number.isInteger(k) && k >= 0 && k < bank(u).length) w.q[`${id}#${k}`] = [0, today];
     w.log.push({ d: today, u: id, r: right, n: total });
     w.log.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
     const oldest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOG_DAYS + 1));
@@ -126,7 +176,8 @@
   const question = (key) => {
     const [id, k] = String(key).split("#");
     const u = get(id);
-    return u && u.z[Number(k)] ? { key, unit: u, k: Number(k), z: u.z[Number(k)] } : null;
+    const z = u ? bank(u)[Number(k)] : null;
+    return z ? { key, unit: u, k: Number(k), z } : null;
   };
   // 今天要再考一次的題目
   function due(s, sid, now = new Date()) {
@@ -147,16 +198,30 @@
     w.q[key] = [lv, dayKey(now)];
     return { done: false, days: GAP[lv] };
   }
+  // 現在讀到第幾個星期：還有單元沒讀的第一個星期
+  function weekAt(s, sid, n) {
+    const w = of(s, sid);
+    for (let k = 0; k < weeks(n); k++) if (weekUnits(n, k).some((u) => !own(w.u, u.id))) return k;
+    return 0;
+  }
   // 今天建議讀哪一個：先看今天的功課表，都讀過了就找這個年級還沒讀的
   function next(s, sid, n, now = new Date()) {
     const w = of(s, sid);
     const fresh = (id) => !own(w.u, id);
     const day = now.getDay();
-    const table = timetable(n);
+    const table = timetable(n, weekAt(s, sid, n));
     const today = day >= 1 && day <= 5 ? table[day - 1].filter((x) => x.kind === "unit").map((x) => x.id) : [];
     const rest = table.flat().filter((x) => x.kind === "unit").map((x) => x.id);
     const id = today.find(fresh) || rest.find(fresh) || null;
     return id ? get(id) : null;
+  }
+  // 全部讀過了：挑次數最少、最久沒看的一個再來一次（只挑有換題目的）
+  function again(s, sid, n, now = new Date()) {
+    const w = of(s, sid),
+      today = dayKey(now);
+    const list = byGrade(n).filter((u) => u.m && own(w.u, u.id) && w.u[u.id].d !== today);
+    list.sort((a, b) => w.u[a.id].n - w.u[b.id].n || (w.u[a.id].d < w.u[b.id].d ? -1 : w.u[a.id].d > w.u[b.id].d ? 1 : 0));
+    return list[0] || null;
   }
   // 這幾天讀了哪些單元（家長週報）
   function week(s, sid, keys) {
@@ -238,8 +303,10 @@
       if (p.pair.length < 4) bad("配對太少");
       if (new Set(p.pair.map((x) => x[1])).size !== p.pair.length) bad("配對的右邊重複");
     } else bad("沒有遊戲");
-    if (u.z.length !== 4) bad("要 4 題");
-    u.z.forEach(([t, o, why], i) => {
+    if (u.z.length !== ROUND) bad("要 4 題");
+    if (u.m && u.m.length !== ROUND * 2) bad("換的題目要 8 題");
+    if (new Set(bank(u).map((x) => x[0])).size !== bank(u).length) bad("題目重複");
+    bank(u).forEach(([t, o, why], i) => {
       if (!t || !why) bad(`第 ${i + 1} 題缺題目或說明`);
       if (o.length !== 3 || new Set(o).size !== 3) bad(`第 ${i + 1} 題選項`);
     });
@@ -255,5 +322,5 @@
   const isEnglish = (t) => !/[\u3400-\u9fff\u3105-\u312f]/.test(t) && /[A-Za-z]{2}/.test(t);
 
   L.Units = {
-    zyPlain, zyText, isEnglish, SUBJECTS, GRADE, GAP, SAY_MAX, all, add, get, byGrade, timetable, of, setGrade, finish, question, due, review, next, week, validateStore, check, dayKey };
+    zyPlain, zyText, isEnglish, SUBJECTS, GRADE, GAP, SAY_MAX, all, add, more, get, byGrade, ROUND, bank, round, roundsOf, weeks, weekUnits, weekAt, timetable, of, setGrade, finish, question, due, review, next, again, week, validateStore, check, dayKey };
 })(typeof window !== "undefined" ? window : globalThis);

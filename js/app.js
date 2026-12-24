@@ -179,7 +179,7 @@
     else if (path === "write") view.write = st && state.write ? state.write[st.id] || null : null;
     else if (path === "exam" || path.startsWith("exam/"))
       view.exam = st ? [state.exams ? state.exams[st.id] || null : null, state.progress[st.id] || null, L.Vocab.records(state, st.id)] : null;
-    else if (path === "vocab" || path.startsWith("vocab/set/"))
+    else if (path === "vocab" || path.startsWith("vocab/set/") || path.startsWith("vocab/test/"))
       view.vocab = [
         vocabSets().map((x) => [x.id, x.updatedAt || x.createdAt]),
         st ? L.Vocab.records(state, st.id) : null,
@@ -261,7 +261,7 @@
   // 資料換過以後，畫面上的內容沒變就不重畫；備課工作室不重畫，避免清掉還沒儲存的備課修改。
   function refreshView(before, context, message) {
     const path = L.Router.current();
-    // 正在備課、新增單字本、練習單字、造句或修改每日五字的單字時不重畫，避免打斷手上的事。
+    // 正在備課、新增單字本、練習單字、造句或修改每日新字的單字時不重畫，避免打斷手上的事。
     if (
       path === "teacher" ||
       path === "cloud" ||
@@ -378,7 +378,7 @@
     return `<div class="who-set">${st && L.Tots && L.TotsUI && L.TotsUI.page && !L.Profiles.isAdult(st) ? row("data-tot", totOn(st), "大圖版", `${E(st.name)}還不識字也能自己玩`) : ""}${L.Sfx ? row("data-sfx", L.Sfx.on(), "音效", "答對、蓋章的聲音") : ""}</div>`;
   }
   // 「今天」的頭圖：孩子是整條小鎮，大人只有廣場（樹、書塔、地磚照自己的紀錄）
-  const townHeroHTML = (st, hello) => (L.TownUI && L.TownUI.hero ? L.TownUI.hero({ ...townDeps(st), adult: L.Profiles.isAdult(st) }, hello) : "");
+  const townHeroHTML = (st, hello, start = null) => (L.TownUI && L.TownUI.hero ? L.TownUI.hero({ ...townDeps(st), adult: L.Profiles.isAdult(st), start }, hello) : "");
   // 還沒用過幾次的孩子：「今天」最上面提議換成大圖版（按過「先不用」就不再出現；存在這台裝置）
   const TOT_NO = L.Storage.KEY + ":tot-no:";
   function totOfferHTML(st) {
@@ -872,7 +872,7 @@
   // ---------- AI 自動整理 ----------
   const askName = (kind) => (AI.enabledFor(kind) ? "AI" : "ChatGPT");
   const isKidKind = (req) => AI.KID_KINDS.includes(AI.kindOf(req));
-  // 每日五字的造句批改（小孩或大人的句子）：說明和結果都和孩子的回饋一樣簡短
+  // 每日新字的造句批改（小孩或大人的句子）：說明和結果都和孩子的回饋一樣簡短
   const isSentenceKind = (req) => ["sentences", "adultSentences"].includes(AI.kindOf(req));
   function abortAI() {
     if (aiRun) aiRun.controller.abort();
@@ -1118,7 +1118,7 @@
   function weekHTML(days) {
     return `<ul class="week" aria-label="最近 7 天">${days.map((d) => `<li class="${[d.on ? "on" : "", d.today ? "today" : ""].join(" ").trim()}" aria-label="${d.date.getMonth() + 1}月${d.date.getDate()}日${d.on ? "，有學習" : ""}"><i></i>${d.today ? "今" : WEEKDAY[d.date.getDay()]}</li>`).join("")}</ul>`;
   }
-  // 今天頁「這週的學習」：每天下面加上那天蓋的章（小圓點：紅＝五字、藍＝單字、綠＝課程）
+  // 今天頁「這週的學習」：每天下面加上那天蓋的章（小圓點：紅＝新字、藍＝單字、綠＝課程）
   function weekStampsHTML(days, sid) {
     const rec = state.stamps && state.stamps[sid] && state.stamps[sid].days ? state.stamps[sid].days : {};
     const NAME = L.Stamps ? L.Stamps.NAME : {};
@@ -1175,26 +1175,28 @@
     const wordsToday = Object.keys(recs).some(
       (k) => recs[k] && typeof recs[k].last === "string" && L.Profiles.dayKey(new Date(recs[k].last)) === todayKey,
     );
-    const bedtime = late && o.due > 0 && sets.length > 0;
-    const stats = `<span class="nowrap">錯題本 ${o.wrong}</span> · <span class="nowrap">熟練 ${o.mastered} / ${o.words}</span>`;
+    // 今天的路（js/today.js）：第一站複習 15 個舊字，第二站學 3 個新的。一大堆到期的字不寫在這裡，每天拿 15 個就好
+    const route = todayPlan(st, now),
+      rev = route.stops.find((x) => x.id === "review") || null,
+      second = route.stops.find((x) => x.id !== "review") || null;
+    const bedtime = late && Boolean(rev) && !rev.done;
     // 計畫裡的每一步：state 是 done（做完了）、now（現在做）、next（接著做）、later（明天再做）
     const steps = [];
     let side = "",
       sideWords = "";
-    if (sets.length && o.due > 0) {
-      const count = bedtime ? Math.min(o.due, 5) : o.due;
+    if (rev && !rev.done)
       steps.push({
         state: "now",
         html: (mark, cls) =>
-          `<article class="t-card t-words is-${cls}${bedtime ? " is-night" : ""}"><div class="t-body"><p class="t-label">${mark}${icon(bedtime ? "moon" : "cards")}${bedtime ? "睡前複習" : "先複習單字"}</p><p class="big-num"><b>${count}</b><span>${bedtime ? "個字，複習完就去睡" : "個字等你複習"}</span></p><p class="t-sub">${stats}</p><div class="actions"><button id="today-due" class="${cls === "now" ? "big" : "secondary"}">${bedtime ? "睡前複習" : "開始複習"} ${icon("arrow")}</button></div></div><div class="deck" aria-hidden="true"><i></i><i></i><i>Aa</i></div></article>`,
+          `<article class="t-card t-words is-${cls}${bedtime ? " is-night" : ""}"><div class="t-body"><p class="t-label">${mark}${icon(bedtime ? "moon" : "cards")}${bedtime ? "睡前複習" : "先複習"}</p><h2>${rev.did ? `再 ${rev.words.length} 個舊字` : `${rev.n} 個舊字`}</h2>${fiveCardsHTML(rev)}<p class="t-sub">${bedtime ? "複習完就去睡，睡著的時候會記得更牢。" : `大約 ${L.Today.minutes(rev.words.length)} 分鐘。忘記了沒關係，明天會再出來一次。`}</p><div class="actions"><button id="today-due" class="${cls === "now" ? "big" : "secondary"}">${bedtime ? "睡前複習" : "開始複習"} ${icon("arrow")}</button></div></div></article>`,
       });
-    } else if (sets.length && wordsToday)
+    else if (rev)
       steps.push({
         state: "done",
         html: (mark) =>
-          `<article class="t-card t-words is-done"><div class="t-body"><p class="t-label">${mark}${icon("cards")}單字複習</p><h3>今天的單字複習完成了</h3><p class="t-sub">${stats}</p></div>${Art.stamp("完成")}</article>`,
+          `<article class="t-card t-words is-done"><div class="t-body"><p class="t-label">${mark}${icon("cards")}複習</p><h3>${rev.did >= L.Today.SIZE ? "今天的舊字複習好了" : `${rev.did} 個舊字複習好了`}</h3>${fiveCardsHTML(rev)}</div>${Art.stamp("完成")}</article>`,
       });
-    else if (sets.length) {
+    else if (sets.length && !second) {
       const fresh = Math.max(0, o.words - o.practiced);
       sideWords = `<article class="t-card t-side-words"><p class="t-label">${icon("cards")}單字</p><h3>今天沒有要複習的字</h3><p class="t-sub">${fresh ? `還有 ${fresh} 個新字可以學。` : "每個字都練過了，過幾天再複習。"}</p><div class="actions"><a class="button secondary small" href="#vocab">${fresh ? "學新的字" : "去單字練習"} ${icon("arrow")}</a></div></article>`;
     } else
@@ -1202,7 +1204,16 @@
     let next = "",
       finished = null,
       promotedNew = null;
-    if (course) {
+    // 第二站是每日新字或國小教室的時候，正在讀的課放在下面的捷徑（一條路只有兩站，才走得完）
+    let aside = null;
+    if (course && second && second.id !== "concept") {
+      const d = course.document,
+        p = map[course.id],
+        pending = L.CheckpointEngine.pending(d, p),
+        chunk = d.chunks.find((c) => c.id === p.currentChunk) || d.chunks[0];
+      if (p.completed.length < d.chunks.length || pending)
+        aside = { href: `#learn/${encodeURIComponent(course.id)}`, icon: "book", tone: "sky", title: pending ? "玩概念連連看" : `讀「${chunk.title}」`, detail: `${d.course.title}，學會 ${p.completed.length} / ${d.chunks.length} 個概念` };
+    } else if (course) {
       const d = course.document,
         p = map[course.id],
         total = d.chunks.length,
@@ -1256,7 +1267,8 @@
             `<a class="t-card t-continue tone-${tone} is-${cls}" href="${href}"><p class="t-label">${mark}${icon(pending ? "map" : "book")}${pending ? "概念連連看等你完成" : cls === "next" ? "再讀新的概念" : n ? "繼續上次的課" : "開始第一個概念"}</p><h2>${ph(E(pending ? "把學過的概念連起來" : chunk.title))}</h2><p class="t-course">${E(d.course.subject)} · ${E(d.course.title)}</p>${pending ? "" : `<p class="t-teaser">${E(chunk.core_concept)}</p>`}<div class="t-now">${Art.ring(n, total, ringLabel(n, total), `完成 ${n} / ${total} 個概念`)}<p><b>${pending ? `把 ${pending.chunks.length} 個概念連起來` : `第 ${idx + 1} 個概念`}</b>${E(modes[p.mode][0])} · 完成 ${n} / ${total}</p></div>${upcoming.length && cls === "now" ? `<p class="t-next">接下來${upcoming.map((c) => `<span>${E(c.title)}</span>`).join("")}</p>` : ""}<div class="actions"><span class="button${cls === "now" ? " big" : " secondary"}">${pending ? "去玩概念連連看" : "繼續學習"} ${icon("arrow")}</span></div></a>`,
         });
       }
-    } else if (state.courses.length)
+    } else if (state.courses.length && second) aside = { href: "#student", icon: "book", tone: "sky", title: "到書架挑一門課", detail: `有 ${state.courses.length} 門課，一次讀一個概念` };
+    else if (state.courses.length)
       steps.push({
         state: late ? "later" : "now",
         html: (mark, cls) =>
@@ -1286,7 +1298,7 @@
         detail: `${sayList.length} 個字還沒念清楚：<span lang="en">${sayList.slice(0, 3).map((x) => E(x.word)).join("、")}${sayList.length > 3 ? "…" : ""}</span>`,
         raw: true,
       });
-    // 每日五字：設定好了就放進今天的計畫（在課程之後）；還沒設定時放一張介紹卡
+    // 每日新字：設定好了就放進今天的計畫（在課程之後）；還沒設定時放一張介紹卡
     const daily = dailyTodayStep(st, now, late);
     if (daily.step) steps.push(daily.step);
     if (daily.side) side += daily.side;
@@ -1340,13 +1352,22 @@
         detail: E(clipText(voice.text, 40)),
         raw: true,
       });
-    // 國小教室和寫字是內建的，不用先備課：平常放在捷徑；今天沒有別的事要做，就排進計畫
+    if (aside && !late) shortcuts.push(aside);
+    // 國小教室和寫字是內建的，不用先備課：沒有設定每日新字的孩子，這就是第二站；其他時候放在捷徑
     const school = late ? null : schoolToday(st, now);
     if (school) {
       const u = school.unit;
-      const about = u ? `${GRADE_NAME[u.g]}${L.Units.SUBJECTS[u.s].name}，大約十分鐘` : "";
+      const about = u ? `${GRADE_NAME[u.g]}${L.Units.SUBJECTS[u.s].name}，大約十分鐘${school.again ? "，這次的題目換過了" : ""}` : "";
       const more = [];
-      if (u && !school.read && !steps.some((x) => x.state === "now"))
+      if (second && second.id === "unit" && second.done) {
+        const got = school.today;
+        steps.push({
+          state: "done",
+          html: (mark) =>
+            `<a class="t-card t-unit${got ? ` un-is-${got.s}` : ""} is-done" href="${got ? `#unit/${got.id}` : "#unit"}"><div class="t-body"><p class="t-label">${mark}${icon("blocks")}國小教室</p><h3>${got ? `「${E(got.t)}」讀完了` : "今天的單元讀完了"}</h3><p class="t-sub">明天再讀下一個。</p></div>${Art.stamp("完成")}</a>`,
+        });
+        if (u) more.push({ href: `#unit/${u.id}`, icon: "blocks", tone: "leaf", title: `讀「${u.t}」`, detail: about });
+      } else if (u && !school.read && (second && second.id === "unit"))
         steps.push({
           state: "now",
           html: (mark, cls) =>
@@ -1372,7 +1393,7 @@
         const m = MARK[step.state] || String(i + 1),
           html = step.html(`<span class="t-step" aria-hidden="true">${m}</span>`, step.state),
           kind = (html.match(/class="t-card (t-[a-z-]+)/) || [])[1];
-        const pic = step.state === "done" ? "" : kind === "t-unit" && L.TownUI && L.TownUI.thing ? L.TownUI.thing(townDeps(st), school.unit.id) : STEP_PIC[kind] && L.KidPics ? L.KidPics.svg(STEP_PIC[kind], { ink: 1.5 }) : "";
+        const pic = step.state === "done" || kind === "t-words" ? "" : kind === "t-unit" && L.TownUI && L.TownUI.thing ? L.TownUI.thing(townDeps(st), school.unit.id) : STEP_PIC[kind] && L.KidPics ? L.KidPics.svg(STEP_PIC[kind], { ink: 1.5 }) : "";
         return `<li class="plan-step is-${step.state}${pic ? " has-pic" : ""}"><span class="plan-mark" aria-hidden="true">${m}</span>${html}${pic ? `<span class="plan-pic" aria-hidden="true">${pic}</span>` : ""}</li>`;
       })
       .join("");
@@ -1390,13 +1411,15 @@
       }</a>`;
     }
     const week = `<article class="t-card t-week"><p class="t-label">${icon("calendar")}這週的學習</p>${L.Stamps ? weekStampsHTML(days, st.id) : weekHTML(days)}<p class="t-sub">${streak >= 2 ? `已經連續 ${streak} 天，繼續保持！` : daysOn ? `最近 7 天學了 ${daysOn} 天。` : "今天來學一點吧！"}</p>${stampLine}</article>`;
-    const shortcutsHTML = shortcuts.length
-      ? `<nav class="t-tickets" aria-label="其他可以做的事">${shortcuts
+    // 手機的頭圖放不下第二塊牌子：走進小鎮變成最後一張票（css 的 only-phone）
+    const townTicket = L.TownUI && L.KidPics && !L.Profiles.isAdult(st) ? `<a class="t-ticket only-phone" href="#town" style="--c:#f7dc8c">${L.KidPics.svg("house")}<span><b>走進小鎮</b><small>學會的東西都在街上，點一點有題目</small></span></a>` : "";
+    const shortcutsHTML = shortcuts.length || townTicket
+      ? `<nav class="t-tickets" data-n="${shortcuts.length}" aria-label="其他可以做的事">${shortcuts
           .map((x) => {
             const [pic, tint] = ticketLook(x.href);
             return `<a class="t-ticket" href="${x.href}" style="--c:${tint}">${L.KidPics ? L.KidPics.svg(pic) : icon(x.icon)}<span><b>${x.raw ? x.title : E(x.title)}</b><small>${x.raw ? x.detail : E(x.detail)}</small></span></a>`;
           })
-          .join("")}</nav>`
+          .join("")}${townTicket}</nav>`
       : "";
     const nextText = next === "概念連連看" ? "玩概念連連看" : next ? `讀「${E(next)}」` : "";
     // 段考快到了：今天先做什麼（讀幾個重點、練錯過的題目、還沒熟的字）
@@ -1411,37 +1434,38 @@
     const lead = exam && examDays !== null && examDays <= 3 && !late
       ? examLead()
       : bedtime
-      ? `睡前複習 ${Math.min(o.due, 5)} 個單字就好，新的概念明天再讀吧。`
+      ? `睡前複習 ${rev.words.length} 個字就好，新的明天再學吧。`
       : late
         ? "今天辛苦了，早點休息，明天見！"
-        : o.due > 0 && sets.length && next
-          ? `先複習 ${o.due} 個單字，<span class="one-go">再${nextText}吧。</span>`
-          : wordsToday && next
-            ? `單字複習完成了！<span class="one-go">接著${nextText}吧。</span>`
-            : next
-              ? `接著${nextText}吧。`
-              : o.due > 0 && sets.length
-                ? `今天有 ${o.due} 個單字等你複習。`
-                : finished
-                  ? `「${E(finished)}」整門課完成了！${promotedNew ? "今天來認識新的字吧。" : state.courses.length > started.length ? "到書架挑下一門課吧。" : "可以回頭複習，說給家人聽。"}`
-                  : daily.pending
-                    ? "今天的 5 個字等你造句。"
-                    : daily.done
-                      ? "今天的 5 個字完成了，明天見！"
+        : route.done
+          ? `今天的路走完了！<span class="one-go">想做什麼都可以。</span>`
+          : route.stops.length && !(second && second.id === "concept")
+            ? todayLead(route)
+            : rev && !rev.done && next
+              ? `先複習 ${rev.words.length} 個舊字，<span class="one-go">再${nextText}吧。</span>`
+              : rev && next
+                ? `舊字複習好了！<span class="one-go">接著${nextText}吧。</span>`
+                : next
+                  ? `接著${nextText}吧。`
+                  : rev && !rev.done
+                    ? `今天先複習 ${rev.words.length} 個舊字。`
+                    : finished
+                      ? `「${E(finished)}」整門課完成了！${promotedNew ? "今天來認識新的字吧。" : state.courses.length > started.length ? "到書架挑下一門課吧。" : "可以回頭複習，說給家人聽。"}`
                       : "今天想學什麼呢？";
     // 計畫有幾站，右邊就放幾張卡（一樣高）；其他的排在下面
     const cards = [...pairCards(st), week, side].filter(Boolean),
       beside = Math.min(steps.length, 3);
     const helloHTML = `<p class="today-date">${E(date)}</p><h1 class="display greet">${hello}，<span class="who-name">${E(st.name)}${Art.doodle("underline")}</span></h1><p class="lead">${lead}</p>${state.students.length > 1 ? `<p class="switch">不是${E(st.name)}？<button type="button" class="link-btn" data-open-who>換人</button></p>` : ""}`;
     // 整條小鎮就是頭圖（零件沒載入時用原來的色塊）
+    const start = !route.stops.length || route.done || (late && !bedtime) ? null : { text: bedtime ? "睡前複習" : route.at || (rev && rev.did) || (second && second.did) ? "繼續今天" : "開始今天", note: bedtime ? `${rev.words.length} 個字` : `大約 ${route.minutes} 分鐘` };
     const town = townHeroHTML(
       st,
       `<p class="today-date">${E(date)}</p><h1 class="display greet">${hello}，<span class="who-name">${E(st.name)}</span></h1>${state.students.length > 1 ? `<button type="button" class="th-who" data-open-who aria-label="不是${E(st.name)}？換人" title="換人">${icon("refresh")}</button>` : ""}<p class="lead">${lead}</p>`,
+      start,
     );
-    main.innerHTML = `<section class="today-page${late ? " night" : ""}${town ? " has-town" : ""}">${town || `<div class="today-hero"><div class="today-hello">${helloHTML}</div><div class="today-buddy" aria-hidden="true">${Art.mascot(late ? "sleep" : "hello")}</div></div>`}${steps.length ? `<div class="today-layout"><section class="plan" aria-labelledby="plan-title"><h2 class="plan-title" id="plan-title">${late ? "睡前的計畫" : "今天的計畫"}</h2><ol class="plan-list">${plan}</ol></section><aside class="today-side" aria-label="我的學習">${cards.slice(0, beside).join("")}</aside></div>` : ""}${totOfferHTML(st)}${shortcutsHTML}${cards.length > beside ? `<section class="today-more" aria-label="${beside ? "還有" : "我的學習"}">${cards.slice(beside).join("")}</section>` : ""}</section>`;
-    button("today-due", () =>
-      startVocab(bedtime ? { mode: "due", size: 5, night: true } : { mode: "due" }),
-    );
+    main.innerHTML = `<section class="today-page${late ? " night" : ""}${town ? " has-town" : ""}">${town || `<div class="today-hero"><div class="today-hello">${helloHTML}</div><div class="today-buddy" aria-hidden="true">${Art.mascot(late ? "sleep" : "hello")}</div></div>`}${steps.length ? `<div class="today-layout"><section class="plan" aria-labelledby="plan-title"><h2 class="plan-title" id="plan-title">${late ? "睡前的計畫" : route.done ? "今天走完了" : "今天的路"}</h2><ol class="plan-list">${plan}</ol></section><aside class="today-side" aria-label="我的學習">${cards.slice(0, beside).join("")}</aside></div>` : ""}${totOfferHTML(st)}${shortcutsHTML}${cards.length > beside ? `<section class="today-more" aria-label="${beside ? "還有" : "我的學習"}">${cards.slice(beside).join("")}</section>` : ""}</section>`;
+    button("today-due", () => startMixed(rev.words, { night: bedtime }));
+    bindToday(main);
     if (promotedNew) button("today-new", () => startVocab({ mode: "set", setId: promotedNew.id }));
     button("tot-yes", () => setTot(st, true));
     button("tot-no", () => {
@@ -2285,7 +2309,7 @@
       `${allDone ? `<p class="done-ribbon">${Art.stamp("完成")}<span>整門課已經完成，正在複習。</span><button type="button" class="quiet small" data-course-done>看完成頁 ${icon("arrow")}</button></p>` : ""}<header class="lesson-head"><p class="kicker">第 ${idx + 1} 個概念 · 共 ${total} 個${doneThis ? ' <span class="badge done">已完成 ✓</span>' : ""}</p><h1>${E(chunk.title)}</h1><p class="mode-line"><span class="badge">${icon(MODE_ICON[p.mode])}${modes[p.mode][0]}</span><span class="mode-desc">${E(modes[p.mode][1])}</span></p></header>${doneThis && !fresh && !allDone && !pending && nextChunk && nextChunk.id !== chunk.id ? `<div class="success done-top"><span>這個概念已經完成了。可以再複習一次，或直接前往下一個概念。</span><button type="button" class="small" data-go-next>${nextLabel} ${icon("arrow")}</button></div>` : ""}<ol class="stepper" aria-label="學習步驟">${STAGES.map(([k, label], i) => `<li><button type="button" data-stage-go="${k}"${k === stage ? ' aria-current="step"' : ""}><span class="step-dot">${i + 1}</span><span>${label}</span></button></li>`).join("")}</ol>` +
       `<section class="stage" data-stage="read" tabindex="-1" aria-label="讀懂"${stage === "read" ? "" : " hidden"}>${filmChip(film, chunk.title)}${lessonReading(chunk, false)}<div class="stage-next"><p>讀完了嗎？試著回答幾個問題。</p><button type="button" data-stage-go="try">試試看 ${icon("arrow")}</button></div></section>` +
       `<section class="stage" data-stage="try" tabindex="-1" aria-label="試試看"${stage === "try" ? "" : " hidden"}><div class="section-title"><h2>${icon("pencil")}動手練習</h2></div><p class="muted">先試著回答，再看看解釋。不計時，可以重試。</p><div id="quizzes" class="quiz-list"></div><div class="stage-next"><p>練習完了，換你當小老師。</p><button type="button" data-stage-go="explain">說給別人聽 ${icon("arrow")}</button></div></section>` +
-      `<section class="stage" data-stage="explain" tabindex="-1" aria-label="說給別人聽"${stage === "explain" ? "" : " hidden"}><div class="explain-prompt"><span class="buddy" aria-hidden="true">${Art.mascot(p.explanations?.[chunk.id] ? "think" : "curious")}</span><div class="bubble"><small>用自己的話，說給別人聽</small>${E(chunk.feynman.question)}</div></div><div class="notebook"><label for="explanation">我的說明<span class="muted small">像在教第一次聽到的朋友</span></label><textarea id="explanation" class="ruled" placeholder="想像你正在向第一次接觸這個概念的朋友解釋……">${E(draft ?? (p.explanations?.[chunk.id] || ""))}</textarea><p class="hint-line">${icon("bulb")}<span>${hint}</span><span class="draft-status">${draft !== null ? "接著上次寫的" : ""}</span></p></div><div class="actions explain-actions${doneThis ? " after-done" : ""}"><button id="self-check" class="${doneThis ? "secondary" : "big"}">${icon("check")}${doneThis ? "再檢查一次" : "自己檢查理解"}</button><button id="ask-feynman" class="${doneThis ? "quiet" : "secondary big"}">${icon(kidAI ? "sparkle" : "family")}${kidAI ? "請 AI 小老師看看" : "請家長幫忙看看"}</button></div><div id="feynman-area"></div></section>${doneThis ? `<div class="done-card${fresh ? " fresh" : ""}" tabindex="-1"><span class="done-seal">${Art.stamp("懂了")}${fresh ? `<span class="done-buddy" aria-hidden="true">${Art.mascot("cheer")}</span>` : ""}</span><div class="done-text" id="done-text"><strong>${fresh ? "蓋章！這個概念你懂了。" : "這個概念完成了！"}</strong><p>${fresh && doneNote ? `${E(doneNote)} ` : ""}${mastery !== undefined && mastery < 100 ? `理解評估 ${E(mastery)}/100。` : fresh ? "" : "已記錄你的自評。"}${fresh ? "" : "想再練習，可以切換上面的步驟。"}</p></div><button id="next-chunk" class="big" aria-describedby="done-text">${nextLabel} ${icon("arrow")}</button></div>` : ""}`;
+      `<section class="stage" data-stage="explain" tabindex="-1" aria-label="說給別人聽"${stage === "explain" ? "" : " hidden"}><div class="explain-prompt"><span class="buddy" aria-hidden="true">${Art.mascot(p.explanations?.[chunk.id] ? "think" : "curious")}</span><div class="bubble"><small>用自己的話，說給別人聽</small>${E(chunk.feynman.question)}</div></div><div class="notebook"><label for="explanation">我的說明<span class="muted small">像在教第一次聽到的朋友</span></label><textarea id="explanation" class="ruled" placeholder="想像你正在向第一次接觸這個概念的朋友解釋……">${E(draft ?? (p.explanations?.[chunk.id] || ""))}</textarea><p class="hint-line">${icon("bulb")}<span>${hint}</span><span class="draft-status">${draft !== null ? "接著上次寫的" : ""}</span></p></div><div class="actions explain-actions${doneThis ? " after-done" : ""}"><button id="self-check" class="${doneThis ? "secondary" : "big"}">${icon("check")}${doneThis ? "再檢查一次" : "自己檢查理解"}</button><button id="ask-feynman" class="${doneThis ? "quiet" : "secondary big"}">${icon(kidAI ? "sparkle" : "family")}${kidAI ? "請 AI 小老師看看" : "請家長幫忙看看"}</button></div><div id="feynman-area"></div></section>${doneThis ? `<div class="done-card${fresh ? " fresh" : ""}" tabindex="-1"><span class="done-seal">${Art.stamp("懂了")}${fresh ? doneBuddy("jump") : ""}</span><div class="done-text" id="done-text"><strong>${fresh ? "蓋章！這個概念你懂了。" : "這個概念完成了！"}</strong><p>${fresh && doneNote ? `${E(doneNote)} ` : ""}${mastery !== undefined && mastery < 100 ? `理解評估 ${E(mastery)}/100。` : fresh ? "" : "已記錄你的自評。"}${fresh ? "" : "想再練習，可以切換上面的步驟。"}</p></div>${fresh ? `<button type="button" class="secondary jy-fam-go" data-family>${L.Joy.handIcon()}跟家人擊掌</button>` : ""}<button id="next-chunk" class="big" aria-describedby="done-text">${nextLabel} ${icon("arrow")}</button></div>` : ""}`;
     main.querySelectorAll("[data-stage-go]").forEach(
       (b) => (b.onclick = () => showStage(b.dataset.stageGo)),
     );
@@ -2363,6 +2387,8 @@
       bindBridge((result, req) => finishFeynman(id, chunk, req.input, result), kidAuto);
     });
     main.querySelectorAll("[data-go-next]").forEach((b) => (b.onclick = () => $("#next-chunk").click()));
+    // 剛完成：跟家人擊掌的時候，大人看得到他今天說了什麼、可以問什麼
+    if (doneThis && fresh) L.Joy.ready([{ id: "mastered", word: "", text: `「${chunk.title}」用自己的話說出來了`, tell: `你把「${chunk.title}」用自己的話說出來了` }], { ask: chunk.feynman.question });
     button("next-chunk", () => {
       if (pending) {
         learn(id);
@@ -2469,19 +2495,22 @@
 
   function renderQuiz(id, doc, chunk, p) {
     const kidAuto = AI.enabledFor("shortAnswer");
+    const quizRun = cheerRun(); // 這一頁的題目連對幾題
     $("#quizzes").innerHTML = chunk.quiz
       .map(
         (q, i) =>
           `<article class="quiz-item" data-q="${i}"><h3><span class="q-no">${i + 1}</span><span>${E(q.question)}</span></h3>${q.type === "short_answer" ? `<label for="q-${i}">我的回答</label><textarea id="q-${i}"></textarea><div class="actions" style="margin-top:12px"><button class="secondary" data-check="${i}">看參考答案</button><button class="quiet" data-short="${i}">${icon(AI.enabledFor("shortAnswer") ? "sparkle" : "family")}${AI.enabledFor("shortAnswer") ? "請 AI 小老師看看" : "請家長幫忙看看"}</button></div>` : `<div class="options" role="radiogroup" aria-label="第 ${i + 1} 題的選項">${(q.type === "true_false" ? [true, false] : q.options).map((o, j) => `<label class="option"><input type="radio" name="q-${i}" value="${q.type === "true_false" ? o : j}"><span>${E(q.type === "true_false" ? (o ? "是" : "否") : o)}</span></label>`).join("")}</div><button class="secondary" data-check="${i}">${icon("check")}確認答案</button>`}<div class="answer" id="answer-${i}" aria-live="polite"></div><div id="short-${i}"></div></article>`,
       )
       .join("");
-    const markQuiz = (i, correct) => {
+    // fresh：剛答對（紅筆當場圈起來）；以前就答對的，直接是圈好的樣子
+    const markQuiz = (i, correct, fresh = false) => {
       const item = main.querySelector(`.quiz-item[data-q="${i}"]`);
       if (!item) return;
       item.querySelectorAll(".option").forEach((o) => o.classList.remove("is-right", "is-wrong"));
       const chosen = item.querySelector("input:checked");
       if (chosen) chosen.closest(".option").classList.add(correct ? "is-right" : "is-wrong");
       if (correct) {
+        if (chosen) L.Joy.mark(chosen.closest(".option"), { fresh });
         item.classList.add("solved");
         item.querySelectorAll('input[type="radio"]').forEach((x) => (x.disabled = true));
         const check = item.querySelector("[data-check]");
@@ -2572,11 +2601,11 @@
             L.QuizEngine.record(s, id, chunk.id, q.id, answer);
             L.Profiles.markActive(s, s.currentStudent);
           });
-          if (q.type !== "short_answer") markQuiz(i, result.correct);
-          // 鼓勵：這一題第一次作答就答對說「一次就答對」，試了幾次才答對說「想一想就答對了」
+          if (q.type !== "short_answer") markQuiz(i, result.correct, true);
+          // 鼓勵：第一次作答就答對、試了幾次才答對，說的不一樣；一題接一題都對，連對也算
           const tried = quizMisses[missKey(q)] || 0;
           const misses = (quizMisses[missKey(q)] = result.correct ? 0 : (quizMisses[missKey(q)] || 0) + 1);
-          const quizCheer = result.correct && q.type !== "short_answer" ? cheerSay({ streak: 1, first: !tried, retry: tried > 0 }) : null;
+          const quizCheer = q.type !== "short_answer" ? cheerNext(quizRun, result.correct, { first: !tried, retry: tried > 0 }) : null;
           $("#answer-" + i).innerHTML =
             q.type === "short_answer"
               ? `<div class="tip"><strong>參考答案：</strong>${E(q.answer)}<br>${E(result.explanation)}</div>`
@@ -2596,8 +2625,10 @@
             if (msg) {
               msg.tabIndex = -1;
               msg.focus({ preventScroll: true });
+              cheerBurst(msg, quizCheer);
             }
           }
+          showResult(b.closest(".quiz-item"), area.firstElementChild);
         })),
     );
     main.querySelectorAll("[data-short]").forEach(
@@ -2647,7 +2678,19 @@
     );
   }
   // 概念連連看：點兩個概念畫一條線、寫下它們的關係，再把這些線寫成自己的說明
+  // 蓋好章，說說在旁邊替他高興（js/joy.js）
+  const doneBuddy = (mood) => `<span class="done-buddy is-new" aria-hidden="true">${L.Joy.pic({ mood })}</span>`;
   // 整門課完成的那一頁：大大的「完成」章、說說在旁邊、一路蓋過的章，和孩子自己寫過的一句話
+  // 整門課完成：值得高興的事（都看紀錄：弄懂幾個、自己寫了幾段說明、連連看過了幾關）
+  function courseProud(doc, p) {
+    const n = doc.chunks.length,
+      said = doc.chunks.filter((c) => ((p.explanations || {})[c.id] || "").trim()).length,
+      links = Object.values(p.checkpoints || {}).filter((x) => x === "PASS").length;
+    const out = [{ id: "mastered", word: "", text: `${n} 個概念都弄懂了`, tell: `「${doc.course.title}」${n} 個概念，你都弄懂了` }];
+    if (said > 1) out.push({ id: "said", word: "", text: `用自己的話說明了 ${said} 個概念`, tell: `你用自己的話，說明了 ${said} 個概念` });
+    if (links > 0) out.push({ id: "links", word: "", text: `概念連連看過了 ${links} 關`, tell: `概念連連看，你過了 ${links} 關` });
+    return out;
+  }
   function courseDone(id, doc, p, st) {
     const total = doc.chunks.length;
     const positions = new Set(L.CheckpointEngine.positions(total));
@@ -2669,7 +2712,8 @@
         }
       }
     $("#lesson").innerHTML =
-      `<section class="course-done"><div class="cd-hero"><div class="cd-seal">${Art.stamp("完成")}<span class="cd-buddy" aria-hidden="true">${Art.mascot("cheer")}</span></div><div class="cd-text"><p class="kicker">${E(doc.course.subject)} · ${E(doc.course.title)}</p><h1>整門課完成了！</h1><p class="lead">${E(st.name)} 把 ${total} 個概念都弄懂了，也說得出它們怎麼連在一起。</p></div></div>` +
+      `<section class="course-done"><div class="cd-hero"><div class="cd-seal">${Art.stamp("完成")}<span class="cd-buddy is-new" aria-hidden="true">${L.Joy.pic({ mood: "hat" })}</span></div><div class="cd-text"><p class="kicker">${E(doc.course.subject)} · ${E(doc.course.title)}</p><h1>整門課完成了！</h1><p class="lead">${E(st.name)} 把 ${total} 個概念都弄懂了，也說得出它們怎麼連在一起。</p></div></div>` +
+      L.Joy.glad(courseProud(doc, p), { art: false, ...(total > 1 ? { ask: `「${doc.chunks[0].title}」和「${doc.chunks[total - 1].title}」有什麼關係？舉一個例子給我聽` } : {}) }) +
       `<h2 class="cd-label">${icon("check")}一路蓋過的章</h2><ol class="cd-stamps">${tiles.map((t, i) => t.replace("<li", `<li style="--i:${i}"`)).join("")}</ol>` +
       (quote ? `<figure class="cd-quote"><blockquote>${E(clipText(quote.text, 90))}</blockquote><figcaption>${E(st.name)} 在「${E(quote.where)}」寫的</figcaption></figure>` : "") +
       `<div class="actions cd-actions"><a class="button big" href="#student">回到書架 ${icon("arrow")}</a><button type="button" class="secondary" id="review-start">${icon("book")}從第一個概念複習</button></div></section>`;
@@ -2878,8 +2922,8 @@
       }
       const area = $("#checkpoint-area");
       const card = pending.final
-        ? `<div class="done-card fresh cp-done cp-final" tabindex="-1"><span class="done-seal">${Art.stamp("完成")}<span class="done-buddy" aria-hidden="true">${Art.mascot("cheer")}</span></span><div class="done-text" id="cp-done-text"><strong>蓋章！「${E(doc.course.title)}」整門課完成了。</strong><p>${doc.chunks.length} 個概念都懂了，也說得出它們怎麼連在一起。</p></div><button id="continue-checkpoint" class="big" aria-describedby="cp-done-text">看看完成的課程 ${icon("arrow")}</button></div>`
-        : `<div class="done-card fresh cp-done" tabindex="-1"><span class="done-seal">${Art.stamp("通過")}<span class="done-buddy" aria-hidden="true">${Art.mascot("cheer")}</span></span><div class="done-text" id="cp-done-text"><strong>蓋章！這幾個概念連起來了。</strong><p>${next ? `後面的概念解鎖了，下一個是「${E(next.title)}」。` : "後面的概念解鎖了。"}</p></div><button id="continue-checkpoint" class="big" aria-describedby="cp-done-text">${next ? `下一個概念：${E(next.title)}` : "繼續學習"} ${icon("arrow")}</button></div>`;
+        ? `<div class="done-card fresh cp-done cp-final" tabindex="-1"><span class="done-seal">${Art.stamp("完成")}${doneBuddy("horn")}</span><div class="done-text" id="cp-done-text"><strong>蓋章！「${E(doc.course.title)}」整門課完成了。</strong><p>${doc.chunks.length} 個概念都懂了，也說得出它們怎麼連在一起。</p></div><button id="continue-checkpoint" class="big" aria-describedby="cp-done-text">看看完成的課程 ${icon("arrow")}</button></div>`
+        : `<div class="done-card fresh cp-done" tabindex="-1"><span class="done-seal">${Art.stamp("通過")}${doneBuddy("dance")}</span><div class="done-text" id="cp-done-text"><strong>蓋章！這幾個概念連起來了。</strong><p>${next ? `後面的概念解鎖了，下一個是「${E(next.title)}」。` : "後面的概念解鎖了。"}</p></div><button id="continue-checkpoint" class="big" aria-describedby="cp-done-text">${next ? `下一個概念：${E(next.title)}` : "繼續學習"} ${icon("arrow")}</button></div>`;
       if (afterFeedback) area.insertAdjacentHTML("beforeend", card);
       else area.innerHTML = card;
       button("continue-checkpoint", () => {
@@ -3420,14 +3464,14 @@
               `<label class="ls-source${x.count ? "" : " is-empty"}"><input type="radio" name="ls-source" value="${E(x.id)}"${x.id === pick ? " checked" : ""}${x.count ? "" : " disabled"}><span>${E(x.label)}</span><small>${x.count ? `${x.count} 個字` : "沒有字"}</small></label>`,
           )
           .join("")}</fieldset>`).join("")
-      : `<p class="muted">還沒有可以聽的字。先到「自學」開始每日五字，或請家長新增單字本。</p>`;
+      : `<p class="muted">還沒有可以聽的字。先到「自學」開始每日新字，或請家長新增單字本。</p>`;
     const toggle = (k, label, note = "", disabled = false) =>
       `<label class="check ls-opt"><input type="checkbox" data-ls-opt="${k}"${o[k] && !disabled ? " checked" : ""}${disabled ? " disabled" : ""}><span>${label}${note ? `<small>${note}</small>` : ""}</span></label>`;
     const optionsHTML =
       toggle("twice", "單字念兩次") +
       toggle("zh", "念中文意思", voices.zh ? "單字和例句的中文" : "這台裝置沒有中文語音，中文只顯示在畫面上", !voices.zh) +
       toggle("example", "念例句") +
-      toggle("mine", "念我寫的句子", "每日五字自己寫過的句子") +
+      toggle("mine", "念我寫的句子", "每日新字自己寫過的句子") +
       toggle("slow", "慢慢念") +
       `<fieldset class="ls-seg"><legend>每一段中間停多久</legend><div>${[
         ["short", "短一點"],
@@ -3440,7 +3484,7 @@
     const player = !voices.en
       ? `<div class="warn">這台裝置沒有英文語音，不能放著聽。可以換一個瀏覽器（例如 Chrome、Safari）試試。</div>`
       : !n
-        ? `<div class="empty listen-empty">${Art.mascot("curious")}<h2>這裡還沒有字</h2><p class="muted">選一組有字的，或先到「自學」學今天的 5 個字。</p></div>`
+        ? `<div class="empty listen-empty">${Art.mascot("curious")}<h2>這裡還沒有字</h2><p class="muted">選一組有字的，或先到「自學」學今天的新字。</p></div>`
         : `<section class="card listen-player" aria-label="播放"><p class="lp-source">${icon("headphones")}<span>${E(current ? current.label : "")}</span><span class="lp-count" id="lp-count">1 / ${n}</span></p><div class="lp-now" id="lp-now" aria-live="polite">${listenNowHTML(listenList[0])}</div><div class="lp-bar" aria-hidden="true"><span id="lp-bar" style="--value:${((1 / n) * 100).toFixed(1)}%"></span></div><div class="lp-controls"><button type="button" id="lp-prev" class="icon-btn secondary lp-skip" aria-label="上一個字">${icon("skipback")}</button><button type="button" id="lp-play" class="lp-play">${icon("play")}<span>開始聽</span></button><button type="button" id="lp-next" class="icon-btn secondary lp-skip" aria-label="下一個字">${icon("skipnext")}</button></div><div class="lp-extras"><button type="button" id="lp-car" class="secondary small" aria-pressed="false">${icon("car")}坐車模式</button><label class="lp-timer" for="lp-timer">${icon("moon")}<span>定時停止</span><select id="lp-timer">${[[0, "不定時"], [10, "10 分鐘"], [20, "20 分鐘"], [30, "30 分鐘"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select><span class="lp-timer-left" id="lp-timer-left" aria-live="polite"></span></label></div><p class="lp-tip" id="lp-tip">${"wakeLock" in navigator ? "聽的時候，螢幕會保持亮著。" : "聽的時候請讓螢幕保持亮著，關掉螢幕可能會停下來。"}</p><button type="button" id="lp-car-exit" class="lp-car-exit">${icon("x")}離開坐車模式</button></section>`;
     const queue = n
       ? `<section class="card listen-queue" aria-labelledby="lq-title"><h2 id="lq-title">${icon("list")}這一次的字</h2><ol class="lq-list">${listenList
@@ -3907,6 +3951,7 @@
     const last = examQuiz.position === total - 1;
     const fresh = examQuiz.shown !== examQuiz.position;
     examQuiz.shown = examQuiz.position;
+    if (fresh) examQuiz.shownAt = performance.now(); // 想了多久從這一題出現算起
     const pos = examQuiz.position + (res ? 1 : 0);
     const option = (o, j) => {
       const value = q.type === "true_false" ? o : j;
@@ -3932,6 +3977,7 @@
       res ? `<button type="button" id="eq-next" class="big">${last ? "看結果" : "下一題"} ${icon("arrow")}</button>` : `<button type="submit" class="big">${q.type === "short_answer" ? "看參考答案" : "確認答案"}</button>`
     }</div></form></div>`;
     const card = $("#eq-form");
+    if (res && res.correct) examMark(card, res, st, examQuiz.position, total);
     card.onsubmit = safe((e) => {
       e.preventDefault();
       if (examQuiz.results[examQuiz.position]) return;
@@ -3952,7 +3998,8 @@
       notice("");
       examQuiz.run = examQuiz.run || cheerRun();
       // 問答題自己對答案，不算連對
-      const cheer = r.correct === null ? null : cheerNext(examQuiz.run, r.correct, { who: st, at: { i: examQuiz.position, n: examQuiz.items.length } });
+      const ms = examQuiz.shownAt ? performance.now() - examQuiz.shownAt : 0;
+      const cheer = r.correct === null ? null : cheerNext(examQuiz.run, r.correct, { who: st, again: it.state === "wrong", think: Cheer.isThink("quiz", ms), at: { i: examQuiz.position, n: examQuiz.items.length } });
       examQuiz.results[examQuiz.position] = { response, correct: r.correct, cheer, cheerNew: Boolean(cheer) };
       examQuizPage(id);
       const just = examQuiz.results[examQuiz.position];
@@ -3962,8 +4009,8 @@
       }
       const nx = $("#eq-next");
       if (nx) nx.focus({ preventScroll: true });
-      const fbBox = $("#eq-feedback");
-      if (fbBox) fbBox.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+      const now = $("#eq-form");
+      if (now) showResult(now, nx);
     });
     button("eq-next", () => {
       examQuiz.position += 1;
@@ -4034,6 +4081,7 @@
     const last = run.position === total - 1;
     const fresh = run.shown !== run.position;
     run.shown = run.position;
+    if (fresh) run.shownAt = performance.now();
     const pos = run.position + (res ? 1 : 0);
     const option = (o, j) => {
       const chosen = Boolean(res) && res.choice === j;
@@ -4045,7 +4093,7 @@
     const fb = !res
       ? ""
       : res.correct
-        ? `<div class="success"><strong>答對了！</strong><p>${E(q.explain)}</p>${steps}</div>`
+        ? `<div class="success has-cheer">${cheerHTML(res.cheer, { fresh: Boolean(res.cheerNew) })}<p>${E(q.explain)}</p>${steps}</div>`
         : `<div class="warn"><strong>正確答案是「${E(q.options[q.answer])}」</strong><p class="pk-why">你選的答案，可能是：${E(q.wrong[res.choice])}</p><p>${E(q.explain)}</p>${steps}</div>`;
     const pack = L.Packs.PACKS.find((p) => p.id === q.pack);
     if (fresh) window.scrollTo(0, 0);
@@ -4054,19 +4102,26 @@
       res ? `<button type="button" id="pq-next" class="big">${last ? "看結果" : "下一題"} ${icon("arrow")}</button>` : `<button type="submit" class="big">確認答案</button>`
     }</div></form></div>`;
     const card = $("#pq-form");
+    if (res && res.correct) examMark(card, res, st, run.position, total);
     card.onsubmit = safe((e) => {
       e.preventDefault();
       if (run.results[run.position]) return;
       const sel = card.querySelector('input[name="pq"]:checked');
       if (!sel) throw Error("先選一個答案，再按「確認答案」。");
-      const choice = Number(sel.value);
-      run.results[run.position] = { choice, correct: choice === q.answer };
+      const choice = Number(sel.value),
+        correct = choice === q.answer;
+      run.streak = run.streak || cheerRun();
+      const cheer = cheerNext(run.streak, correct, { who: st, think: Cheer.isThink("quiz", run.shownAt ? performance.now() - run.shownAt : 0), at: { i: run.position, n: total } });
+      const now = (run.results[run.position] = { choice, correct, cheer, cheerNew: Boolean(cheer) });
       notice("");
       paperPage(id, version, run.subject);
+      if (now.cheerNew) {
+        now.cheerNew = false;
+        cheerBurst($("#pq-feedback"), cheer);
+      }
       const nx = $("#pq-next");
       if (nx) nx.focus({ preventScroll: true });
-      const box = $("#pq-feedback");
-      if (box) box.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+      showResult($("#pq-form"), nx);
     });
     button("pq-next", () => {
       run.position += 1;
@@ -4090,9 +4145,16 @@
     const VS = L.Packs.VERSIONS;
     const next = VS[(VS.indexOf(run.version) + 1) % VS.length];
     window.scrollTo(0, 0);
-    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary paper-summary"><div class="summary-hero">${Art.mascot(right / total >= 0.7 ? "cheer" : "hello")}</div><h1 tabindex="-1">${E(run.subject)} ${E(run.version)} 卷：答對 ${right} / ${total} 題</h1><p class="muted">${
+    const fresh = !run.seen;
+    run.seen = true;
+    const best = run.streak ? run.streak.best : 0,
+      proud = [];
+    if (right === total) proud.push({ id: "perfect", word: "", text: `${total} 題全部答對`, tell: `${run.version} 卷 ${total} 題，你全部答對` });
+    else if (best >= 3) proud.push({ id: "streak", word: "", text: `連續答對 ${best} 題`, tell: `${run.version} 卷，你連續答對 ${best} 題` });
+    if (misses.length >= 2) proud.push({ id: "finish", word: "", text: `錯了 ${misses.length} 題，還是一路做到最後`, tell: `錯了 ${misses.length} 題，你還是一路做到最後` });
+    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary paper-summary"><h1 tabindex="-1">${E(run.subject)} ${E(run.version)} 卷：答對 ${right} / ${total} 題</h1><p class="muted">${
       misses.length ? "下面是答錯的題目和可能卡住的地方。換一卷再做，數字和例子都不一樣，做對了才是真的懂。" : "全部答對！換一卷試試看，數字和例子都不一樣。"
-    }</p>${
+    }</p>${L.Joy.glad(proud, { fresh })}${
       why.size
         ? `<h2 class="pk-sub">可能卡住的地方</h2><ul class="pk-why-list">${[...why]
             .sort((a, b) => b[1] - a[1])
@@ -4114,6 +4176,26 @@
     button("pq-again", () => startPaper(st, exam, run.version, run.subject));
     button("pq-next-paper", () => startPaper(st, exam, next, run.subject));
   }
+  // 段考複習、練習卷答對了：紅筆圈起來，一顆星星飛到上面的進度
+  function examMark(card, res, st, at, total) {
+    const on = card.querySelector(".option.is-right");
+    L.Joy.mark(on, { fresh: Boolean(res.cheerNew) });
+    if (res.cheerNew && cheerTone(st) === "kid") L.Joy.hop(on, main.querySelector(".quiz-progress"), `${((at / total) * 100).toFixed(1)}%`, `${(((at + 1) / total) * 100).toFixed(1)}%`);
+  }
+  // 段考複習做完，值得高興的事
+  function examGlad(rows, graded, right, fresh) {
+    const back = rows.filter((x) => x.it.state === "wrong" && x.r.correct).length,
+      miss = graded.length - right,
+      best = examQuiz.run ? examQuiz.run.best : 0,
+      list = [];
+    const add = (id, text, tell = text) => list.push({ id, word: "", text, tell });
+    if (back) add("again", `以前錯過的，今天答對了 ${back} 題`);
+    if (graded.length >= 3 && !miss) add("perfect", `${graded.length} 題全部答對`);
+    else if (best >= 5) add("streak", `連續答對 ${best} 題`);
+    if (miss >= 2 && list.length < 2) add("finish", `錯了 ${miss} 題，還是一路做到最後`, `錯了 ${miss} 題，你還是一路做到最後`);
+    const hard = rows.find((x) => x.r.correct === false) || rows[0];
+    return L.Joy.glad(list, { fresh, ask: hard ? `「${hard.f.chunk}」在講什麼？用你的話說給我聽` : "" });
+  }
   function examQuizSummary(id) {
     const rows = examQuiz.items
       .map((it, i) => ({ it, r: examQuiz.results[i], f: examQuestion(it) }))
@@ -4133,7 +4215,7 @@
     window.scrollTo(0, 0);
     const celebrate = !examQuiz.celebrated;
     examQuiz.celebrated = true;
-    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary exam-summary"><div class="summary-hero">${Art.mascot(!graded.length || right / graded.length >= 0.7 ? "cheer" : "hello")}${tierE && tierE.medal ? medalHTML(tierE, celebrate) : Art.stamp(graded.length && !wrong ? "滿分" : "完成")}<h1 tabindex="-1">${title}</h1>${graded.length ? `<p class="summary-score">答對 <span class="num">${right}</span> / ${graded.length} 題</p>` : ""}${bestStreakHTML(examQuiz.run ? examQuiz.run.best : 0)}${open ? `<p class="muted" style="margin:0">${graded.length ? "另外 " : ""}${open} 題問答題自己對了答案。</p>` : ""}<p class="muted" style="margin:0">${message}</p></div><ul class="vocab-results exam-results">${rows
+    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary exam-summary"><div class="summary-hero">${tierE && tierE.medal ? medalHTML(tierE, celebrate) : Art.stamp(graded.length && !wrong ? "滿分" : "完成")}<h1 tabindex="-1">${title}</h1>${graded.length ? `<p class="summary-score">答對 <span class="num">${right}</span> / ${graded.length} 題</p>` : ""}${bestStreakHTML(examQuiz.run ? examQuiz.run.best : 0)}${open ? `<p class="muted" style="margin:0">${graded.length ? "另外 " : ""}${open} 題問答題自己對了答案。</p>` : ""}<p class="muted" style="margin:0">${message}</p></div>${examGlad(rows, graded, right, celebrate)}<ul class="vocab-results exam-results">${rows
       .map((x) => {
         const ok = x.r.correct === null ? "open" : x.r.correct ? "ok" : "no";
         return `<li class="${ok}"><span class="r-mark" role="img" aria-label="${ok === "ok" ? "答對" : ok === "no" ? "答錯" : "自己對答案"}">${icon(ok === "ok" ? "check" : ok === "no" ? "x" : "eye")}</span><span class="r-word"><span class="r-q">${E(x.f.q.question)}</span><span class="zh">${E(x.f.chunk)}</span></span></li>`;
@@ -4219,7 +4301,7 @@
     setTimeout(close, res.reached ? 3600 : 2200);
   }
   let stampView = null; // 集章本正在看的月份 { year, month }
-  // 一天裡的小章：每種章一個顏色、一個圖示（每日五字是鉛筆、單字是字卡、課程是書、每週任務是旗子）
+  // 一天裡的小章：每種章一個顏色、一個圖示（每日新字是鉛筆、單字是字卡、課程是書、每週任務是旗子）
   const STAMP_ICON = { daily: "pencil", vocab: "cards", course: "book", quest: "flag", write: "pencil", unit: "blocks", hear: "headphones", story: "book", field: "leaf" };
   const dayStamp = (t) => `<span class="day-stamp ds-${t}" aria-hidden="true">${icon(STAMP_ICON[t])}</span>`;
   function stampsPage() {
@@ -4346,7 +4428,7 @@
     try {
       if (L.Daily) L.Daily.index(state).forEach((x) => add(x.entry));
     } catch (_) {
-      // 沒有每日五字
+      // 沒有每日新字
     }
     return map;
   }
@@ -4532,11 +4614,10 @@
       ev.checks.length || ev.stars !== null
         ? `<p class="hear-src">${icon("info")}<span>${ev.checks.length ? "聲音大小、快慢和停頓，是這台裝置量出來的。" : ""}${ev.stars !== null ? "星星看的是語音辨識有沒有聽懂每個字，不是發音分數。" : ""}</span></p>`
         : "";
-    // 三顆星：說說（或貼紙、印章）跳出來，配上一種動畫，換著來（2026-11-27）；標題是系統聽到的結果，不換
+    // 三顆星：說說跳出來替他高興，動作換著來；標題是系統聽到的結果，不換
     const great = ev.stars === 3;
     const look = great ? ev.look || (ev.look = cheerSay({ streak: 1, text: ev.title })) : null;
-    const fx = look && motion() ? fxHTML(look.style === "wave" ? { ...look, style: "sparks" } : look) : "";
-    return `<div class="hear-head${great ? ` is-great art-${look.art}` : ""}">${great ? `<span class="hear-mascot" aria-hidden="true">${cheerPic(look)}</span>` : ""}${stars}<strong class="hear-title">${E(ev.title)}</strong>${fx}</div>${words}${checks}${tip}${note}${src}`;
+    return `<div class="hear-head${great ? " is-great is-new" : ""}">${great ? `<span class="hear-mascot" aria-hidden="true">${L.Joy.pic(look)}</span>` : ""}${stars}<strong class="hear-title">${E(ev.title)}</strong></div>${words}${checks}${tip}${note}${src}`;
   }
   // 念給螢幕閱讀器聽的一句話
   const hearSpoken = (ev) => `${ev.stars ? ev.stars + " 顆星。" : ""}${ev.title}${ev.tip || ""}`;
@@ -4776,14 +4857,14 @@
     const sizes = [5, 10, 20, "all"];
     const today =
       st && list.length
-        ? `<section class="vt-cards" aria-label="錯題本和熟練的字"><div class="vt-card is-wrong"><svg viewBox="-15 -13 30 26" aria-hidden="true"><path d="M-10 0C-6 -8 5 -8 11 0C5 8 -6 8 -10 0Z"/><path d="M-13 0H6"/></svg><div><h2><b>${o.wrong}</b> 個字在錯題本</h2><p>答錯的字要再答對兩次才會離開，第二次要在隔天以後。</p><button id="practice-wrong" class="secondary"${o.wrong ? "" : " disabled"}>練習錯過的字</button></div></div><div class="vt-card is-mastered"><svg viewBox="-13 -15 26 26" aria-hidden="true"><path d="M0 -6q1 -5 5 -7" fill="none"/><path d="M0 -6C4 -10 11 -7 9 1C8 7 4 10 0 8C-4 10 -8 7 -9 1C-11 -7 -4 -10 0 -6Z"/></svg><div><h2><b>${o.mastered}</b> 個字熟練了</h2><p>一共 ${o.words} 個字。隔幾天都還記得，葉子就會結成蘋果。</p></div></div></section>`
+        ? `<section class="vt-cards" aria-label="錯題本和熟練的字"><div class="vt-card is-wrong"><svg viewBox="-15 -13 30 26" aria-hidden="true"><path d="M-10 0C-6 -8 5 -8 11 0C5 8 -6 8 -10 0Z"/><path d="M-13 0H6"/></svg><div><h2><b>${o.wrong}</b> 個字在錯題本</h2><p>答錯的字要再答對兩次才會離開，第二次要在隔天以後。</p>${o.wrong ? `<a class="button secondary" href="${testHref("wrong")}">練習錯過的字</a>` : '<button type="button" class="secondary" disabled>練習錯過的字</button>'}</div></div><div class="vt-card is-mastered"><svg viewBox="-13 -15 26 26" aria-hidden="true"><path d="M0 -6q1 -5 5 -7" fill="none"/><path d="M0 -6C4 -10 11 -7 9 1C8 7 4 10 0 8C-4 10 -8 7 -9 1C-11 -7 -4 -10 0 -6Z"/></svg><div><h2><b>${o.mastered}</b> 個字熟練了</h2><p>一共 ${o.words} 個字。隔幾天都還記得，葉子就會結成蘋果。</p></div></div></section>`
         : "";
     const cards = list
       .map((set) => {
         const d = set.document;
         const stats = st ? L.Vocab.setStats(state, st.id, set, now) : null;
         const done = stats && stats.mastered === stats.total;
-        return `<article class="card vocab-set-card tone-${Art.tone(d.set.title)}"><div class="set-cover"><span class="badge">${E(d.set.grade)}</span><small>${d.words.length} 個字</small><span class="vs-fan" aria-hidden="true" lang="en">${d.words.slice(0, 3).map((w) => `<i>${E(w.word)}</i>`).join("")}</span></div><h2>${E(d.set.title)}</h2>${stats ? `${segBarHTML(stats)}<p class="set-line">${statLine(stats)}${stats.due ? ` · <span class="nowrap">今天要複習 ${stats.due}</span>` : ""}</p>` : '<p class="set-line muted">先在上方點選是誰在學習</p>'}${done ? '<p class="set-line"><span class="badge done">全部熟練 ✓</span></p>' : ""}<div class="actions">${st ? `<button data-practice-set="${E(set.id)}">${icon("play")}練習這本</button><button type="button" class="secondary" data-dictate-set="${E(set.id)}" aria-expanded="false">${icon("pencil")}聽寫</button><a class="button secondary" href="#listen/${encodeURIComponent("set:" + set.id)}">${icon("headphones")}放著聽</a>` : ""}<a class="button secondary" href="#vocab/set/${encodeURIComponent(set.id)}">${icon("list")}單字表</a></div>${st ? `<div class="dictate-pick" data-dictate-pick="${E(set.id)}" hidden><p>聽寫：聽到什麼就寫什麼。要寫單字還是例句？</p><div class="actions"><button type="button" class="secondary" data-dictate="word" data-set="${E(set.id)}">寫單字</button><button type="button" class="secondary" data-dictate="sentence" data-set="${E(set.id)}">寫例句</button></div></div>` : ""}</article>`;
+        return `<article class="card vocab-set-card tone-${Art.tone(d.set.title)}"><div class="set-cover"><span class="badge">${E(d.set.grade)}</span><small>${d.words.length} 個字</small><span class="vs-fan" aria-hidden="true" lang="en">${d.words.slice(0, 3).map((w) => `<i>${E(w.word)}</i>`).join("")}</span></div><h2>${E(d.set.title)}</h2>${stats ? `${segBarHTML(stats)}<p class="set-line">${statLine(stats)}</p>` : '<p class="set-line muted">先在上方點選是誰在學習</p>'}${done ? '<p class="set-line"><span class="badge done">全部熟練 ✓</span></p>' : ""}<div class="actions">${st ? `<a class="button" href="${testHref("set:" + set.id)}">${icon("play")}練習這本</a><button type="button" class="secondary" data-dictate-set="${E(set.id)}" aria-expanded="false">${icon("pencil")}聽寫</button><a class="button secondary" href="#listen/${encodeURIComponent("set:" + set.id)}">${icon("headphones")}放著聽</a>` : ""}<a class="button secondary" href="#vocab/set/${encodeURIComponent(set.id)}">${icon("list")}單字表</a></div>${st ? `<div class="dictate-pick" data-dictate-pick="${E(set.id)}" hidden><p>聽寫：聽到什麼就寫什麼。要寫單字還是例句？</p><div class="actions"><button type="button" class="secondary" data-dictate="word" data-set="${E(set.id)}">寫單字</button><button type="button" class="secondary" data-dictate="sentence" data-set="${E(set.id)}">寫例句</button></div></div>` : ""}</article>`;
       })
       .join("");
     // 今天沒有要複習的字：改成學新的字（第一本還有新字的單字本）
@@ -4792,9 +4873,10 @@
       const recs = L.Vocab.records(state, st.id);
       return L.WordTree.html(Array.from(L.Vocab.bankIndex(state), ([k, x]) => ({ word: x.entry.word, zh: x.entry.zh, st: L.Vocab.status(Object.prototype.hasOwnProperty.call(recs, k) ? recs[k] : null) })), E);
     };
+    const quiz = st ? testHTML(st, now) : "";
     main.innerHTML =
       (st && list.length && L.WordTree
-        ? `<header class="page-head vt-head"><div class="vt-text"><h1>${ph(`${E(st.name)}，今天背單字嗎？`)}</h1>${o.due ? `<p class="vt-due"><b>${o.due}</b><span>個字等你複習</span></p>` : '<p class="lead">要複習的字都複習好了，明天再來看看！</p>'}<div class="vt-go">${o.due || !freshSet ? `<button id="practice-due" class="big"${o.due ? "" : " disabled"}>開始複習 ${icon("arrow")}</button>` : `<button class="big" data-practice-set="${E(freshSet.id)}">學新的字 ${icon("arrow")}</button>`}<label class="size" for="vocab-size">每次<select id="vocab-size">${sizes.map((v) => `<option value="${v}"${String(vocabSize) === String(v) ? " selected" : ""}>${v === "all" ? "全部" : v + " 個字"}</option>`).join("")}</select></label></div></div>${tree()}</header>`
+        ? `<header class="page-head vt-head"><div class="vt-text"><h1>${ph(`${E(st.name)}，今天背單字嗎？`)}</h1>${o.due ? `<p class="vt-due"><b>${vocabSize === "all" ? o.due : Math.min(o.due, vocabSize)}</b><span>個字，複習完就好</span></p>${vocabSize !== "all" && o.due > vocabSize ? '<p class="vt-queue">其他的字在後面排隊，每天會輪到幾個。</p>' : ""}` : '<p class="lead">要複習的字都複習好了，明天再來看看！</p>'}<div class="vt-go">${o.due || !freshSet ? `<button id="practice-due" class="big"${o.due ? "" : " disabled"}>開始複習 ${icon("arrow")}</button>` : `<button id="practice-fresh" class="big">學新的字 ${icon("arrow")}</button>`}<label class="size" for="vocab-size">每次<select id="vocab-size">${sizes.map((v) => `<option value="${v}"${String(vocabSize) === String(v) ? " selected" : ""}>${v === "all" ? "全部" : v + " 個字"}</option>`).join("")}</select></label></div></div>${tree()}</header>`
         : st
         ? pageHead(
             `${E(st.name)}，今天背單字嗎？`,
@@ -4802,7 +4884,7 @@
             `${icon("cards")}單字練習`,
           )
         : whoHTML(true)) +
-      `<div class="stack">${today}<section aria-label="單字本">${
+      `<div class="stack">${quiz}${today}<section aria-label="單字本">${
         list.length
           ? `<div class="section-title"><h2>${icon("book")}單字本</h2></div><div class="vocab-sets${list.length === 1 ? " single" : ""}">${cards}</div><p class="vocab-parent">${Lock.required() ? `家長：<a href="${unlockHref("vocab/new")}">${icon("lock")}解鎖後新增單字本</a>` : '家長：<a href="#vocab/new">＋ 新增單字本</a>'}${currentStudent() && L.Exam ? `<span class="vp-sep" aria-hidden="true">・</span><a href="#exam">段考複習包</a>` : ""}</p>`
           : `<div class="empty">${Art.mascot("curious")}<h2>還沒有單字本。</h2><p class="muted">家長拍下課本的單字表，按「新增單字本」交給 AI 整理；也可以先載入示範單字本試試。</p><div class="actions center">${Lock.required() ? `<a class="button secondary" href="${unlockHref("vocab/new")}">${icon("lock")}家長解鎖後新增單字本</a>` : `<a class="button" href="#vocab/new">${icon("plus")}新增單字本</a><button id="vocab-demo" class="secondary">載入示範單字本</button>`}</div></div>`
@@ -4810,13 +4892,7 @@
     if (!st) bindWho(main);
     else if (L.WordTree) L.WordTree.live(main, { say: (w) => speak(w), pop: () => L.Sfx && L.Sfx.play("pop") });
     button("practice-due", () => startVocab({ mode: "due" }));
-    button("practice-wrong", () => startVocab({ mode: "wrong", size: "all" }));
-    main.querySelectorAll("[data-practice-set]").forEach(
-      (b) =>
-        (b.onclick = safe(() =>
-          startVocab({ mode: "set", setId: b.dataset.practiceSet }),
-        )),
-    );
+    if (freshSet) button("practice-fresh", () => startVocab({ mode: "set", setId: freshSet.id }));
     // 聽寫：先選寫單字還是寫例句
     main.querySelectorAll("[data-dictate-set]").forEach(
       (b) =>
@@ -4834,8 +4910,9 @@
     const size = $("#vocab-size");
     if (size)
       size.onchange = () => {
-        vocabSize = size.value === "all" ? "all" : Number(size.value);
+        setVocabSize(size.value);
       };
+    if (quiz) bindTest(st, main);
     button("vocab-demo", () => {
       parentOnly();
       mutate((s) => L.Vocab.addSet(s, L.demoVocab));
@@ -4873,25 +4950,152 @@
     if (L.Router.current() === "vocab/practice") vocabPractice();
     else L.Router.go("vocab/practice");
   }
-  const TYPE_ICON = { en2def: "eye", def2en: "search", zh2en: "chat", spell: "pencil", cloze: "edit", listen: "ear", dictate: "ear" };
+  // 一次練幾個字：單字頁上面和選考法的地方是同一個設定
+  function setVocabSize(value) {
+    vocabSize = value === "all" ? "all" : Number(value);
+    for (const id of ["vocab-size", "wq-size"]) {
+      const el = $("#" + id);
+      if (el) el.value = String(vocabSize);
+    }
+  }
+  // ---------- 自己選考法：單字測驗、練習單字本（規則在 js/word-test.js，畫面在 js/word-test-ui.js） ----------
+  // 選考法的那一頁。source：known、due、wrong、daily、set:<單字本>、pick:<單字本>（單字表上勾選的字）
+  const testHref = (source) => "#vocab/test/" + encodeURIComponent(source);
+  let testPick = { sid: "", source: "" }; // 上次選了哪些字（每個人分開；重新開啟就回到預設）
+  function testSource(st, list) {
+    return testPick.sid === st.id && list.some((x) => x.id === testPick.source) ? testPick.source : L.WordTest.first(list);
+  }
+  // 單字頁上的「單字測驗」
+  function testHTML(st, now = new Date()) {
+    if (!L.WordTestUI) return "";
+    const list = L.WordTest.sources(state, st.id, now);
+    if (!list.length) return "";
+    const at = testSource(st, list);
+    return `<section class="wq" data-wq aria-labelledby="wq-title"><div class="wq-head"><div><h2 id="wq-title">單字測驗</h2><p>同一個字，四種考法：${L.WordTest.ABLE}</p></div>${L.WordTestUI.picker(list, at, vocabSize)}</div><div data-wq-stage>${testStageHTML(st, at)}</div></section>`;
+  }
+  // keys：單字表上勾選的字；auto：平台上要不要有「幫我選」
+  const testStageHTML = (st, source, { keys = null, auto = false } = {}) => L.WordTestUI.stage(L.WordTest.example(state, st.id, source, Math.random, source === "pick" ? keys : null), { voice: speechReady(), auto });
+  // back：考完（或中途結束）回到哪裡
+  function bindTest(st, root, { back = null, keys = null, auto = false, onPick = null } = {}) {
+    const box = root.querySelector("[data-wq-stage]");
+    if (!box) return;
+    const pick = $("#wq-source"),
+      size = $("#wq-size");
+    const go = (mode) => startTest(mode, { source: pick.value, keys: pick.value === "pick" ? keys : null, back });
+    const cards = () => {
+      box.querySelectorAll("[data-test]").forEach((b) => (b.onclick = safe(() => go(b.dataset.test))));
+      // 「看英文解釋」那張卡有兩顆按鈕：按到圖，就當作按了第一顆
+      box.querySelectorAll("[data-two]").forEach(
+        (card) =>
+          (card.onclick = (e) => {
+            if (!e.target.closest("button")) card.querySelector(`[data-test="${card.dataset.two}"]`).click();
+          }),
+      );
+    };
+    const redraw = () => {
+      box.innerHTML = testStageHTML(st, pick.value, { keys, auto });
+      cards();
+    };
+    cards();
+    size.onchange = () => setVocabSize(size.value);
+    pick.onchange = () => {
+      if (pick.value !== "pick") testPick = { sid: st.id, source: pick.value };
+      size.hidden = pick.value === "pick"; // 勾選的字全部都練，不問幾個
+      redraw();
+      if (onPick) onPick(pick.value);
+    };
+    // 英文語音常常晚一點才載入（Safari 第一次打開）：載入以後，聽的那張卡就可以按了
+    if (!speechReady()) {
+      let tries = 0;
+      const wait = () => {
+        if (!box.isConnected) return;
+        if (speechReady()) return redraw();
+        if (++tries < 8) setTimeout(wait, 700);
+      };
+      setTimeout(wait, 400);
+    }
+  }
+  // 開始。keys：指定哪些字（勾選的字、同一批字換一種考法、再考一次錯的）；skip：剛剛考過、先不要出的；marks：這批字前面考過的結果
+  function startTest(mode, { source = "known", keys = null, skip = [], marks = null, back = null } = {}) {
+    const st = currentStudent();
+    if (!st) throw Error("請先點選是誰在學習。");
+    const run = L.WordTest.build(state, st.id, { mode, source, size: vocabSize, keys, skip }, new Date(), Math.random, speechReady());
+    if (!run.items.length) throw Error("這裡還沒有可以考的字。");
+    run.test.marks = marks || {};
+    run.back = back;
+    run.before = {};
+    for (const q of run.items) run.before[q.key] = L.Vocab.status(wordRec(st.id, q.key, q.from === "daily"));
+    vocabSession = run;
+    notice("");
+    if (L.Router.current() === "vocab/practice") vocabPractice();
+    else L.Router.go("vocab/practice");
+  }
+  // 選考法的那一頁：練習這本、練習勾選的字、練習錯過的字、自學頁的「測驗」都先到這裡。不想選的按「幫我選」
+  function vocabTest(want) {
+    updateStudentChip();
+    const st = currentStudent();
+    if (!st) {
+      main.innerHTML = whoHTML(true);
+      bindWho(main);
+      return;
+    }
+    // 單字表上勾選的字（重新整理以後沒有勾選了，就是整本）
+    const setId = want.startsWith("pick:") ? want.slice(5) : "";
+    const keys = setId ? tickedKeys(setId) : [];
+    if (setId && !keys.length) want = "set:" + setId;
+    const list = [...(keys.length ? [{ id: "pick", name: "勾選的字", n: keys.length }] : []), ...L.WordTest.sources(state, st.id)];
+    const at = (keys.length && list[0]) || list.find((x) => x.id === want) || list.find((x) => x.id === testSource(st, list));
+    if (!at) {
+      L.Router.go("vocab");
+      return;
+    }
+    if (at.id !== "pick") testPick = { sid: st.id, source: at.id };
+    const href = (id) => testHref(id === "pick" ? "pick:" + setId : id);
+    const title = (id) => {
+      const x = list.find((y) => y.id === id);
+      const name = x.book ? x.name : { pick: `勾選的 ${x.n} 個字`, wrong: "錯題本的字", due: "該複習的字", daily: "每日新字" }[id] || "學過的字";
+      return ph(`${E(name)}，想怎麼練？`);
+    };
+    const back = { href: href(at.id), label: "回去選考法" };
+    main.innerHTML =
+      (setId ? crumbTo("#vocab/set/" + encodeURIComponent(setId), "單字表") : at.id === "daily" ? crumbTo("#daily", "每日新字") : crumbTo("#vocab", "單字練習")) +
+      `<header class="page-head wq-top"><div><h1 tabindex="-1">${title(at.id)}</h1><p class="lead">同一個字，四種考法：${L.WordTest.ABLE}</p></div>${L.WordTestUI.picker(list, at.id, vocabSize)}</header><section class="wq" data-wq aria-label="選一種考法"><div data-wq-stage>${testStageHTML(st, at.id, { keys, auto: true })}</div></section>`;
+    bindTest(st, main, {
+      back,
+      keys,
+      auto: true,
+      // 換一批字：標題、網址跟著換（回上一頁不會一格一格退）
+      onPick: (id) => {
+        main.querySelector("h1").innerHTML = title(id);
+        back.href = href(id);
+        history.replaceState(history.state, "", back.href);
+      },
+    });
+  }
+  // 焦點還在換頁時放的地方（主內容區、頁面的標題；js/router.js），沒有放在孩子要操作的東西上
+  function focusIsLoose() {
+    const at = document.activeElement;
+    return !at || at === main || at === document.body || (at.tagName === "H1" && main.contains(at));
+  }
+  const TYPE_ICON = { en2def: "eye", def2en: "book", zh2en: "chat", en2zh: "eye", spell: "pencil", recall: "book", cloze: "edit", listen: "ear", dictate: "ear" };
   function questionHTML(q) {
     const pos = q.pos ? `<span class="pos">${E(q.pos)}</span>` : "";
     // 聽寫：念出來（可以再聽、慢慢念），寫下聽到的
     if (q.type === "dictate")
       return `<p class="vocab-listen dictate-listen">${speakButton(q.say, "再聽一次")}<button type="button" class="secondary dictate-slow" data-slow="${E(q.say)}">${icon("hourglass")}慢慢念</button></p>${
         q.mode === "word"
-          ? `<details class="hint"><summary>想不起來？看中文提示</summary><p>${E(q.zh)}${pos}</p></details>`
-          : `<p class="muted dictate-note">注意每個字的拼法，句子開頭大寫、句尾加上標點。</p>${q.example_zh ? `<details class="hint"><summary>聽不清楚？看中文意思</summary><p>${E(q.example_zh)}</p></details>` : ""}`
+          ? `<details class="hint"><summary>想不起來？看中文提示</summary><p>${E(q.ask || q.zh)}${pos}</p></details>`
+          : `<p class="muted dictate-note">注意每個字的拼法，句子開頭大寫、句尾加上標點。</p>${q.example_zh ? `<details class="hint is-line"><summary>聽不清楚？看中文意思</summary><p>${E(q.example_zh)}</p></details>` : ""}`
       }`;
-    if (q.type === "en2def")
+    if (q.type === "en2def" || q.type === "en2zh")
       return `<p class="vocab-word"><span class="en" lang="en">${E(q.word)}</span>${pos}${speakButton(q.word)}</p>`;
-    if (q.type === "def2en")
-      return `<p class="vocab-prompt" lang="en">${E(q.clue || q.definition)}</p>`;
+    if (q.type === "def2en" || q.type === "recall")
+      return `<p class="vocab-prompt" lang="en">${E(q.clue || q.definition)}</p>${q.type === "recall" && !q.result ? `<details class="hint"><summary>想不起來？看中文提示</summary><p>${E(q.ask || q.zh)}${pos}</p></details>` : ""}`;
     if (q.type === "zh2en" || q.type === "spell")
-      return `<p class="vocab-word zh">${E(q.zh)}${pos}</p>${q.type === "spell" ? `<p class="muted" lang="en">${E(q.clue || q.definition)}</p><p>${speakButton(q.word, "聽發音")}</p>` : ""}`;
+      return `<p class="vocab-word zh">${E(q.ask || q.zh)}${pos}</p>${q.type === "spell" ? `<p class="muted" lang="en">${E(q.clue || q.definition)}</p><p>${speakButton(q.word, "聽發音")}</p>` : ""}`;
     if (q.type === "cloze")
       return `<p class="vocab-prompt" lang="en">${E(q.cloze.before)}<span class="blank"><span class="visually-hidden" lang="zh-Hant">（空格）</span></span>${E(q.cloze.after)}</p>`;
-    return `<p class="vocab-listen">${speakButton(q.word, "再聽一次")}</p><details class="hint"><summary>聽不到？看中文提示</summary><p>${E(q.zh)}${pos}</p></details>`;
+    return `<p class="vocab-listen">${speakButton(q.word, "再聽一次")}</p><details class="hint"><summary>聽不到？看中文提示</summary><p>${E(q.ask || q.zh)}${pos}</p></details>`;
   }
   function answersHTML(q) {
     const done = Boolean(q.result);
@@ -4900,10 +5104,11 @@
         q.mode === "sentence"
           ? `<textarea id="dictate-input" class="dictate-input" lang="en" rows="2" maxlength="300" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"${done ? " disabled" : ""}>${done ? E(q.result.typed) : ""}</textarea>`
           : `<input id="dictate-input" class="dictate-input" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${done ? ` value="${E(q.result.typed)}" disabled` : ""}>`;
-      return `<form id="dictate-form" class="spell-form dictate-form${q.mode === "sentence" ? " is-sentence" : ""}"><label for="dictate-input">${q.mode === "sentence" ? "寫下聽到的句子" : "寫下聽到的字"}</label><div class="inline-row">${field}<button type="submit" class="big"${done ? " disabled" : ""}>確認</button></div></form>`;
+      return `<form id="dictate-form" class="spell-form dictate-form${q.mode === "sentence" ? " is-sentence" : ""}"><label for="dictate-input">${q.mode === "sentence" ? "寫下聽到的句子" : "寫下聽到的字"}</label><div class="inline-row">${field}${done ? "" : '<button type="submit" class="big">確認</button>'}</div></form>`;
     }
+    if (q.type === "recall") return L.WordTestUI.spellForm(q); // 看英文解釋拼單字：一格一個字母
     if (q.type === "spell")
-      return `<form id="spell-form" class="spell-form"><label for="spell-input">拼出這個字</label><div class="inline-row"><input id="spell-input" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${done ? ` value="${E(q.result.typed)}" disabled` : ""}><button type="submit" class="big"${done ? " disabled" : ""}>確認</button></div></form>`;
+      return `<form id="spell-form" class="spell-form"><label for="spell-input">拼出這個字</label><div class="inline-row"><input id="spell-input" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${done ? ` value="${E(q.result.typed)}" disabled` : ""}>${done ? "" : '<button type="submit" class="big">確認</button>'}</div></form>`;
     return `<div class="choices">${q.options
       .map((o, i) => {
         const cls = !done
@@ -4913,7 +5118,9 @@
             : i === q.result.chosen
               ? " wrong"
               : "";
-        return `<button type="button" class="choice${cls}" data-choice="${i}"${done ? " disabled" : ""}><span class="choice-key">${i + 1}</span><span lang="en">${E(o)}</span></button>`;
+        // 中文的選項：可以標注音、可以念出來（低年級看得懂英文，不一定認得這個國字）
+        const zh = q.type === "en2zh";
+        return `<button type="button" class="choice${zh ? " zy-on" : ""}${cls}" data-choice="${i}"${zh ? " data-read" : ""}${done ? " disabled" : ""}><span class="choice-key">${i + 1}</span><span lang="${zh ? "zh-Hant" : "en"}">${E(o)}</span></button>`;
       })
       .join("")}</div>`;
   }
@@ -4978,6 +5185,7 @@
   }
   function feedbackTitle(q) {
     const r = q.result;
+    if (q.type === "recall") return r.correct ? "拼對了！" : "差一點，正確的拼法是：";
     if (q.type !== "dictate") return r.correct ? "答對了！" : "差一點，再記一次：";
     if (q.mode !== "sentence") return r.correct ? "寫對了！" : "差一點，正確的拼法是：";
     if (r.full) return r.capital && r.end ? "整句都寫對了！" : "每個字都寫對了！";
@@ -4986,7 +5194,7 @@
   }
   function feedbackHTML(q, last) {
     const r = q.result;
-    return `<div class="${r.correct ? "success" : "warn"} vocab-feedback-card${q.cheer ? " has-cheer" : ""}" role="status">${q.cheer ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : `<strong>${E(feedbackTitle(q))}</strong>`}${q.type === "dictate" ? dictationFeedbackHTML(q) : ""}<p class="vocab-answer"><span class="en" lang="en">${E(q.word)}</span>${q.pos ? `<span class="pos">${E(q.pos)}</span>` : ""}${speakButton(q.word)}${shadowHTML(q.word, "word")}<span>${E(q.zh)}</span></p>${!r.correct && q.type === "spell" ? `<p>你寫的是：<span class="en" lang="en">${E(r.typed)}</span></p>` : ""}<p lang="en">${E(q.definition)}</p><p><span lang="en">${exampleHTML(q)}</span>${q.example_zh ? `<br><small>${E(q.example_zh)}</small>` : ""}</p></div><div class="actions sheet-actions"><button id="vocab-next" class="big">${last ? "看結果" : "下一題"} ${icon("arrow")}</button></div>`;
+    return `<div class="${r.correct ? "success" : "warn"} vocab-feedback-card${q.cheer ? " has-cheer" : ""}" role="status">${q.cheer ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : `<strong>${E(feedbackTitle(q))}</strong>`}${q.type === "dictate" ? dictationFeedbackHTML(q) : ""}<p class="vocab-answer"><span class="en" lang="en">${E(q.word)}</span>${q.pos ? `<span class="pos">${E(q.pos)}</span>` : ""}${speakButton(q.word)}${shadowHTML(q.word, "word")}<span>${E(q.zh)}</span></p>${!r.correct && q.type === "spell" ? `<p>你寫的是：<span class="en" lang="en">${E(r.typed)}</span></p>` : ""}${!r.correct && q.type === "recall" ? `<p class="dictate-was">你寫的是：<span class="en" lang="en">${letterDiffHTML(r.typed, q.word)}</span></p>` : ""}${q.clue === q.definition ? "" : `<p lang="en">${E(q.definition)}</p>`}<p><span lang="en">${exampleHTML(q)}</span>${q.example_zh ? `<br><small>${E(q.example_zh)}</small>` : ""}</p></div><div class="actions sheet-actions"><button id="vocab-next" class="big">${last ? "看結果" : "下一題"} ${icon("arrow")}</button></div>`;
   }
   function vocabPractice() {
     const st = currentStudent();
@@ -5013,8 +5221,13 @@
     document.body.dataset.theme = vocabSession.night ? "night" : "day";
     setThemeColor();
     const pos = vocabSession.position + (q.result ? 1 : 0);
-    main.innerHTML = `<div class="vocab-quiz"><h1 class="visually-hidden">單字練習</h1><div class="quiz-top"><a class="quiz-close" href="${vocabSession.back ? vocabSession.back.href : "#vocab"}" aria-label="結束練習" title="結束練習">${icon("x")}</a><div class="quiz-progress" role="progressbar" aria-label="練習進度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${pos}" style="--value:${((pos / total) * 100).toFixed(1)}%"><span></span></div><span class="quiz-count">${vocabSession.position + 1} / ${total}</span>${vocabSession.run && vocabSession.run.n >= 2 ? `<span class="quiz-streak${q.cheerNew ? " is-bump" : ""}" title="連續答對 ${vocabSession.run.n} 題"><span class="visually-hidden">連續答對</span>${icon("flame")}${vocabSession.run.n}</span>` : ""}${vocabSession.night ? `<span class="quiz-mode">${icon("moon")}睡前複習</span>` : ""}<span class="quiz-who">${avatar(st)}${E(st.name)}</span></div><article class="card vocab-question${fresh ? " enter" : ""}${q.cheerNew ? " is-just" : ""}" data-type="${q.type}" data-key="${E(q.key)}" tabindex="-1" aria-labelledby="vq-label vq-main"><p class="q-label" id="vq-label">${icon(TYPE_ICON[q.type] || "cards")}${E(q.title)}</p><div id="vq-main">${questionHTML(q)}</div>${answersHTML(q)}<div id="vocab-feedback" aria-live="polite">${q.result ? feedbackHTML(q, last) : ""}</div></article><p class="vocab-keys">${q.type === "dictate" ? "寫好按 <kbd>Enter</kbd> 確認，再按 <kbd>Enter</kbd> 下一題。" : "也可以用鍵盤：按 <kbd>1</kbd>–<kbd>4</kbd> 選答案，<kbd>Enter</kbd> 下一題。"}</p></div>`;
-    // 剛答對：說說跳出來（只播一次），連對 3 題起撒彩帶
+    main.innerHTML = `<div class="vocab-quiz"><h1 class="visually-hidden">單字練習</h1><div class="quiz-top"><a class="quiz-close" href="${vocabSession.back ? vocabSession.back.href : "#vocab"}" aria-label="結束練習" title="結束練習">${icon("x")}</a><div class="quiz-progress" role="progressbar" aria-label="練習進度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${pos}" style="--value:${((pos / total) * 100).toFixed(1)}%"><span></span></div><span class="quiz-count">${vocabSession.position + 1} / ${total}</span>${vocabSession.run && vocabSession.run.n >= 2 ? `<span class="quiz-streak${q.cheerNew ? " is-bump" : ""}" title="連續答對 ${vocabSession.run.n} 題"><span class="visually-hidden">連續答對</span>${icon("flame")}${vocabSession.run.n}</span>` : ""}${vocabSession.night ? `<span class="quiz-mode">${icon("moon")}睡前複習</span>` : ""}<span class="quiz-who">${avatar(st)}${E(st.name)}</span></div><article class="card vocab-question${fresh ? " enter" : ""}${q.cheerNew ? " is-just" : ""}" data-type="${q.type}" data-key="${E(q.key)}" tabindex="-1" aria-labelledby="vq-label vq-main"><p class="q-label" id="vq-label">${icon(TYPE_ICON[q.type] || "cards")}${E(q.title)}</p><div id="vq-main">${questionHTML(q)}</div>${answersHTML(q)}<div id="vocab-feedback" aria-live="polite">${q.result ? feedbackHTML(q, last) : ""}</div></article><p class="vocab-keys">${["dictate", "spell", "recall"].includes(q.type) ? "寫好按 <kbd>Enter</kbd> 確認，再按 <kbd>Enter</kbd> 下一題。" : "也可以用鍵盤：按 <kbd>1</kbd>–<kbd>4</kbd> 選答案，<kbd>Enter</kbd> 下一題。"}</p></div>`;
+    // 剛答對：說說跳出來（只播一次）、紅筆圈起來、一顆星星飛到上面的進度，連對 3 題起撒彩帶
+    if (q.result && q.result.correct) {
+      const [on, box] = answerSpot();
+      L.Joy.mark(on, { box, fresh: Boolean(q.cheerNew) });
+      if (q.cheerNew && cheerTone(st) === "kid") L.Joy.hop(box || on, main.querySelector(".quiz-progress"), `${((vocabSession.position / total) * 100).toFixed(1)}%`, `${((pos / total) * 100).toFixed(1)}%`);
+    }
     if (q.cheerNew) {
       q.cheerNew = false;
       cheerBurst($("#vocab-feedback"), q.cheer);
@@ -5024,11 +5237,13 @@
       (b) => (b.onclick = safe(() => answerVocab(Number(b.dataset.choice)))),
     );
     const form = $("#spell-form");
-    if (form)
+    if (form) {
       form.onsubmit = safe((e) => {
         e.preventDefault();
         answerVocab(null, $("#spell-input").value);
       });
+      if (q.type === "recall") L.WordTestUI.bindCells(form, q.word);
+    }
     const dform = $("#dictate-form");
     if (dform) {
       dform.onsubmit = safe((e) => {
@@ -5045,6 +5260,11 @@
         });
     }
     main.querySelectorAll("[data-slow]").forEach((b) => (b.onclick = () => speak(b.dataset.slow, { slow: true })));
+    // 看完提示接著寫：游標回到要寫字的地方（用鍵盤打開的不動，不然提示還沒念到就跳走了）
+    const tip = main.querySelector(".hint > summary"),
+      pad = (form || dform) && (form || dform).querySelector("input, textarea");
+    if (tip && pad && !q.result) tip.addEventListener("click", (e) => e.detail && setTimeout(() => pad.focus({ preventScroll: true }), 0));
+    if (tip && !q.result) tip.addEventListener("click", () => (q.hinted = true)); // 看過提示又關起來，也算看過
     button("vocab-next", () => nextVocab());
     // 焦點：答完放在「下一題」；新的一題放在題目卡上（螢幕閱讀器會念出題目），拼字題放在輸入框。
     // 剛換頁時路由會把焦點放回 main，所以等這一輪結束再放一次。
@@ -5060,25 +5280,76 @@
     };
     place();
     setTimeout(() => {
-      if (document.activeElement === main || document.activeElement === document.body) place();
+      if (focusIsLoose()) place();
     }, 0);
     if (q.result) keepAnswerVisible();
+    else if (fresh && (form || dform)) {
+      // 橫放的手機很矮：要寫字的地方在畫面下面，先捲上來一點（題目還看得到）
+      const low = (form || dform).querySelector("input, textarea").getBoundingClientRect().bottom - (window.innerHeight - 72);
+      const room = $("#vq-main").getBoundingClientRect().top;
+      if (low > 0 && room > 0) window.scrollBy(0, Math.min(low, room));
+    }
     if (!q.result && (q.type === "listen" || q.type === "dictate") && !q.played) {
       q.played = true;
       speak(q.type === "dictate" ? q.say : q.word);
     }
   }
-  // 手機上答案卡固定在下方：頁面留出答案卡的高度，正確答案捲到答案卡上面看得到的地方
+  // 答對的地方（紅筆圈起來的）：選的那一個、拼的格子、寫字的那一格。輸入框裡面不能放東西，圈畫在外面那一排、照框的位置
+  function answerSpot() {
+    const one = main.querySelector("button.choice.correct") || main.querySelector(".df-cells");
+    if (one) return [one, null];
+    const box = main.querySelector("#spell-input, #dictate-input");
+    return box ? [box.parentElement, box] : [null, null];
+  }
+  // 手機上答案卡固定在下方：頁面留出答案卡的高度，正確答案捲到答案卡上面看得到的地方。
+  // 標注音的時候，答案卡會晚一點才變高（注音是畫完以後才加上去的），高度變了就再算一次
+  // 「下一題」掉到畫面下面：捲上來一點；keep（剛才的答案）還要看得到，上面留 gap
+  function bringNext(next, keep, gap) {
+    if (!next) return;
+    const r = next.getBoundingClientRect();
+    // 手機下面有「念給我聽」那一排或分頁列：要在它們上面才看得到
+    const floor = [...document.querySelectorAll(".rd-dock, .tabs")].reduce((y, el) => {
+      const b = el.getBoundingClientRect();
+      return getComputedStyle(el).position === "fixed" && b.height && b.top > window.innerHeight / 2 && b.left < r.right && b.right > r.left ? Math.min(y, b.top) : y;
+    }, window.innerHeight);
+    // 替他高興的說說也要看得到（還有位子的話）
+    const art = main.querySelector(".success.has-cheer .ch-art");
+    const low = Math.max(r.bottom + 16, art ? art.getBoundingClientRect().bottom : 0) - floor,
+      room = keep ? keep.getBoundingClientRect().top - gap : low;
+    if (low > 0 && room > 0) window.scrollBy({ top: Math.min(low, room), behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+  // 課程、段考複習、練習卷：上面有選單，剛才的答案要在選單下面；el（下一題，或說明的卡片）要看得到
+  const showResult = (card, el) => {
+    // 選單、手機上黏在選單下面的進度：捲動以後會停在哪裡
+    const bar = [".topbar", ".quiz-top"].reduce((y, sel) => {
+      const el = document.querySelector(sel),
+        c = el && getComputedStyle(el);
+      return c && /sticky|fixed/.test(c.position) ? Math.max(y, (parseFloat(c.top) || 0) + el.offsetHeight) : y;
+    }, 0);
+    bringNext(el, card.querySelector(".option.is-right, .option.is-wrong, .option.is-key") || card.querySelector(".answer"), bar + 16);
+  };
   function keepAnswerVisible() {
     const sheet = $("#vocab-feedback");
-    if (!sheet || getComputedStyle(sheet).position !== "fixed") return;
+    if (!sheet) return;
     const quiz = main.querySelector(".vocab-quiz");
-    quiz.style.paddingBottom = sheet.offsetHeight + 24 + "px";
-    const target = main.querySelector("button.choice.correct") || main.querySelector("#spell-form");
-    if (!target) return;
-    const limit = window.innerHeight - sheet.offsetHeight - 12;
-    const r = target.getBoundingClientRect();
-    if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: reduceMotion() ? "auto" : "smooth" });
+    const target = main.querySelector("button.choice.correct") || main.querySelector("#spell-form, #dictate-form");
+    // 平板、電腦：解說比較長的字，「下一題」會掉到畫面下面：捲上來一點（答案還要看得到）
+    if (getComputedStyle(sheet).position !== "fixed") return bringNext($("#vocab-next"), target, 24);
+    const fit = () => {
+      sheet.classList.toggle("is-long", sheet.scrollHeight > window.innerHeight * 0.7); // 要捲的時候，說說不伸出去（css/joy.css）
+      quiz.style.paddingBottom = sheet.offsetHeight + 24 + "px";
+      if (!target) return;
+      // 說說的頭伸在答案卡上面：答案要在他的頭上面，不能被擋住
+      const head = sheet.querySelector(".has-cheer .ch-art");
+      const limit = Math.min(window.innerHeight - sheet.offsetHeight, head ? head.getBoundingClientRect().top + 14 : Infinity) - 12;
+      const r = target.getBoundingClientRect();
+      if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: reduceMotion() ? "auto" : "smooth" });
+    };
+    fit();
+    if (!("ResizeObserver" in window)) return;
+    const watch = new ResizeObserver(() => (sheet.isConnected ? fit() : watch.disconnect()));
+    watch.observe(sheet);
+    setTimeout(() => watch.disconnect(), 2500);
   }
   function answerVocab(choice, typed) {
     const q = vocabSession && vocabSession.items[vocabSession.position];
@@ -5092,32 +5363,51 @@
     }
     if (q.type === "spell" && !String(typed || "").trim())
       throw Error("請先拼出這個字。");
+    // 看英文解釋拼單字：還沒寫、寫太多，都先不算（格子的數目看得到，多一個字母通常是按到了）
+    const put = q.type === "recall" ? L.Vocab.fill(q.word, typed) : null;
+    if (put && put.blank) throw Error("請先把空格填上字母。");
+    if (put && put.over) throw Error(`多了 ${put.over} 個字母，刪掉再按確認。`);
     if (q.type === "dictate" && !String(typed || "").trim())
       throw Error(q.mode === "sentence" ? "請先寫下聽到的句子。" : "請先寫下聽到的字。");
     const dictated = q.type === "dictate" ? dictationResult(q, typed) : null;
     const correct = dictated
       ? dictated.correct
-      : q.type === "spell"
-        ? L.Vocab.checkSpelling(typed, q.word)
-        : choice === q.answer;
-    // 每日五字的複習記在每日五字裡；單字本的練習記在單字庫
-    const daily = vocabSession.source === "daily";
+      : put
+        ? put.ok
+        : q.type === "spell"
+          ? L.Vocab.checkSpelling(typed, q.word)
+          : choice === q.answer;
+    // 這一題有提示、而且沒有打開（false）；沒有提示的題目是 null
+    const tip = main.querySelector("#vq-main .hint");
+    const hinted = tip ? tip.open || Boolean(q.hinted) : null;
+    // 每日新字的複習記在每日新字裡；單字本的練習記在單字庫
+    const daily = q.from ? q.from === "daily" : vocabSession.source === "daily";
     const before = wordRec(st.id, q.key, daily); // 答這一題以前的紀錄（稱讚說「上次錯的字」「升級成熟練」用）
+    const gap = gapOf(st.id, q.key); // 隔了幾天（要在記下這一題以前算）
+    // 自己選了比較簡單的考法：已經比較熟的字答對只記一次，不升級（js/word-test.js 的 EASY）。「幫我選」照原本的規則
+    const climb = vocabSession.source !== "test" || vocabSession.test.mode === "auto" || L.WordTest.climbs(q.type, before);
     mutate((s) => {
-      if (daily) L.Daily.recordReview(s, s.currentStudent, q.key, correct, new Date());
-      else L.Vocab.record(s, s.currentStudent, q.key, correct, new Date());
+      if (daily) L.Daily.recordReview(s, s.currentStudent, q.key, correct, new Date(), climb);
+      else L.Vocab.record(s, s.currentStudent, q.key, correct, new Date(), climb);
       L.Profiles.markActive(s, s.currentStudent);
     });
-    q.result = { correct, chosen: choice, typed: typed || "", ...(dictated || {}) };
+    q.result = { correct, chosen: choice, typed: put ? put.text : typed || "", ...(put ? { raw: typed } : {}), ...(dictated || {}) };
     // 鼓勵：連對、照真的發生的事換著說（聽寫保留「每個字都寫對了！」這種帶著資訊的話）
     vocabSession.run = vocabSession.run || cheerRun();
+    const ms = q.shownAt ? performance.now() - q.shownAt : 0;
+    q.did = {
+      kind: ["spell", "recall", "dictate"].includes(q.type) ? "spell" : "right",
+      letters: (String(q.word).match(/[a-z]/gi) || []).length,
+      think: Cheer.isThink(q.type, ms),
+      facts: wordFacts(before, wordRec(st.id, q.key, daily), gap),
+    };
     q.cheer = cheerNext(vocabSession.run, correct, {
-      kind: q.type === "spell" || q.type === "dictate" ? "spell" : "right",
+      ...q.did,
       text: q.type === "dictate" ? feedbackTitle(q) : "",
       who: st,
       at: { i: vocabSession.position, n: vocabSession.items.length },
-      quick: isQuick(q.type, q.shownAt ? performance.now() - q.shownAt : 0),
-      facts: wordFacts(before, wordRec(st.id, q.key, daily)),
+      quick: Cheer.isQuick(q.type, ms),
+      nohint: hinted === false,
     });
     q.cheerNew = Boolean(q.cheer);
     vocabSession.bump = correct;
@@ -5126,10 +5416,36 @@
   function nextVocab() {
     if (!vocabSession) return;
     vocabSession.position += 1;
+    // 「開始今天」和自學頁的複習：做完一疊（5 個）停一下，想休息就休息。剩不到 3 個就一口氣做完
+    const left = vocabSession.items.length - vocabSession.position;
+    const long = (vocabSession.source === "mix" && !vocabSession.more) || vocabSession.source === "daily";
+    if (long && vocabSession.position % L.Today.GROUP === 0 && left >= 3) return restStop();
     vocabPractice();
   }
+  // 一疊做完了：這一疊翻開來看，再決定要接著做還是先休息（做過的已經記下來了，等一下從下一疊開始）
+  function restStop() {
+    const st = currentStudent();
+    if (!st || st.id !== vocabSession.studentId) return vocabPractice(); // 換人了：由練習畫面處理
+    const { items, position: at, night } = vocabSession;
+    const group = items.slice(at - L.Today.GROUP, at);
+    // 「開始今天」的可能是分好幾次做的：今天一共做了幾個，看紀錄；自學頁的只算這一次
+    const plan = vocabSession.source === "mix" ? todayPlan(st).stops.find((x) => x.id === "review") : null;
+    const rev = plan || { seen: items.slice(0, at).map((q) => ({ ok: Boolean(q.result && q.result.correct) })), words: items.slice(at) };
+    const did = rev.seen.length,
+      left = items.length - at;
+    const right = group.filter((q) => q.result && q.result.correct).length;
+    // 晚上先請他去睡，白天先請他接著做
+    const stay = `<button type="button" id="rest-go" class="${night ? "secondary" : "big"}">接著複習 ${Math.min(L.Today.GROUP, left)} 個 ${icon("arrow")}</button>`,
+      leave = `<a class="button ${night ? "big" : "quiet"}" href="${vocabSession.back ? vocabSession.back.href : "#home"}">${night ? `${icon("moon")}先去睡，明天再來` : "先休息，等一下再來"}</a>`;
+    main.innerHTML = `<div class="vocab-quiz is-today is-rest"><section class="card vocab-summary"><div class="summary-hero">${handsHTML(rev)}<h1 tabindex="-1">${ph(`${did} 個好了，還有 ${left} 個`)}</h1><p class="muted">${right === group.length ? "這一疊全部答對。" : `這一疊答對 ${right} 個，錯的字明天會再出來一次。`}</p></div>${openCardsHTML(group, true)}<div class="actions center">${night ? leave + stay : stay + leave}</div></section></div>`;
+    window.scrollTo(0, 0);
+    bindSpeak();
+    button("rest-go", () => vocabPractice());
+    main.querySelector("h1").focus({ preventScroll: true });
+    if (L.Sfx) L.Sfx.play("pop");
+  }
   function vocabSummary() {
-    // 練完一次（單字本、聽寫、每日五字的複習）：集章本蓋「單字」章，同一次練習只蓋一次
+    // 練完一次（單字本、聽寫、每日新字的複習）：集章本蓋「單字」章，同一次練習只蓋一次
     if (!vocabSession.stamped && L.Stamps && currentStudent()) {
       vocabSession.stamped = true;
       const sid = currentStudent().id;
@@ -5148,8 +5464,10 @@
       .map((q) => q.key);
     // 和練習前比較：哪些字升級了
     const st = currentStudent();
+    const mixed = vocabSession.source === "mix"; // 「開始今天」的複習：兩邊的字都有
+    const both = mixed || vocabSession.source === "test"; // 單字測驗也是
     const daily = vocabSession.source === "daily";
-    const recs = st ? (daily ? L.Daily.reviewRecords(state, st.id) : L.Vocab.records(state, st.id)) : {};
+    const recs = st ? (both ? { ...L.Daily.reviewRecords(state, st.id), ...L.Vocab.records(state, st.id) } : daily ? L.Daily.reviewRecords(state, st.id) : L.Vocab.records(state, st.id)) : {};
     const before = vocabSession.before || {};
     const growth = { mastered: 0, leftWrong: 0, started: 0 };
     for (const k of new Set(items.map((q) => q.key))) {
@@ -5169,7 +5487,7 @@
       : !dictation
         ? tierV.title
         : right === items.length
-          ? onceFrom(vocabSession, "title", ["聽寫全部寫對，太厲害了！", "聽寫滿分！", "聽寫一題都沒錯！"])
+          ? onceFrom(vocabSession, "title", ["聽寫全部寫對了！", "聽寫滿分！", "聽寫一題都沒錯！"])
           : rate >= 0.7
             ? onceFrom(vocabSession, "title", ["聽寫表現很好！", "聽寫大部分都寫對了！", "聽寫很準，寫得好！"])
             : onceFrom(vocabSession, "title", ["聽寫完成！", "聽寫完成，辛苦了！"]);
@@ -5197,7 +5515,9 @@
     window.scrollTo(0, 0);
     const celebrate = !vocabSession.celebrated;
     vocabSession.celebrated = true;
-    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary tier-${tierV.id}"><div class="summary-hero">${Art.mascot(night ? "sleep" : rate >= 0.7 ? "cheer" : "hello")}${!night && tierV.medal ? medalHTML(tierV, celebrate) : Art.stamp(right === items.length ? "滿分" : "完成")}<h1 tabindex="-1">${title}</h1>${chips ? `<ul class="growth">${chips}</ul>` : ""}<p class="summary-score">答對 <span class="num">${right}</span> / ${items.length} 題</p>${bestStreakHTML(vocabSession.run ? vocabSession.run.best : 0)}<p class="muted" style="margin:0">${message}</p></div><ul class="vocab-results">${items
+    if (mixed && !night) return mixedSummary(st, { items, right, wrongKeys, tierV, title, celebrate });
+    if (vocabSession.source === "test") return testSummary(st, { items, right, wrongKeys, tierV, title, celebrate, chips });
+    main.innerHTML = `<div class="vocab-quiz"><section class="card vocab-summary tier-${tierV.id}"><div class="summary-hero">${night ? Art.mascot("sleep") : ""}${!night && tierV.medal ? medalHTML(tierV, celebrate) : Art.stamp(right === items.length ? "滿分" : "完成")}<h1 tabindex="-1">${title}</h1>${chips ? `<ul class="growth">${chips}</ul>` : ""}<p class="summary-score">答對 <span class="num">${right}</span> / ${items.length} 題</p>${bestStreakHTML(vocabSession.run ? vocabSession.run.best : 0)}<p class="muted" style="margin:0">${message}</p></div>${vocabGlad(items, { fresh: celebrate, family: !night, art: !night })}<ul class="vocab-results">${items
       .map(
         (q) =>
           `<li class="${q.result && q.result.correct ? "ok" : "no"}"><span class="r-mark" role="img" aria-label="${q.result && q.result.correct ? "答對" : "答錯"}">${icon(q.result && q.result.correct ? "check" : "x")}</span><span class="r-word"><span class="en" lang="en">${E(q.word)}</span><span class="zh">${E(q.zh)}</span></span>${speakButton(q.word)}</li>`,
@@ -5211,6 +5531,81 @@
         ? startDailyReview({ keys: wrongKeys, size: "all" })
         : startVocab({ mode: "keys", keys: wrongKeys, size: "all", night, back }),
     );
+  }
+  // 自己選考法的，考完：成績下面是一座小階梯，這批字哪一種考過了、對幾題；點一格就拿同一批字換那一種考
+  function testSummary(st, { items, right, wrongKeys, tierV, title, celebrate, chips }) {
+    const T = L.WordTest;
+    const { mode, source } = vocabSession.test;
+    const back = vocabSession.back;
+    const mix = mode === "mix",
+      auto = mode === "auto"; // 「幫我選」：照熟練度出題，不算哪一種考過了
+    const got = T.tally(items);
+    const marks = auto ? {} : mix ? got : { ...vocabSession.test.marks, [mode]: got[mode] };
+    const speech = speechReady();
+    const batch = items.map((q) => ({ k: q.key, from: q.from }));
+    const wrong = batch.filter((x) => wrongKeys.includes(x.k));
+    // 綜合練習：錯最多的那一種；單一考法：下一種
+    const next = mix ? T.weakest(got) : T.harder(mode, speech);
+    const m = T.mode(mode),
+      to = next ? T.mode(next) : null;
+    const tag = (x) => x.tag || x.name;
+    const from = T.sources(state, st.id).find((x) => x.id === source);
+    const what = auto ? (from ? from.name : "勾選的字") : m.name;
+    const goNext = to ? `<button type="button" id="wq-next" class="${wrong.length && !mix ? "secondary" : "big"}">${mix ? `只考「${tag(to)}」` : `這 ${batch.length} 個字，換成${tag(to)}`} ${icon("arrow")}</button>` : "";
+    const retry = wrong.length ? `<button type="button" id="vocab-retry" class="${goNext && mix ? "secondary" : "big"}">${icon("refresh")}再${auto ? "練" : "考"}錯的 ${wrong.length} 個字</button>` : "";
+    // 還有別的字才有「換一批」（勾選的字、整本都考過了就沒有）
+    const done = new Set(batch.map((x) => x.k));
+    const more = Boolean(from) && T.pool(state, st.id, source).some((x) => !done.has(x.k));
+    const other = (cls) => (more ? `<button type="button" id="wq-other" class="${cls}">${icon("cards")}換一批字</button>` : "");
+    const home = `<a class="button quiet" href="${back ? back.href : "#vocab"}">${icon("back")}${back ? back.label : "回到單字練習"}</a>`;
+    const line = auto
+      ? wrong.length
+        ? "錯的字會再回來複習。也可以拿這批字，自己選一種考法。"
+        : "全部答對了。想再試試，自己選一種考法。"
+      : mix
+        ? to
+          ? `「${tag(to)}」還不穩，可以拿這批字單獨考。`
+          : "四種考法都答對了。"
+        : wrong.length
+          ? "錯的字會再回來複習。也可以拿同一批字換一種考法。"
+          : `${m.pass}${to ? to.then : "過幾天再考一次，會記得更久。"}`;
+    main.innerHTML = `<div class="vocab-quiz is-test${mix ? " is-mix" : ""}"><section class="card vocab-summary tier-${tierV.id}"><div class="summary-hero"><p class="wq-what">${E(what)}</p>${tierV.medal ? medalHTML(tierV, celebrate) : ""}<h1 tabindex="-1">${title}</h1><p class="summary-score">答對 <span class="num">${right}</span> / ${items.length} 題</p>${bestStreakHTML(vocabSession.run ? vocabSession.run.best : 0)}${chips ? `<ul class="growth">${chips}</ul>` : ""}</div>${vocabGlad(items, { fresh: celebrate })}<div class="actions center">${mix ? goNext + retry : wrong.length ? retry + goNext : goNext}${goNext || retry ? "" : other("big")}</div><section class="wq-again" aria-labelledby="wq-again-title"><h2 id="wq-again-title">${mix ? "四種考法，各對幾題" : auto ? "同一批字，自己選考法" : "同一批字，換一種考法"}</h2><p>${line}</p>${L.WordTestUI.steps(marks, { at: mix || auto ? null : mode, next, voice: speech, n: batch.length, fresh: celebrate })}</section><ul class="vocab-results">${items
+      .map(
+        (q) =>
+          `<li class="${q.result && q.result.correct ? "ok" : "no"}"><span class="r-mark" role="img" aria-label="${q.result && q.result.correct ? "答對" : "答錯"}">${icon(q.result && q.result.correct ? "check" : "x")}</span><span class="r-word"><span class="en" lang="en">${E(q.word)}</span><span class="zh">${E(q.zh)}</span>${mix ? `<span class="wq-kind">${E(T.mode(T.OF_KIND[q.type]).name)}</span>` : ""}</span>${speakButton(q.word)}</li>`,
+      )
+      .join("")}</ul><div class="actions center">${goNext || retry ? other("quiet") : ""}${home}${L.Stamps ? `<a class="button quiet" href="#stamps">${icon("trophy")}看集章本</a>` : ""}</div></section></div>`;
+    bindSpeak();
+    if (celebrate) party(main.querySelector(".summary-hero"), tierV.party, tierV.confetti);
+    main.querySelector(".vocab-summary h1").focus({ preventScroll: true });
+    const again = (id, keys, keep) => startTest(id, { source, keys, marks: keep, back });
+    button("vocab-retry", () => again(mode, wrong, null));
+    if (to) button("wq-next", () => again(next, batch, mix ? null : marks));
+    if (more) button("wq-other", () => startTest(mode, { source, skip: [...done], back }));
+    main.querySelectorAll("[data-again]").forEach((b) => (b.onclick = safe(() => again(b.dataset.again, batch, mix || auto ? null : marks))));
+  }
+  // 首頁蓋著的五張卡，複習完一張一張翻開；按卡片聽發音
+  function openCardsHTML(items, fresh) {
+    // 卡片裡大約有 104 px 寬，照最長的那個字有多寬決定字級（m、w 寬，i、l、t 窄），才不會把一個字拆成兩行
+    const wide = (x) => Array.from(x).reduce((m, c) => m + (/[mwMW]/.test(c) ? 0.94 : /[fijlrt]/.test(c) ? 0.38 : /[A-Z]/.test(c) ? 0.74 : 0.6), 0);
+    const size = (w) => Math.max(13, Math.min(23, Math.floor(104 / Math.max(...String(w).split(/[\s-]+/).map(wide)))));
+    return `<ul class="five-open${fresh ? " fresh" : ""}${items.length > 5 ? " is-many" : ""}" style="--k:${Math.min(5, items.length)}">${items
+      .map((q, i) => {
+        const ok = Boolean(q.result && q.result.correct);
+        return `<li class="${ok ? "ok" : "no"}" style="--i:${i}"><button type="button" data-speak="${E(q.word)}" title="聽發音"><span class="r-mark" role="img" aria-label="${ok ? "答對" : "答錯"}">${icon(ok ? "check" : "refresh")}</span><b lang="en" style="--fs:${size(q.word)}px">${E(q.word)}</b><small>${E(q.zh)}</small>${icon("speaker")}</button></li>`;
+      })
+      .join("")}</ul>`;
+  }
+  // 「開始今天」的複習做完了：上面是今天的路（說說走到下一站），下面一顆大按鈕接著走
+  function mixedSummary(st, { items, right, wrongKeys, tierV, title, celebrate }) {
+    const p = todayPlan(st);
+    const again = vocabSession.more || !wrongKeys.length ? "" : `<button id="vocab-retry" class="secondary">${icon("refresh")}再練一次錯的 ${wrongKeys.length} 個</button>`;
+    main.innerHTML = `<div class="vocab-quiz is-today"><section class="card vocab-summary tier-${tierV.id}">${todayRoadHTML(p, celebrate && !vocabSession.more ? Math.max(0, p.at - 1) : null)}<div class="summary-hero"><h1 tabindex="-1">${p.done && !vocabSession.more ? ph("今天的路走完了！") : right === items.length ? title : "複習好了！"}</h1><p class="summary-score">答對 <span class="num">${right}</span> / ${items.length} 題</p></div>${openCardsHTML(items, celebrate)}${wrongKeys.length ? '<p class="t-hint">錯的字明天會再出來一次。</p>' : ""}${vocabGlad(items, { fresh: celebrate })}<div class="actions center">${todayNextHTML(p)}${again}</div></section></div>`;
+    bindSpeak();
+    bindToday(main);
+    if (celebrate) party(main.querySelector(".road, .summary-hero"), tierV.party, tierV.confetti);
+    main.querySelector(".vocab-summary h1").focus({ preventScroll: true });
+    button("vocab-retry", () => startMixed(items.filter((q) => wrongKeys.includes(q.key)).map((q) => ({ k: q.key, from: q.from })), { more: true }));
   }
   function captureVocabDraft() {
     vocabDraft = {
@@ -5478,6 +5873,13 @@
     });
     form.querySelector("input").focus();
   }
+  // 單字表上勾選的字（[{ k, from }]，給選考法的那一頁用）；沒有勾選，或勾的是別本，就是空的
+  function tickedKeys(id) {
+    const set = wordPick.setId === id && vocabSets().find((x) => x.id === id);
+    if (!set) return [];
+    const keys = set.document.words.filter((w) => wordPick.ids.has(w.id)).map((w) => L.Vocab.key(w.word));
+    return Array.from(new Set(keys), (k) => ({ k, from: "vocab" }));
+  }
   // 單字表：孩子看到的是唯讀的單字表（edit = false）；
   // 家長在 #vocab/edit/… 修改單字、看干擾選項、匯出練習卷或刪除這本。
   // 單字表的勾選：逐個勾、全選，勾好以後一起練習、列印、另存或刪除
@@ -5527,14 +5929,7 @@
       paint();
       all.focus();
     });
-    button("pick-practice", () =>
-      startVocab({
-        mode: "keys",
-        keys: picked().map((w) => L.Vocab.key(w.word)),
-        size: "all",
-        back: { href: "#vocab/set/" + encodeURIComponent(id), label: "回到單字表" },
-      }),
-    );
+    button("pick-practice", () => L.Router.go(testHref("pick:" + id).slice(1))); // 先選考法（勾選的字用 tickedKeys 拿）
     // 只印勾選的字：練習卷的標題寫上字數
     button("pick-export", () => {
       const words = picked();
@@ -5623,7 +6018,7 @@
             : act("pick-practice", "small", "play", `練習勾選的 ${n0} 個字`, `練習勾選的 ${n0} 個字`)
         }</div></div><div id="pick-area"></div>`
       : "";
-    const bankNote = `<details class="bank-note"><summary>${icon("info")}題庫怎麼出題？</summary><p>每個字有 6 種題型：看單字選解釋、看解釋選單字、看中文選英文、例句填空、聽發音選字、拼字。新的字先考「認得」，答對越多次題型越難，最後考拼字。每次練習的選項順序都會重新打亂；干擾選項不夠時，會從同一本的其他字補。AI 給的干擾選項如果常常比答案短（或長），看中文選英文、看解釋選單字、看單字選解釋會換上同一本裡長短不一樣的字，挑最長或最短的猜不到。</p><p>在該複習的時候答對，就升一級，下次隔 1、2、4、7、14 天再考；還沒到複習日就先練，只記下答對、不會提早升級。答錯就回到錯題本；要再答對兩次才離開，第二次要在隔天以後（當天可以先練一次）。隔 1、2、4 天都還記得（大約一週），就算熟練。</p></details>`;
+    const bankNote = `<details class="bank-note"><summary>${icon("info")}題庫怎麼出題？</summary><p>按「練習這本」，先選要怎麼考：看英選中、看中選英、看英文解釋（選單字或拼單字）、聽英拼字，或是混著出。拼出來的照平常的規則升級；用選的比較簡單，看英選中、看中選英最多幫一個字升到第 2 級，看英文解釋選單字最多到第 3 級。</p><p>不想選就按「幫我選」：每個字有 6 種題型（看單字選解釋、看解釋選單字、看中文選英文、例句填空、聽發音選字、拼字），新的字先考「認得」，答對越多次題型越難，最後考拼字。</p><p>每次練習的選項順序都會重新打亂；干擾選項不夠時，會從同一本的其他字補。AI 給的干擾選項如果常常比答案短（或長），看中文選英文、看解釋選單字、看單字選解釋會換上同一本裡長短不一樣的字，挑最長或最短的猜不到。</p><p>在該複習的時候答對，就升一級，下次隔 1、2、4、7、14 天再考；還沒到複習日就先練，只記下答對、不會提早升級。答錯就回到錯題本；要再答對兩次才離開，第二次要在隔天以後（當天可以先練一次）。隔 1、2、4 天都還記得（大約一週），就算熟練。</p></details>`;
     const words = `<section aria-labelledby="words-title"><div class="section-title"><h2 id="words-title">${icon("cards")}單字表</h2></div>${pickBar}<div class="word-list" id="word-list">${doc.words.map((w) => wordRowHTML(w, editing ? null : recs, editing, editing, canPick ? wordPick.ids : null)).join("")}</div>${editing ? `<details class="add-word"><summary>${icon("plus")}手動新增單字</summary><div id="add-word-area"></div></details>` : ""}</section>`;
     if (editing)
       main.innerHTML =
@@ -5642,11 +6037,8 @@
           `${E(doc.set.grade)} · ${doc.words.length} 個字`,
           `${icon("list")}單字表`,
         ).replace("</header>", `<span class="vs-fan ph-fan" aria-hidden="true" lang="en">${doc.words.slice(0, 3).map((w) => `<i>${E(w.word)}</i>`).join("")}</span></header>`) +
-        `<div class="stack"><section class="card set-panel"><div class="set-actions">${st ? `<button id="set-practice" class="big">${icon("play")}練習這本</button>` : '<a class="button big" href="#vocab">先選擇是誰在學習</a>'}</div>${stats ? `<div class="set-stats"><p class="muted" style="margin-bottom:8px">${E(st.name)}：${statLine(stats)}</p>${segBarHTML(stats)}${legendHTML()}</div>` : ""}${bankNote}</section>${words}<p class="vocab-parent">家長：<a href="${Lock.required() ? unlockHref(route) : "#" + route}">${Lock.required() ? icon("lock") : ""}修改這本單字本、印練習卷</a></p></div>`;
+        `<div class="stack"><section class="card set-panel"><div class="set-actions">${st ? `<a id="set-practice" class="button big" href="${testHref("set:" + id)}">${icon("play")}練習這本</a>` : '<a class="button big" href="#vocab">先選擇是誰在學習</a>'}</div>${stats ? `<div class="set-stats"><p class="muted" style="margin-bottom:8px">${E(st.name)}：${statLine(stats)}</p>${segBarHTML(stats)}${legendHTML()}</div>` : ""}${bankNote}</section>${words}<p class="vocab-parent">家長：<a href="${Lock.required() ? unlockHref(route) : "#" + route}">${Lock.required() ? icon("lock") : ""}修改這本單字本、印練習卷</a></p></div>`;
     bindSpeak();
-    button("set-practice", () =>
-      startVocab({ mode: "set", setId: id, back: { href: "#vocab/set/" + encodeURIComponent(id), label: "回到單字表" } }),
-    );
     button("set-export", () =>
       download(
         L.VocabExport.filename(set),
@@ -5789,8 +6181,8 @@
     };
   }
   // ---------- 資料管理 ----------
-  // ---------- 每日五字（自學） ----------
-  // 大人和小孩都可以自學：每天從選好的領域學 5 個新字，每個字先認識、再用它造一個句子；
+  // ---------- 每日新字（自學） ----------
+  // 大人和小孩都可以自學：每天從選好的領域學 3 個新字，每個字先認識、再用它造一個句子；
   // 寫好可以請 AI 批改，也可以自己檢查。學過的字隔天開始複習（題目畫面和單字練習共用）。
   const Daily = L.Daily;
   const DOMAIN_TONES = { ai: "sky", business: "sun", procurement: "teal", indirect: "plum" };
@@ -5818,7 +6210,7 @@
     const [y, m, d] = k.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" });
   }
-  // 程度和領域的設定（第一次使用時是整頁，之後收在每日五字頁面下方）
+  // 程度和領域的設定（第一次使用時是整頁，之後收在每日新字頁面下方）
   function dailyFormHTML(ln, first) {
     const level = ln ? ln.level : Daily.defaultLevel(L.Profiles.roleOf(currentStudent()));
     const all = Daily.domains(state);
@@ -6002,7 +6394,7 @@
       const started = !Daily.today(state, st.id).planned;
       notice(
         first
-          ? "設定好了！今天的 5 個字已經排好。"
+          ? "設定好了！今天的新字已經排好。"
           : started
             ? "設定已儲存。今天開始練的字不變，接下來會照新的設定挑字。"
             : "設定已儲存，今天的字已經照新的設定重新排好。",
@@ -6011,7 +6403,7 @@
     });
   }
   function dailySetup(st) {
-    main.innerHTML = `<section class="daily-page d-first">${pageHead(`${E(st.name)}，每天 5 個字，用它們造句`, "大人和小孩都可以自學。先選程度和想學的領域，之後隨時可以修改。", `${icon("pencil")}每日五字`)}<ol class="d-how" aria-label="每天怎麼練"><li><b>認識 5 個字</b><span>聽發音，看例句和中文意思。</span></li><li><b>每個字造一個句子</b><span>寫你自己的句子，寫越多記越牢。</span></li><li><b>看看寫得對不對</b><span>請 AI 批改，或自己檢查。學過的字隔天開始複習。</span></li></ol>${dailyFormHTML(null, true)}</section>`;
+    main.innerHTML = `<section class="daily-page d-first">${pageHead(`${E(st.name)}，每天 ${Daily.SIZE} 個新字，用它們造句`, "大人和小孩都可以自學。先選程度和想學的領域，之後隨時可以修改。", `${icon("pencil")}每日新字`)}<ol class="d-how" aria-label="每天怎麼練"><li><b>認識 ${Daily.SIZE} 個字</b><span>聽發音，看例句和中文意思。</span></li><li><b>每個字造一個句子</b><span>寫你自己的句子，寫越多記越牢。</span></li><li><b>看看寫得對不對</b><span>請 AI 批改，或自己檢查。學過的字隔天開始複習。</span></li></ol>${dailyFormHTML(null, true)}</section>`;
     bindDailySetup(() => {
       dailyHome();
       window.scrollTo(0, 0);
@@ -6019,7 +6411,7 @@
       if (h) h.focus({ preventScroll: true });
     });
   }
-  // 句子本裡的一句（每日五字首頁的「最近寫的句子」也用）
+  // 句子本裡的一句（每日新字首頁的「最近寫的句子」也用）
   function bookItemHTML(x, idx) {
     const chips = x.k
       .map((k) => {
@@ -6030,6 +6422,12 @@
     const fb = x.fb;
     return `<li class="db-item${fb ? " v-" + fb.v : ""}"><div class="db-head">${chips}${x.kind === "mix" ? '<span class="badge soft">挑戰句</span>' : ""}${fb ? `<span class="d-verdict v-${fb.v}">${Daily.VERDICTS[fb.v]}</span>` : ""}</div><p class="db-text"><span lang="en">${E(x.text)}</span>${speakButton(x.text)}</p>${usedChunkHTML(x, "db-chunk")}${x.was ? `<p class="db-was"><span class="db-label">原本寫的</span><span lang="en">${E(x.was)}</span></p>` : ""}${fb && !fb.ok && fb.c !== x.text ? `<p class="db-fixed"><span class="db-label">改好的句子</span><span lang="en">${E(fb.c)}</span></p>` : ""}${fb ? `<p class="db-note">${E(fb.n)}</p>` : ""}</li>`;
   }
+  // 選的領域還有幾個沒學過的字：明天有幾個、一共還剩幾個（最多數到 7；不算正在學的這一組）
+  function dailyLeft(ln, now, words = []) {
+    const list = Daily.pickWords(state, ln, 7, Daily.addDays(Daily.dayKey(now), 1), new Set(words.map((w) => w.k)));
+    return { n: list.length, tomorrow: Math.min(Daily.SIZE, list.length) };
+  }
+  const tomorrowLine = (left) => (left.tomorrow ? `明天會有 ${left.tomorrow} 個新字。` : "選的領域都學完了，加一個領域，明天才有新的字。");
   function dailyHome() {
     updateStudentChip();
     const st = currentStudent();
@@ -6060,34 +6458,37 @@
       )
       .join("");
     let title, lead, cta;
+    const left = dailyLeft(ln, now, set.words);
+    // 快學完了先說一聲，不要等到哪天突然沒有字；做完今天的，上面那一句已經說了
+    const few = !total || left.n > 6 || (!left.n && finished) ? "" : `<p class="d-few">${icon("info")}<span>${left.n ? `選的領域只剩 ${left.n} 個新字` : "選的領域只剩今天這一組新字"}，可以先加一個領域</span></p>`;
     const domainsButton = `<button type="button" class="quiet d-cta-domains" data-open-settings="domains">${icon("gear")}修改領域</button>`;
     if (!total) {
       title = "選的領域裡沒有新的字了";
       lead = E(Daily.NO_MORE);
       cta = `<button type="button" class="secondary" data-open-settings>${icon("gear")}選別的領域</button><a class="button secondary" href="${Lock.required() ? unlockHref("daily/custom") : "#daily/custom"}" data-custom-fresh>${icon(Lock.required() ? "lock" : "plus")}自選領域</a>`;
     } else if (finished) {
-      title = extra ? "又多學了 5 個字！" : "今天的 5 個字完成了！";
+      title = extra ? `又多學了 ${total} 個字！` : `<span class="ph">今天的 ${total} 個字</span><span class="ph">完成了！</span>`;
       lead =
         sum.streak >= 2
-          ? `已經連續 ${sum.streak} 天達成目標。明天會有新的 5 個字。`
-          : "明天會有新的 5 個字。想多練一點，可以再練五個字。";
-      cta = `<button id="d-more" class="secondary">${icon("plus")}再練五個字</button><button id="d-open" class="quiet">看看今天的句子</button><a class="button quiet" href="#listen/daily-today">${icon("headphones")}放著聽</a>${domainsButton}`;
+          ? `已經連續 ${sum.streak} 天達成目標。${tomorrowLine(left)}`
+          : `${tomorrowLine(left)}想多練一點，先複習舊字，會記得更牢。`;
+      cta = `${left.n ? `<button id="d-more" class="secondary">${icon("plus")}再學 ${left.tomorrow} 個新字</button>` : ""}<button id="d-open" class="quiet">看看今天的句子</button><a class="button quiet" href="#listen/daily-today">${icon("headphones")}放著聽</a>${domainsButton}`;
     } else {
-      title = extra ? `${E(st.name)}，再練五個字` : `${E(st.name)}，今天的 5 個字`;
+      title = extra ? `${E(st.name)}，再學 ${total} 個字` : `${E(st.name)}，今天的 ${total} 個字`;
       lead = written
         ? `已經寫了 ${written} / ${total} 句，寫完就完成了。`
         : "每個字先認識一下，再用它造一個句子。";
       cta = `<button id="d-start" class="big">${written === 0 ? "開始造句" : written < total ? "繼續造句" : "看看我的句子"} ${icon("arrow")}</button><a class="button quiet" href="#listen/daily-today">${icon("headphones")}放著聽</a>${domainsButton}`;
     }
     const date = now.toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" });
-    const hero = `<section class="d-today${finished ? " is-finished" : ""}" aria-labelledby="d-title"><div class="d-today-head"><p class="kicker">${icon("pencil")}每日五字<span class="d-date">${E(date)}</span></p><h1 id="d-title" tabindex="-1">${ph(title)}</h1><p class="lead">${lead}</p></div>${total ? `<ol class="d-slips" aria-label="${extra ? "這一組的字" : "今天的字"}">${slips}</ol>` : ""}<div class="actions d-cta">${cta}</div>${finished ? `<div class="d-seal" aria-hidden="true">${Art.stamp("完成")}</div>` : ""}</section>`;
+    const hero = `<section class="d-today${finished ? " is-finished" : ""}" aria-labelledby="d-title"><div class="d-today-head"><p class="kicker">${icon("pencil")}每日新字<span class="d-date">${E(date)}</span></p><h1 id="d-title" tabindex="-1">${ph(title)}</h1><p class="lead">${lead}</p></div>${total ? `<ol class="d-slips${total <= 3 ? " is-few" : ""}" style="--n:${total}" aria-label="${extra ? "這一組的字" : "今天的字"}">${slips}</ol>` : ""}<div class="actions d-cta">${cta}</div>${few}${finished ? `<div class="d-seal" aria-hidden="true">${Art.stamp("完成")}</div>` : ""}</section>`;
     const next = sum.due ? null : Daily.nextDue(state, st.id, now);
     const review = `<article class="card d-review${sum.due ? " is-due" : ""}"><h2>${icon("refresh")}複習</h2>${
       sum.due
-        ? `<p class="big-num"><b>${sum.due}</b><span>個字等你複習</span></p><div class="actions"><button id="d-review"${finished || !total ? ' class="big"' : ' class="secondary"'}>開始複習 ${icon("arrow")}</button></div>`
-        : `<p>${sum.learned ? `今天沒有要複習的字。${next ? `下次複習是${dueDayText(next)}。` : ""}` : "完成今天的字以後，這些字隔天會回來複習，記得更牢。"}</p>`
+        ? `<p class="big-num"><b>${Math.min(L.Today.SIZE, sum.due)}</b><span>個舊字，大約 ${L.Today.minutes(Math.min(L.Today.SIZE, sum.due))} 分鐘</span></p>${sum.due > L.Today.SIZE ? '<p class="d-queue">其他的在後面排隊，每天會輪到幾個。</p>' : ""}<div class="actions"><button id="d-review"${finished || !total ? ' class="big"' : ' class="secondary"'}>開始複習 ${icon("arrow")}</button>${sum.learned >= 4 ? `<a class="button quiet" href="#vocab/test/daily">${icon("target")}單字測驗</a>` : ""}</div>`
+        : `<p>${sum.learned ? `今天沒有要複習的字。${next ? `下次複習是${dueDayText(next)}。` : ""}` : "完成今天的字以後，這些字隔天會回來複習，記得更牢。"}</p>${sum.learned >= 4 ? `<div class="actions"><a class="button secondary" href="#vocab/test/daily">${icon("target")}單字測驗</a></div>` : ""}`
     }<dl class="d-totals"><div><dt>學過的字</dt><dd>${sum.learned}</dd></div><div><dt>寫過的句子</dt><dd>${sum.sentences}</dd></div><div><dt>熟練的字</dt><dd>${sum.mastered}</dd></div></dl></article>`;
-    const week = `<article class="card d-week"><h2>${icon("calendar")}這週</h2>${sum.goalDays ? `<p class="big-num"><b>${sum.streak >= 2 ? sum.streak : sum.goalDays}</b><span>${sum.streak >= 2 ? "天連續達成目標" : "天達成目標"}</span></p>` : ""}${weekHTML(Daily.week(ln, now))}${sum.goalDays ? "" : '<p class="d-week-line">完成今天的 5 個字，就會亮一格。</p>'}</article>`;
+    const week = `<article class="card d-week"><h2>${icon("calendar")}這週</h2>${sum.goalDays ? `<p class="big-num"><b>${Daily.week(ln, now).filter((x) => x.on).length}</b><span>天學完新字</span></p><p class="d-week-line">${sum.streak >= 2 ? `已經連續 ${sum.streak} 天。` : `從開始到現在，一共 ${sum.goalDays} 天。`}</p>` : ""}${weekHTML(Daily.week(ln, now))}${sum.goalDays ? "" : '<p class="d-week-line">學完今天的新字，就會亮一格。</p>'}</article>`;
     const recent = ln.sentences.slice(-3).reverse();
     const book = `<section class="d-recent" aria-labelledby="d-recent-title"><div class="section-title"><h2 id="d-recent-title">${icon("chat")}最近寫的句子</h2></div>${recent.length ? `<ul class="db-list">${recent.map((x) => bookItemHTML(x, idx)).join("")}</ul><p class="d-more-link"><a href="#daily/book">打開我的句子本（${ln.sentences.length} 句）${icon("arrow")}</a></p>` : '<p class="muted">寫過的句子都會收在這裡，之後可以回來讀。</p>'}</section>`;
     const names = Daily.chosen(state, ln).map((d) => d.name).join("、");
@@ -6113,7 +6514,7 @@
       const index = mutate((s) => Daily.addSet(s, st.id, t.day));
       open(0, index);
     });
-    button("d-review", () => startDailyReview());
+    button("d-review", () => startDailyReview({ size: L.Today.SIZE }));
     main.querySelectorAll("[data-open-settings]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -6132,7 +6533,7 @@
       }),
     );
   }
-  // 複習：題目畫面和單字練習共用（js/vocab-engine.js 出題，紀錄寫在每日五字裡）
+  // 複習：題目畫面和單字練習共用（js/vocab-engine.js 出題，紀錄寫在每日新字裡）
   function startDailyReview(opts = {}) {
     const st = currentStudent();
     if (!st) throw Error("請先點選是誰在學習。");
@@ -6148,7 +6549,7 @@
       vocabSession = null;
       throw Error("目前沒有要複習的字。");
     }
-    vocabSession.back = { href: "#daily", label: "回到每日五字" };
+    vocabSession.back = { href: "#daily", label: "回到每日新字" };
     const recs = Daily.reviewRecords(state, st.id);
     vocabSession.before = {};
     for (const q of vocabSession.items)
@@ -6215,7 +6616,7 @@
           `<li><button type="button" class="ds-dot${w.sentences.length ? " on" : ""}${j === active ? " now" : ""}" data-ds-go="${j}" aria-label="第 ${j + 1} 個字 ${E(w.word)}${w.sentences.length ? "（已造句）" : ""}"${j === active ? ' aria-current="step"' : ""}><span class="ds-dot-word" lang="en">${E(w.word)}</span><span class="ds-dot-num" aria-hidden="true">${j + 1}</span></button></li>`,
       )
       .join("");
-    return `<div class="quiz-top ds-top"><a class="quiz-close" href="#daily" aria-label="回到每日五字" title="回到每日五字">${icon("x")}</a><ol class="ds-dots" aria-label="這一組的字">${dots}<li><button type="button" class="ds-dot ds-dot-sum${active === "sum" ? " now" : ""}" data-ds-go="sum" aria-label="看看我的句子"${active === "sum" ? ' aria-current="step"' : ""}>${icon("list")}</button></li></ol><span class="quiz-count" aria-label="已經造句 ${written} 個字，共 ${total} 個字">${written} / ${total}</span><span class="quiz-who">${avatar(st)}<span class="chip-name">${E(st.name)}</span></span></div>`;
+    return `<div class="quiz-top ds-top"><a class="quiz-close" href="#daily" aria-label="回到每日新字" title="回到每日新字">${icon("x")}</a><ol class="ds-dots" aria-label="這一組的字">${dots}<li><button type="button" class="ds-dot ds-dot-sum${active === "sum" ? " now" : ""}" data-ds-go="sum" aria-label="看看我的句子"${active === "sum" ? ' aria-current="step"' : ""}>${icon("list")}</button></li></ol><span class="quiz-count" aria-label="已經造句 ${written} 個字，共 ${total} 個字">${written} / ${total}</span><span class="quiz-who">${avatar(st)}<span class="chip-name">${E(st.name)}</span></span></div>`;
   }
   // 頂端的字：換到另一個字（或看看我的句子）之前，先把正在寫的句子存起來
   function bindDailyTop(beforeLeave) {
@@ -6951,8 +7352,8 @@
     const finish = !total
       ? `<p class="tip">${E(Daily.NO_MORE)}</p>`
       : set.done
-        ? `<div class="ds-finished">${icon("check")}<span>這一組已經完成了。改寫或再造新的句子一樣會存下來。</span><a class="button secondary" href="#daily">回到每日五字</a></div>`
-        : `<div class="ds-finish"><button id="ds-finish" class="big">${icon("check")}${dailyView.set ? "完成這 5 個字" : "完成今天的 5 個字"}</button><p class="muted">${missing ? `還有 ${missing} 個字沒有造句，寫完才能完成。` : "完成以後，這些字明天開始會回來複習。"}</p></div>`;
+        ? `<div class="ds-finished">${icon("check")}<span>這一組已經完成了。改寫或再造新的句子一樣會存下來。</span><a class="button secondary" href="#daily">回到每日新字</a></div>`
+        : `<div class="ds-finish"><button id="ds-finish" class="big">${icon("check")}${dailyView.set ? `完成這 ${set.words.length} 個字` : `完成今天的 ${set.words.length} 個字`}</button><p class="muted">${missing ? `還有 ${missing} 個字沒有造句，寫完才能完成。` : "完成以後，這些字明天開始會回來複習。"}</p></div>`;
     main.innerHTML = `<div class="daily-session">${dailyTop(st, set, "sum")}<section class="ds-sum${fresh ? " enter" : ""}"><header class="ds-sum-head"><h1 tabindex="-1">${set.done ? "這一組的句子" : "看看我的句子"}</h1><p class="lead">${missing ? `還有 ${missing} 個字沒有造句，寫完就能完成。` : "讀一讀、聽一聽，再請 AI 看看，或自己檢查。"}</p></header><ol class="ds-list">${items}</ol>${mixHTML}${check}${finish}</section></div>`;
     bindSpeak();
     bindDailyTop(null);
@@ -7125,21 +7526,32 @@
     if (!html) return "";
     return `<section class="ds-done-map" aria-labelledby="ds-map-title"><h2 id="ds-map-title">${icon("map")}今天的字住在哪一區？</h2>${html}<p class="ds-done-map-link"><a href="#daily/map">打開我的單字地圖 ${icon("arrow")}</a></p></section>`;
   }
+  // 新字學完了，值得高興的事：認識了幾個、寫了幾句、今天的路走完了
+  function dailyGlad(p, set, count, extra, fresh) {
+    const list = [];
+    if (p.done && !extra) list.push({ id: "perfect", word: "", text: "今天的路，從頭走到尾了", tell: "你今天的路，從頭走到尾了" });
+    list.push({ id: "mastered", word: "", text: `認識了 ${set.words.length} 個新字`, tell: `你今天認識了 ${set.words.length} 個新字` });
+    if (count) list.push({ id: "letters", word: "", text: `自己寫了 ${count} 個句子`, tell: `你自己寫了 ${count} 個英文句子` });
+    const w = set.words[set.words.length - 1];
+    return L.Joy.glad(list, { fresh, ask: w ? `${w.word} 是什麼意思？你寫的句子念給我聽` : "" });
+  }
   function dailyDoneView(st, v, set) {
     const fresh = dailyFresh(`${v.day}|${dailyView.set}|done`);
     const ln = Daily.learner(state, st.id);
     const sum = Daily.stats(state, st.id, new Date());
     const extra = dailyView.set > 0;
     const count = ln.sentences.filter((x) => x.day === v.day).length;
+    const left = dailyLeft(ln, new Date(), set.words);
     const lead =
-      (sum.streak >= 2 ? `已經連續 ${sum.streak} 天達成目標！` : "明天會有新的 5 個字。") +
+      (sum.streak >= 2 ? `已經連續 ${sum.streak} 天達成目標！` : tomorrowLine(left)) +
       `今天一共寫了 ${count} 個句子。`;
-    main.innerHTML = `<div class="daily-session"><section class="card ds-done${fresh ? " fresh" : ""}"><div class="ds-done-hero">${Art.mascot("cheer")}${Art.stamp("完成")}<h1 tabindex="-1">${extra ? "又學會 5 個字了！" : '<span class="ph">今天的 5 個字</span><span class="ph">完成了！</span>'}</h1><p class="lead">${lead}</p></div><ul class="ds-done-words">${set.words
+    const p = todayPlan(st);
+    main.innerHTML = `<div class="daily-session"><section class="card ds-done${fresh ? " fresh" : ""}">${extra ? "" : todayRoadHTML(p, fresh ? Math.max(0, p.at - 1) : null)}<div class="ds-done-hero">${extra ? Art.mascot("cheer") + Art.stamp("完成") : ""}<h1 tabindex="-1">${extra ? `又學會 ${set.words.length} 個字了！` : `<span class="ph">今天的 ${set.words.length} 個字</span><span class="ph">完成了！</span>`}</h1><p class="lead">${lead}</p></div><ul class="ds-done-words">${set.words
       .map(
         (w) =>
           `<li class="tone-${domainTone(w.domain)}"><span class="ds-done-word" lang="en">${E(w.word)}</span><small>${E(w.entry ? w.entry.zh : "")}</small>${speakButton(w.word)}</li>`,
       )
-      .join("")}</ul><p class="muted ds-done-note">這些字明天開始會回來複習。寫過的句子都收在句子本裡。</p>${doneMapHTML(st, set)}<div class="actions center"><a class="button secondary" href="#daily/guess">${icon("target")}和小 AI 比填空</a><a class="button secondary" href="#play">${icon("gamepad")}玩小遊戲</a><button id="ds-more" class="secondary">${icon("plus")}再練五個字</button>${sum.due ? `<button id="ds-review" class="secondary">${icon("refresh")}複習 ${sum.due} 個字</button>` : ""}<a class="button big" href="#daily">回到每日五字</a>${L.Stamps ? `<a class="button quiet" href="#stamps">${icon("trophy")}看集章本</a>` : ""}</div></section></div>`;
+      .join("")}</ul><p class="muted ds-done-note">這些字明天開始會回來複習。寫過的句子都收在句子本裡。</p>${dailyGlad(p, set, count, extra, fresh)}<div class="actions center ds-done-go">${extra ? '<a class="button big" href="#daily">回到每日新字</a>' : todayNextHTML(p)}</div>${doneMapHTML(st, set)}<nav class="actions center ds-done-more" aria-label="還想多練"><a class="button quiet" href="#daily/guess">${icon("target")}和小 AI 比填空</a><a class="button quiet" href="#play">${icon("gamepad")}玩小遊戲</a>${left.n ? `<button id="ds-more" class="quiet">${icon("plus")}再學 ${left.tomorrow} 個新字</button>` : ""}${L.Stamps ? `<a class="button quiet" href="#stamps">${icon("trophy")}看集章本</a>` : ""}</nav></section></div>`;
     bindSpeak();
     bindWordMap(main, L.WordMap.atlas(state, st.id, new Set(set.words.map((w) => w.k))));
     button("ds-more", () => {
@@ -7147,7 +7559,7 @@
       dailyView = { sid: st.id, day: v.day, set: index, step: 0, shown: null };
       dailySession();
     });
-    button("ds-review", () => startDailyReview());
+    bindToday(main);
     dailyFocus(".ds-done h1", fresh);
   }
   // ---------- 我的句子本 ----------
@@ -7206,16 +7618,16 @@
             return `<li class="tone-${domainTone(hit.domain)}"><span class="db-word" lang="en">${E(hit.entry.word)}</span><small>${E(hit.entry.zh)}</small><span class="badge st-${status}">${statusText2[status]}</span><small class="muted">${due ? "今天要複習" : `下次複習：${dueDayText(r.due)}`}</small></li>`;
           })
           .join("")}</ul>`
-      : '<p class="muted">完成第一組 5 個字以後，學過的字會列在這裡。</p>';
+      : '<p class="muted">學完第一組新字以後，學過的字會列在這裡。</p>';
     const knownHTML = known.length
       ? `<h3>按過「我已經會了」的字</h3><ul class="db-known">${known
           .map(({ k, hit }) => `<li><span lang="en">${E(hit ? hit.entry.word : k.slice(2))}</span><button type="button" class="quiet small" data-unknow="${E(k)}">放回去練習</button></li>`)
           .join("")}</ul>`
       : "";
     main.innerHTML =
-      crumbTo("#daily", "每日五字") +
+      crumbTo("#daily", "每日新字") +
       pageHead("我的句子本", "每一句都是自己寫的。被 AI 改過的句子，可以再讀一次改好的寫法。", `${icon("chat")}${E(st.name)}的句子`, "book") +
-      `<div class="stack daily-book">${ln.sentences.length ? chips + (days || '<p class="muted">沒有符合的句子。</p>') + (list.length > shown.length ? `<div class="actions center"><button type="button" id="book-more" class="secondary">再顯示 ${Math.min(60, list.length - shown.length)} 句</button></div>` : "") : `<div class="empty">${Art.mascot("curious")}<h2>還沒有句子</h2><p class="muted">到每日五字學今天的 5 個字，寫下的句子都會收在這裡。</p><div class="actions center"><a class="button" href="#daily">去每日五字</a></div></div>`}<details class="drawer db-learned"><summary>${icon("cards")}<span>學過的字（${learned.length}）</span></summary><div class="drawer-body">${learned.length ? `<p class="db-map-link"><a href="#daily/map">${icon("map")}看單字地圖：意思相近的字住在同一區</a></p>` : ""}${wordsHTML}${knownHTML}</div></details></div>`;
+      `<div class="stack daily-book">${ln.sentences.length ? chips + (days || '<p class="muted">沒有符合的句子。</p>') + (list.length > shown.length ? `<div class="actions center"><button type="button" id="book-more" class="secondary">再顯示 ${Math.min(60, list.length - shown.length)} 句</button></div>` : "") : `<div class="empty">${Art.mascot("curious")}<h2>還沒有句子</h2><p class="muted">到每日新字學今天的字，寫下的句子都會收在這裡。</p><div class="actions center"><a class="button" href="#daily">去每日新字</a></div></div>`}<details class="drawer db-learned"><summary>${icon("cards")}<span>學過的字（${learned.length}）</span></summary><div class="drawer-body">${learned.length ? `<p class="db-map-link"><a href="#daily/map">${icon("map")}看單字地圖：意思相近的字住在同一區</a></p>` : ""}${wordsHTML}${knownHTML}</div></details></div>`;
     bindSpeak();
     main.querySelectorAll("[data-book-filter]").forEach(
       (b) =>
@@ -7296,11 +7708,10 @@
     host.appendChild(box);
     setTimeout(() => box.remove(), 1500);
   }
-  // ---------- 鼓勵（2026-11-27，js/cheer.js）：答對的稱讚、連續答對、獎牌 ----------
-  // 答對時有人出來稱讚（說說、小機器人、貼紙或印章），配上一種動畫（星星、愛心、煙火圈、泡泡、彩虹、字跳舞），
-  // 說的話照這一題真的發生的事挑，最近用過的不會馬上再出現；連對 3、5、10 題撒彩帶；
-  // 結果頁照成績給獎牌、慶祝（彩帶、煙火、氣球輪流）、破紀錄有緞帶。
-  // 稱讚只說真的發生的事（見 js/cheer.js）。系統設定減少動態時，只有文字和圖，不跑動畫、不撒彩帶。
+  // ---------- 鼓勵（2026-11-27，2026-12-24 大改）：答對的稱讚、連續答對、獎牌 ----------
+  // 說什麼、說說做什麼動作在 js/cheer.js；畫面（說說、紅筆圈、飛到進度條的星星、擊掌）在 js/joy.js。
+  // 結果頁照成績給獎牌、慶祝（彩帶、煙火、氣球輪流）、破紀錄有緞帶、值得高興的事、跟家人擊掌。
+  // 稱讚只說真的發生的事（見 js/cheer.js）。系統設定減少動態時，只有文字和擺好姿勢的圖。
   const Cheer = L.Cheer;
   const cheerTone = (st) => Cheer.tone(st || currentStudent());
   const cheerSeen = Cheer.history(); // 最近說過的話、用過的樣子（整個 App 共用）
@@ -7317,6 +7728,19 @@
     const t = ctx.tone || cheerTone(st);
     return Cheer.praise({ ...ctx, tone: t, name: t === "kid" && st ? st.name : "", likes: likesOf(st), recent: cheerSeen });
   }
+  const cheerWho = () => {
+    const st = currentStudent();
+    return { name: st ? st.name : "", tone: cheerTone(st) };
+  };
+  L.Joy.setup({ say: cheerSay, who: cheerWho });
+  // 家人的聲音只放給小孩聽；試用的時候不放
+  if (L.Voices)
+    L.Voices.setup({
+      who: () => {
+        const st = currentStudent();
+        return { sid: st ? st.id : "", kid: Boolean(st) && !TRIAL && !L.Profiles.isAdult(st) };
+      },
+    }); // 國小教室、動腦、數學……也說一樣的話（js/units-ui.js、js/brain.js）
   // 一次練習（或一局遊戲）的連對：{ n 現在連對幾題, best 最多, miss 上一題答錯 }
   const cheerRun = () => ({ n: 0, best: 0, miss: false });
   // 答完一題：更新連對；答對時回傳要說的話（記在題目上，重畫時同一句、同一個樣子）
@@ -7329,7 +7753,7 @@
     if (!correct) return null;
     return cheerSay({ ...ctx, streak: s.n, back: ctx.back === undefined ? back : ctx.back });
   }
-  // 這個字的複習紀錄（每日五字、小遊戲記在 Daily；單字本記在 Vocab）
+  // 這個字的複習紀錄（每日新字、小遊戲記在 Daily；單字本記在 Vocab）
   function wordRec(sid, k, daily = true) {
     try {
       const recs = daily ? L.Daily.reviewRecords(state, sid) : L.Vocab.records(state, sid);
@@ -7338,59 +7762,45 @@
       return null;
     }
   }
-  // 答對時可以說的真的紀錄：上次答錯、第一次答、一共答對幾次、這次升級成熟練（沒記下來就什麼都不說）
-  function wordFacts(prev, now) {
+  // 這個字上一次出現是幾天前（每日新字和單字本兩邊都看，比較近的那一次）；從來沒有就是 0
+  function gapOf(sid, k, now = new Date()) {
+    const days = [wordRec(sid, k, true), wordRec(sid, k, false)]
+      .filter((r) => r && r.seen > 0 && r.last)
+      .map((r) => {
+        const d = new Date(r.last);
+        return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      })
+      .filter((n) => Number.isFinite(n) && n >= 0);
+    return days.length ? Math.min(...days) : 0;
+  }
+  // 答對時可以說的真的紀錄：上次答錯、以前錯過幾次、隔了幾天、第一次答、一共答對幾次、這次升級成熟練（沒記下來就什麼都不說）
+  function wordFacts(prev, now, gap = 0) {
     if (!now || now.lastResult !== true) return {};
+    const was = L.Vocab.status(prev),
+      is = L.Vocab.status(now);
     return {
       fixed: Boolean(prev && prev.seen > 0 && prev.lastResult === false),
+      wrong: prev ? Number(prev.wrong) || 0 : 0,
+      gap,
       firstSeen: !prev || !prev.seen,
       times: now.right,
-      mastered: L.Vocab.status(now) === "mastered" && L.Vocab.status(prev) !== "mastered",
+      mastered: is === "mastered" && was !== "mastered",
+      left: was === "wrong" && is !== "wrong", // 錯題本裡沒有這個字了
     };
   }
-  // 答得很快（毫秒）：看中文選英文 3 秒、看解釋 5 秒、填空 6 秒、拼字 7 秒以內。聽的題目要先聽完，不算
-  const QUICK = { zh2en: 3000, en2def: 5000, def2en: 5000, cloze: 6000, spell: 7000 };
-  const isQuick = (type, ms) => Boolean(QUICK[type]) && ms > 0 && ms <= QUICK[type];
-  const STICKER_TINT = ["sun", "mint", "peach", "sky"]; // 貼紙的底色
-  // 稱讚的樣子。o.fresh：第一次畫（跳出來、跑動畫）；重畫的時候只有文字和圖。
-  // 字一個一個跳的時候，跳的字是 CSS 畫的（螢幕閱讀器和複製文字只會拿到一次完整的話）
-  // 誰出來：說說（不同動作）、小機器人、貼紙、印章
-  function cheerPic(c) {
-    const art = c.art || "mascot";
-    if (art === "robot") return Art.robot(c.pose || "happy");
-    if (art === "mascot") return Art.mascot(c.pose || "proud");
-    if (art === "sticker") return `<span class="ch-sticker sk-${STICKER_TINT[Cheer.STICKERS.indexOf(c.sticker) % STICKER_TINT.length] || "sun"}">${icon(c.sticker || "star")}</span>`;
-    if (art === "seal") return `<span class="ch-seal"><b>${E(c.seal)}</b></span>`;
-    return "";
+  const cheerHTML = (c, o) => L.Joy.card(c, o);
+  // 小遊戲答對了：紅筆圈起選的那一個、抓到的那一句、排好的字母
+  function penMark() {
+    const slots = Array.from(main.querySelectorAll(".lt-slots [data-lt-slot], .lt-slots .lt-slot"));
+    if (slots.length) L.Joy.mark(slots[0].parentElement, { box: slots });
+    else L.Joy.mark(main.querySelector("button.choice.correct, .sp-line.is-chosen"));
   }
-  function cheerHTML(c, o = {}) {
-    if (!c) return "";
-    const fresh = o.fresh !== false;
-    const moving = fresh && motion();
-    const art = c.art || "mascot";
-    const pic = cheerPic(c);
-    const chip = c.streak >= 2 ? `<span class="ch-streak${c.milestone ? " is-hot" : ""}">${icon("flame")}連對 ${c.streak}</span>` : "";
-    const say =
-      moving && c.style === "wave"
-        ? `<strong class="ch-say is-wave"><span class="visually-hidden">${E(c.text)}</span><span class="ch-wave" aria-hidden="true">${Array.from(c.text)
-            .map((ch, i) => `<span class="ch-ch" data-ch="${E(ch)}" style="--i:${i}"></span>`)
-            .join("")}</span></strong>`
-        : `<strong class="ch-say">${E(c.text)}</strong>`;
-    return `<div class="cheer lv-${c.level} art-${art}${c.style ? " st-" + c.style : ""}${fresh ? " is-new" : ""}">${pic ? `<span class="ch-art" aria-hidden="true">${pic}</span>` : ""}<p class="ch-text">${say}${chip}${c.note ? `<span class="ch-note">${E(c.note)}</span>` : ""}${c.sub ? `<span class="ch-sub">${icon("sparkle")}${E(c.sub)}</span>` : ""}</p>${moving ? fxHTML(c) : ""}</div>`;
-  }
-  // 動畫：星星噴出來、愛心飄上去、一圈一圈的煙火、泡泡往上冒、彩虹畫出來（字跳舞、貼紙、印章是文字和圖自己動）
-  function fxHTML(c) {
-    const big = c.level >= 2;
-    const n = { sparks: big ? 12 : 8, hearts: 6, rings: big ? 4 : 3, rise: big ? 10 : 8, rainbow: 1 }[c.style] || 0;
-    if (!n) return "";
-    const one = c.style === "hearts" ? `<i>${icon("heart")}</i>` : "<i></i>";
-    return `<span class="ch-fx fx-${c.style}" aria-hidden="true">${one.repeat(n)}</span>`;
-  }
-  // 連對 3 題起撒彩帶（一般答對是上面的動畫）
+  // 結果頁：值得高興的事（最多三件，都照真的紀錄）、跟家人擊掌。items：每一題 { word, ok, kind, letters, think, facts }；run：{ best }
+  const gladHTML = (items, run, o = {}) => L.Joy.glad(Cheer.highlights(items, run || {}), o);
+  const vocabGlad = (items, o) => gladHTML(items.map((q) => ({ word: q.word, ok: Boolean(q.result && q.result.correct), ...(q.did || {}) })), vocabSession.run, o);
+  // 連對 3 題起撒彩帶；5 題起是跟說說擊掌，按下去才噴
   function cheerBurst(host, c) {
-    if (!host || !c) return;
-    if (c.level >= 3) confetti(host, 30);
-    else if (c.level >= 2) confetti(host, 18);
+    if (host && c && c.level === 2) confetti(host, 18);
   }
   // 蓋章的畫面（集章本）還在的時候，等它關掉再做（最多等 6 秒）
   function afterStamp(fn) {
@@ -8073,7 +8483,7 @@
         : tie
           ? "你和小 AI 平手！"
           : "這次小 AI 贏了，再玩一次看看！";
-      const say = win ? "你好厲害！我要再多讀一點句子。" : tie ? "我們一樣厲害！" : "耶，我贏了！不過我是用猜的喔。";
+      const say = win ? "你贏了！我要再多讀一點句子。" : tie ? "我們猜對一樣多！" : "耶，我贏了！不過我是用猜的喔。";
       root.innerHTML = `<div class="tl-end"><div class="tg-final"><div class="tg-final-side is-me"><span class="tg-ava" aria-hidden="true">你</span><b>${s.me}</b><span>你</span></div><span class="tl-vs" aria-hidden="true">比</span><div class="tg-final-side is-ai"><span class="tg-final-bot" aria-hidden="true">${Art.robot(win ? "oops" : tie ? "happy" : "cheer")}</span><b>${s.ai}</b><span>小 AI</span></div></div><p class="tg-bubble is-end">${E(say)}</p><p class="tl-end-total">${fill ? `一共填了 ${s.n} 個空格。` : `一共猜了 ${s.n} 個字。`}</p>${(() => {
         const t = Cheer.tier(s.me, s.n, cheerTone());
         return t.medal ? `<div class="tl-end-medal">${medalHTML(t)}<p>你答對 <b>${s.me}</b> / ${s.n}</p></div>` : "";
@@ -8140,12 +8550,12 @@
     const c = TL.forState(state, st.id);
     const { specs, others, today } = guessSpecs(st);
     main.innerHTML =
-      `<div class="stack gm-page tl-page"><div class="gm-top"><a class="gm-back" href="#daily">${icon("back")}<span>每日五字</span></a><h1 class="gm-title" tabindex="-1">${L.PlayArt ? L.PlayArt.pic("guess") : icon("robot")}和小 AI 比填空</h1></div><section class="card tl-game" id="tl-game" aria-label="填空"></section><p class="gm-how">看整句的意思，選出空格裡的字。小 AI 也來填：它看空格前後的字，算哪個字放進去最像它讀過的句子。</p>${tlSourceHTML(c, today ? "要填的句子是今天的 5 個字的例句，空格就是今天的字。" : "今天還沒有字，先用 AI 小旅行的例句玩。", true)}</div>`;
+      `<div class="stack gm-page tl-page"><div class="gm-top"><a class="gm-back" href="#daily">${icon("back")}<span>每日新字</span></a><h1 class="gm-title" tabindex="-1">${L.PlayArt ? L.PlayArt.pic("guess") : icon("robot")}和小 AI 比填空</h1></div><section class="card tl-game" id="tl-game" aria-label="填空"></section><p class="gm-how">看整句的意思，選出空格裡的字。小 AI 也來填：它看空格前後的字，算哪個字放進去最像它讀過的句子。</p>${tlSourceHTML(c, today ? "要填的句子是今天的字的例句，空格就是今天的字。" : "今天還沒有字，先用 AI 小旅行的例句玩。", true)}</div>`;
     guessGame($("#tl-game"), specs, {
       mode: "fill",
       others,
       today,
-      end: `<a class="button secondary" href="#daily">回到每日五字</a><a class="button quiet" href="#ai-tour">${icon("rocket")}AI 小旅行</a>`,
+      end: `<a class="button secondary" href="#daily">回到每日新字</a><a class="button quiet" href="#ai-tour">${icon("rocket")}AI 小旅行</a>`,
     });
   }
 
@@ -8232,9 +8642,9 @@
     );
     if (!conts.some((x) => x.learned || x.today)) {
       main.innerHTML =
-        crumbTo("#daily", "每日五字") +
+        crumbTo("#daily", "每日新字") +
         head +
-        `<div class="empty">${Art.mascot("curious")}<h2>地圖還是空的</h2><p class="muted">完成第一組 5 個字以後，學過的字就會亮起來。</p><div class="actions center"><a class="button" href="#daily">去每日五字</a></div></div>`;
+        `<div class="empty">${Art.mascot("curious")}<h2>地圖還是空的</h2><p class="muted">學完第一組新字以後，學過的字就會亮起來。</p><div class="actions center"><a class="button" href="#daily">去每日新字</a></div></div>`;
       return;
     }
     const lands = conts
@@ -8244,7 +8654,7 @@
       })
       .join("");
     main.innerHTML =
-      crumbTo("#daily", "每日五字") +
+      crumbTo("#daily", "每日新字") +
       head +
       L.WordSea.html(conts, { E, mascot: Art.mascot("hello"), learned, total }) +
       `<div class="stack wm-page"><div class="wm-lands">${lands}</div><p class="wm-src"><span class="src-tag is-group">${icon("map")}內建分組</span><span>分區是 App 內建的主題分組（依意思和用途分好的），不是 AI 算的；自己加的領域，放在自己的那一區。</span></p></div>`;
@@ -8262,7 +8672,7 @@
         }),
     );
   }
-  // 完成今天的 5 個字時：今天的字住在哪一區（小地圖）
+  // 完成今天的字時：今天的字住在哪一區（小地圖）
   function wordMapCompactHTML(conts) {
     const areas = conts.flatMap((ct) => ct.areas.filter((a) => a.today).map((a) => ({ ct, a })));
     if (!areas.length) return "";
@@ -8311,7 +8721,7 @@
     }).join("");
     const goal = `<li class="tp-stop tp-goal${count === Tour.MAX ? " is-done is-next" : ""}" style="--x:${(((n - 0.5) * 100) / n).toFixed(2)};--y:${TOUR_Y[n - 1]}">${count === Tour.MAX ? here("cheer", "五站都走完了！") : ""}<span class="tp-pin"><span class="tp-node" aria-hidden="true">${icon("trophy")}</span><span class="tp-label"><small>終點</small><b>看懂 AI 了</b></span></span></li>`;
     main.innerHTML =
-      crumbTo("#daily", "每日五字") +
+      crumbTo("#daily", "每日新字") +
       pageHead("AI 小旅行：AI 是怎麼寫字的？", "跟著小 AI 走五站，每站幾分鐘：看懂 AI 怎麼讀字、猜字、寫字，也知道為什麼要檢查 AI 說的話。", `${icon("rocket")}玩一玩`, "tour") +
       `<div class="stack tour-home"><section class="card tour-trip" aria-labelledby="tour-trip-title"><div class="tour-trip-head"><div><h2 id="tour-trip-title">${count === Tour.MAX ? "五站都走完了！" : count ? `走完 ${count} / ${Tour.MAX} 站了` : "準備出發"}</h2><p>${count === Tour.MAX ? "想再玩一次，點任何一站都可以。" : "每一站玩一玩，再答對一題小問題，就算走完；走完一站會蓋一個「課程」章。"}</p></div>${next ? `<a class="button big" href="#ai-tour/${next}">${count ? `繼續：第 ${next} 站` : "從第 1 站出發"} ${icon("arrow")}</a>` : ""}</div><div class="tour-map">${tourPathSVG()}<ol class="tour-path">${stops}${goal}</ol></div></section><p class="tour-note">${icon("info")}<span>「真的算」是在這台裝置上真的算出來的；「示意」是 App 畫來說明想法的。每一站最下面都有「大人看更多」。</span></p></div>`;
   }
@@ -8520,7 +8930,7 @@
     return `<section class="card tour-words" aria-labelledby="tw-title"><h2 id="tw-title">${icon("cards")}這一站的英文字</h2><ul class="tw-list">${sx.words
       .map(
         (w) =>
-          `<li><span class="tw-en" lang="en">${E(w.en)}</span>${speakButton(w.en)}<span class="tw-zh"><span class="pos">${E(w.pos)}</span>${E(w.zh)}</span>${idx.has(L.Vocab.key(w.en)) ? '<span class="tw-bank">每日五字裡也有這個字</span>' : ""}</li>`,
+          `<li><span class="tw-en" lang="en">${E(w.en)}</span>${speakButton(w.en)}<span class="tw-zh"><span class="pos">${E(w.pos)}</span>${E(w.zh)}</span>${idx.has(L.Vocab.key(w.en)) ? '<span class="tw-bank">每日新字裡也有這個字</span>' : ""}</li>`,
       )
       .join("")}</ul></section>`;
   }
@@ -8675,7 +9085,7 @@
       .join("");
     const doneN = q.list.filter((x) => x.done).length;
     const foot = q.done ? (q.stamped ? "三個都完成了！蓋了一個「任務」章。" : "三個都完成了！") : "三個都完成，蓋一個「任務」章。";
-    return `<section class="card gm-quests${q.done ? " is-done" : ""}" aria-labelledby="gq-title"><div class="gq-head"><h2 id="gq-title">${icon("flag")}本週任務</h2><span class="gq-week">${weekLabel(q)}・完成 ${doneN} / 3</span></div><ol class="gq-list">${items}</ol><p class="gq-foot">${foot}<small>進度照真的紀錄算：每日五字完成的日子、造的句子、念的次數、練習過的字和玩過的遊戲。</small></p></section>`;
+    return `<section class="card gm-quests${q.done ? " is-done" : ""}" aria-labelledby="gq-title"><div class="gq-head"><h2 id="gq-title">${icon("flag")}本週任務</h2><span class="gq-week">${weekLabel(q)}・完成 ${doneN} / 3</span></div><ol class="gq-list">${items}</ol><p class="gq-foot">${foot}<small>進度照真的紀錄算：每日新字完成的日子、造的句子、念的次數、練習過的字和玩過的遊戲。</small></p></section>`;
   }
   function questStripHTML(q) {
     const doneN = q.list.filter((x) => x.done).length;
@@ -8714,7 +9124,7 @@
     return "";
   }
   function needSetupHTML() {
-    return `<div class="empty">${Art.mascot("curious")}<h2>先選程度和領域</h2><p class="muted">小遊戲的題目都從你選的領域裡的字來。先到每日五字選好程度和領域，學幾個字再來玩。</p><div class="actions center"><a class="button" href="#daily">去每日五字</a></div></div>`;
+    return `<div class="empty">${Art.mascot("curious")}<h2>先選程度和領域</h2><p class="muted">小遊戲的題目都從你選的領域裡的字來。先到每日新字選好程度和領域，學幾個字再來玩。</p><div class="actions center"><a class="button" href="#daily">去每日新字</a></div></div>`;
   }
   const NOT_ENOUGH = {
     riddle: "要有 3 個以上的字。",
@@ -8728,7 +9138,7 @@
     survival: "要先學幾個字。",
   };
   function notEnoughHTML(id) {
-    return `${gameTop(id)}<div class="empty">${Art.mascot("think")}<h2>還不夠字玩這個遊戲</h2><p class="muted">${E(NOT_ENOUGH[id])}</p><div class="actions center"><a class="button" href="#daily">去每日五字</a><a class="button secondary" href="#play">玩別的遊戲</a></div></div>`;
+    return `${gameTop(id)}<div class="empty">${Art.mascot("think")}<h2>還不夠字玩這個遊戲</h2><p class="muted">${E(NOT_ENOUGH[id])}</p><div class="actions center"><a class="button" href="#daily">去每日新字</a><a class="button secondary" href="#play">玩別的遊戲</a></div></div>`;
   }
   function truthHTML(adult = false) {
     const pic = adult ? "" : "<li><b>看圖猜字</b>：孩子學的字（入門和常用程度）有內建的圖，是用 ChatGPT 畫的，每張都有人看過：四張圖都對得上這個字，圖裡沒有英文字。太抽象、畫不出來的字不出這個遊戲。家長也可以自己加圖，確認過才會出題。</li>";
@@ -8746,7 +9156,7 @@
     const ln = Daily.learner(state, st.id);
     const head = pageHead("玩一玩", "用自己學的字玩遊戲。題目都從你選的領域裡的字來；答對算一次練習，答錯的字會回到要複習的字裡。", `${icon("gamepad")}${E(st.name)}的遊戲`, "play");
     if (!ln) {
-      main.innerHTML = crumbTo("#daily", "每日五字") + head + needSetupHTML();
+      main.innerHTML = crumbTo("#daily", "每日新字") + head + needSetupHTML();
       return;
     }
     const q = settleQuests(st);
@@ -8755,7 +9165,7 @@
       return `<li><a class="gm-card gm-tile" href="#play/${g.id}" style="--c:${L.PlayArt.tint(g.id)}">${L.PlayArt.pic(g.id)}<span class="gm-card-text"><b class="gm-card-name">${E(g.name)}</b><span class="gm-card-line">${E(g.line)}</span>${b ? `<span class="gm-card-best">${icon("trophy")}${E(b)}</span>` : ""}</span></a></li>`;
     }).join("") + `<li><button type="button" class="gm-card gm-tile" data-any-game style="--c:${L.PlayArt.tint("random")}">${L.PlayArt.pic("random")}<span class="gm-card-text"><b class="gm-card-name">幫我選</b><span class="gm-card-line">不知道玩什麼？丟一次骰子</span></span></button></li>`;
     main.innerHTML =
-      crumbTo("#daily", "每日五字") +
+      crumbTo("#daily", "每日新字") +
       head +
       `<div class="stack gm-hub">${q ? questsHTML(q) : ""}<section aria-labelledby="gm-list-title"><h2 class="gm-section" id="gm-list-title">${icon("gamepad")}小遊戲</h2><ul class="gm-grid">${cards}</ul></section>${aiPlayHTML(st, ln)}${truthHTML(L.Profiles.isAdult(st))}</div>`;
     bindAnyGame(st);
@@ -8893,7 +9303,9 @@
   const MATH_PREFS = L.Storage.KEY + ":mathlab"; // 這台裝置記得每個孩子選的年級、上次看的單元（不進資料備份）
   const GRADE_NAME = ["", "一年級", "二年級", "三年級", "四年級", "五年級", "六年級"];
   // 放在框框裡時藏起原網站的頁首（App 的上方那一條有返回和切換），和「意見回饋」（會打開 Google 表單，把孩子帶出 App）
-  const MATH_FRAME_CSS = ".site-header,.site-feedback-launcher,.site-feedback-dialog{display:none!important}";
+  const MATH_FRAME_CSS =
+    ".site-header,.site-feedback-launcher,.site-feedback-dialog{display:none!important}" +
+    ".jy-pen{position:absolute!important;inset:0;z-index:3;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;overflow:visible!important;pointer-events:none}.jy-pen path{fill:none;stroke:#d63a2a;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.jy-pen path+path{stroke-width:6.4}"; // 紅筆圈（js/joy.js）
   let mathFrom = null; // 剛點到的那張圖在畫面上的位置（打開時從這裡展開）
   main.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest(".ml-open-link, .ml-last");
@@ -8959,11 +9371,110 @@
     return {
       grade,
       due: L.Units.due(state, st.id, now).length,
-      unit: grade ? L.Units.next(state, st.id, grade, now) : null,
+      unit: grade ? L.Units.next(state, st.id, grade, now) || L.Units.again(state, st.id, grade, now) : null, // 都讀過了：再來一次，題目不一樣
+      again: Boolean(grade) && !L.Units.next(state, st.id, grade, now),
       read: w.log.some((x) => x.d === key),
+      today: w.log.filter((x) => x.d === key).map((x) => L.Units.get(x.u)).filter(Boolean).pop() || null, // 今天讀的那一個
       write: grade && L.Write && L.WriteUI ? L.Write.today(state, st.id, now, 6, kidGrade(st.id, "write")) : null,
     };
   }
+  // ---------- 開始今天（js/today.js，2026-12-24）：先複習 15 個舊字，再學 3 個新的，走完一站自動接下一站 ----------
+  function todayPlan(st, now = new Date()) {
+    const school = schoolToday(st, now);
+    const map = state.progress[st.id] || {};
+    const started = state.courses.filter((c) => map[c.id]);
+    const c = started.find((x) => x.id === st.currentCourse) || started[0] || null;
+    const open = c && (map[c.id].completed.length < c.document.chunks.length || L.CheckpointEngine.pending(c.document, map[c.id]));
+    const stamps = ((state.stamps || {})[st.id] || {}).days || {};
+    return L.Today.plan(state, st.id, now, {
+      unit: school && !school.read ? school.unit : null,
+      unitDone: Boolean(school && school.read),
+      concept: open ? { id: c.id } : null,
+      conceptDone: (stamps[L.Profiles.dayKey(now)] || []).includes("course"),
+    });
+  }
+  const todayLead = (p) => {
+    const rev = p.stops.find((x) => x.id === "review"),
+      two = p.stops.find((x) => x.id !== "review");
+    const what = !two ? "" : two.id === "daily" ? (two.did ? `把剩下的 ${two.n - two.did} 句寫完` : `學 ${two.n} 個新字`) : two.unit ? `讀「${E(two.unit.t)}」` : "";
+    if (rev && !rev.done) return two && !two.done ? `先複習 ${rev.words.length} 個舊字，<span class="one-go">再${what}。</span>` : `複習 ${rev.words.length} 個舊字，<span class="one-go">今天就走完了。</span>`;
+    return `${rev ? "舊字複習好了！" : ""}<span class="one-go">${rev ? "接著" : "今天"}${what}。</span>`;
+  };
+  // 要複習的字是一疊一疊的卡片，5 張一疊：還沒複習的蓋著，複習過的翻開打勾。
+  // 都複習完了：只有幾個字就把字列出來；字多的時候留著翻開的卡片，只列明天要再看的
+  function fiveCardsHTML(rev) {
+    if (!rev.done) return handsHTML(rev);
+    const chips = (list) => `<ul class="t-daily-words five-done">${list.map((x) => `<li${x.ok ? ' class="is-written"' : ""} lang="en">${E(x.word)}</li>`).join("")}</ul>`;
+    if (rev.seen.length <= L.Today.GROUP) return chips(rev.seen);
+    const seen = rev.seen.slice(0, L.Today.SIZE),
+      again = seen.filter((x) => !x.ok);
+    return handsHTML({ seen, words: [] }) + (again.length ? `<p class="t-sub five-again">明天再看一次：</p>${chips(again.slice(0, 6))}` : '<p class="t-sub">每一個都記得</p>');
+  }
+  function handsHTML(rev) {
+    const cards = [...rev.seen.map((x) => `<i class="is-up${x.ok ? "" : " is-no"}">${icon(x.ok ? "check" : "refresh")}</i>`), ...rev.words.map(() => '<i class="is-down"></i>')];
+    const hands = [];
+    for (let i = 0; i < cards.length; i += L.Today.GROUP) hands.push(cards.slice(i, i + L.Today.GROUP));
+    return `<div class="hands${hands.length === 1 ? " is-one" : ""}" aria-hidden="true">${hands.map((h) => `<div class="five">${h.join("")}</div>`).join("")}</div>`;
+  }
+  // 走到哪一站了：每一站做完的時候放在最上面，說說從剛剛那一站走過去
+  function todayRoadHTML(p, from = null) {
+    if (!p.stops.length) return "";
+    const name = { review: "複習", daily: "學新字", unit: "國小教室", concept: "讀課程" };
+    const n = p.stops.length;
+    return `<div class="road" style="--n:${n};--at:${p.at};--from:${from === null ? p.at : from}" role="img" aria-label="今天的路：${p.done ? "走完了" : `一共 ${n} 站，走到第 ${p.at + 1} 站`}"><ol aria-hidden="true">${p.stops
+      .map((x, i) => `<li class="${x.done ? "is-done" : i === p.at ? "is-now" : ""}"><i>${x.done ? icon("check") : i + 1}</i><span>${name[x.id]}</span></li>`)
+      .join("")}<li class="is-flag${p.done ? " is-up" : ""}"><svg viewBox="0 0 60 64"><path d="M10 62V4"/><path d="M10 5q11 -7 22 0t22 0v24q-11 7 -22 0t-22 0Z"/></svg><span>完成</span></li></ol><span class="road-me" aria-hidden="true">${Art.mascot(p.done ? "cheer" : "hello")}</span></div>`;
+  }
+  // 下一步：還有一站沒走就接著走；都走完了，還有力氣可以再複習 5 個
+  function todayNextHTML(p, { home = true } = {}) {
+    const stop = p.stops[p.at];
+    if (!stop) return `${home ? `<a class="button big" href="#home">回到今天 ${icon("arrow")}</a>` : ""}${p.more ? `<button type="button" class="secondary" data-today-more>${icon("refresh")}再複習 ${Math.min(L.Today.GROUP, p.more)} 個</button>` : ""}`;
+    const text = stop.id === "review" ? `複習 ${stop.words.length} 個舊字` : stop.id === "daily" ? (stop.did ? "把句子寫完" : `學 ${stop.n} 個新字`) : stop.id === "unit" ? `讀「${E(stop.unit.t)}」` : "讀新的概念";
+    return `<button type="button" class="big" data-today-go>${p.at || stop.id === "review" ? "接著" : ""}${text} ${icon("arrow")}</button>`;
+  }
+  function startToday() {
+    const st = currentStudent();
+    if (!st) throw Error("請先點選是誰在學習。");
+    const p = todayPlan(st);
+    const stop = p.stops[p.at];
+    if (!stop) return void L.Router.go("home");
+    if (stop.id === "review") return startMixed(stop.words, { night: isLate(st) });
+    if (stop.id === "daily") return startDailyToday();
+    if (stop.id === "unit") return void L.Router.go("unit/" + stop.unit.id);
+    L.Router.go("learn/" + encodeURIComponent(stop.concept.id));
+  }
+  function bindToday(root) {
+    root.querySelectorAll("[data-today-go]").forEach((b) => (b.onclick = safe(() => startToday())));
+    root.querySelectorAll("[data-today-more]").forEach(
+      (b) =>
+        (b.onclick = safe(() => {
+          const st = currentStudent();
+          const now = new Date();
+          const list = L.Today.pick(L.Today.known(state, st.id, now).filter((x) => !L.Today.touched(x.r, now) && L.Vocab.isDue(x.r, now)), L.Today.GROUP);
+          if (!list.length) throw Error("今天要複習的字都複習好了。");
+          startMixed(list, { more: true });
+        })),
+    );
+  }
+  // 混在一起的複習：單字本的字、每日新字的字一起出，答案各自記在原來的地方
+  function startMixed(list, { night = false, more = false } = {}) {
+    const st = currentStudent();
+    if (!st) throw Error("請先點選是誰在學習。");
+    vocabSession = L.Today.build(state, st.id, list, new Date(), Math.random, speechReady());
+    if (!vocabSession.items.length) {
+      vocabSession = null;
+      throw Error("目前沒有要複習的字。");
+    }
+    vocabSession.night = night;
+    vocabSession.more = more;
+    vocabSession.back = { href: "#home", label: "回到今天" };
+    vocabSession.before = {};
+    for (const q of vocabSession.items) vocabSession.before[q.key] = L.Vocab.status(wordRec(st.id, q.key, q.from === "daily"));
+    notice("");
+    if (L.Router.current() === "vocab/practice") vocabPractice();
+    else L.Router.go("vocab/practice");
+  }
+  const isLate = (st, hour = new Date().getHours()) => !L.Profiles.isAdult(st) && (hour >= 21 || hour < 5);
   // 課程頁最上面：一棟切開來的學校（js/school-ui.js），五間房間就是五個地方，畫的是孩子自己的紀錄。
   // 大人的名下也要看得到：家長會先用自己的帳號看過，再讓孩子用（「今天」的建議只給孩子）
   function roomsHTML(st) {
@@ -9032,6 +9543,11 @@
       },
       onEnter: () => L.Read && L.Read.refresh && L.Read.refresh(),
       plot: (x) => (L.TownUI && L.TownUI.plot ? L.TownUI.plot(townDeps(st), x) : ""),
+      // 今天的路：讀完單元以後，走到哪一站、下一步是什麼
+      road: () => {
+        const p = todayPlan(st);
+        return L.Profiles.isAdult(st) || !p.stops.length ? null : { html: todayRoadHTML(p, Math.max(0, p.at - 1)), next: todayNextHTML(p, { home: false }), done: p.done, bind: () => bindToday(main) };
+      },
     };
     if (!id) L.UnitsUI.hub(main, deps);
     else if (id === "daily") L.UnitsUI.daily(main, deps);
@@ -9554,6 +10070,7 @@
       L.Router.go("math");
       return;
     }
+    if (fresh) m.el.querySelectorAll(":scope > :is(.ml-done, .jy-peek)").forEach((x) => x.remove()); // 換了一頁：上一組的成績收起來
     if (fresh && L.Read && L.Read.frame) L.Read.frame(doc);
     if (fresh && hit.quiz) mathWatch(doc, hit.unit);
     m.file = file;
@@ -9574,11 +10091,27 @@
     const win = doc.defaultView;
     if (!box || !win || !win.MutationObserver) return;
     let set = null;
+    let run = cheerRun(); // 連對幾題
+    const last = new WeakMap(); // 每張卡片最後一次檢查：1 對、-1 錯
     const scan = () => {
       const cards = Array.from(box.children);
       if (!cards.length) return;
-      if (!set || set.cards.length !== cards.length || set.cards.some((c, i) => c !== cards[i]))
+      if (!set || set.cards.length !== cards.length || set.cards.some((c, i) => c !== cards[i])) {
         set = { cards, first: new Map(), done: false };
+        run = cheerRun();
+        const done = mathLayer && mathLayer.el.querySelector(":scope > .ml-done"); // 再出一組：上一組的成績收起來
+        if (done) done.remove();
+      }
+      const hits = [];
+      for (const c of cards) {
+        const now = c.classList.contains("correct") ? 1 : c.classList.contains("incorrect") ? -1 : 0;
+        if (now !== 1) L.Joy.wipe(c); // 改了答案：圈先擦掉
+        if (!now || now === last.get(c)) continue;
+        if (now === 1) hits.push({ card: c, retry: last.get(c) === -1 });
+        else Object.assign(run, { n: 0, miss: true });
+        last.set(c, now);
+      }
+      if (hits.length) mathCheer(hits, run);
       for (const c of cards) {
         if (set.first.has(c)) continue;
         if (c.classList.contains("correct")) set.first.set(c, true);
@@ -9586,12 +10119,65 @@
       }
       if (set.done || set.first.size < cards.length) return;
       set.done = true;
-      mathSave(unit, Array.from(set.first.values()).filter(Boolean).length, cards.length);
+      mathSave(unit, Array.from(set.first.values()).filter(Boolean).length, cards.length, run.best);
     };
     new win.MutationObserver(scan).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     scan();
   }
-  function mathSave(unit, right, total) {
+  // 題目裡要圈起來的地方：選的那一個；填空的是那幾格合起來；用手做的題目圈「第幾題」
+  function mathSpot(card) {
+    const on = card.querySelector("input[type=radio]:checked");
+    if (on) {
+      const el = on.closest("label") || on.parentElement,
+        up = el.parentElement;
+      return [up && up !== card && up.children.length === 1 ? up : el]; // 有的網頁，一列的底色畫在外面那一層
+    }
+    const box = Array.from(card.querySelectorAll("form input:not([type=radio]), form select")).filter((x) => x.offsetWidth);
+    if (box.length) return [box[0].closest("form"), { box }];
+    const h = card.querySelector("h2");
+    if (!h) return [card];
+    const text = h.ownerDocument.createRange(); // 只圈字，不圈整排
+    text.selectNodeContents(h);
+    return [h, { box: text }];
+  }
+  // 小挑戰答對了：說說從左下角探頭出來，紅筆把答案圈起來。一次檢查好幾題，就說一次答對幾題
+  function mathCheer(hits, run) {
+    const back = run.miss;
+    run.n += hits.length;
+    run.best = Math.max(run.best, run.n);
+    run.miss = false;
+    const many = hits.length > 1;
+    const c = cheerSay(many ? { streak: 1, text: `一次答對 ${hits.length} 題！` } : { streak: run.n, retry: hits[0].retry, back });
+    if (c.mood === "five") c.mood = "pom"; // 探頭出來的沒辦法擊掌
+    for (const { card } of hits) L.Joy.mark(...mathSpot(card));
+    if (!mathLayer) return;
+    L.Joy.peek(c, mathLayer.el);
+    if (L.Sfx) {
+      L.Sfx.play("right", run.n);
+      L.Sfx.act(c.mood);
+    }
+    if (L.Voices) L.Voices.cue(hits.some((x) => x.retry) ? "fixed" : c.level >= 2 ? "streak" : "right");
+  }
+  // 一組題目都檢查過了：成績、值得高興的事、跟家人擊掌，從下面升上來。題目還在後面，關掉就可以看解題說明
+  function mathDone(unit, right, total, best, res) {
+    if (!mathLayer) return;
+    const list = [];
+    const add = (id, text) => list.push({ id, word: "", text, tell: `「${unit.title}」${text}` });
+    if (right === total) add("perfect", `${total} 題，第一次就全部答對`);
+    else add(right >= total / 2 ? "streak" : "finish", `${total} 題都做完了，第一次就答對 ${right} 題`);
+    if (res.best && !res.first) add("mastered", "是到現在最好的一次");
+    else if (best >= 3 && right < total) add("streak", `連續答對 ${best} 題`);
+    const old = mathLayer.el.querySelector(".ml-done");
+    if (old) old.remove();
+    const box = document.createElement("div");
+    box.className = "ml-done";
+    box.innerHTML = `${L.Joy.glad(list, { ask: `「${unit.title}」要怎麼做？教我一題` })}${right < total ? '<p>答錯的題目，看看解題說明，改對了再檢查一次</p>' : ""}<button type="button" class="ml-done-x" aria-label="關掉">${icon("x")}</button>`;
+    mathLayer.el.append(box);
+    box.querySelector(".ml-done-x").onclick = () => box.remove();
+    if (L.Sfx) L.Sfx.play("done");
+    if (L.Voices) L.Voices.cue("done", box.querySelector(".jy-glad-in"), 1200);
+  }
+  function mathSave(unit, right, total, best = 0) {
     const st = currentStudent();
     if (!st || !L.MathLab) return;
     let res;
@@ -9613,9 +10199,7 @@
       void bar.offsetWidth;
       bar.classList.add("is-new");
     }
-    notice(
-      `記下來了：第一次就答對 ${right} / ${total} 題${res.first ? "。" : res.best ? "，是到現在最好的一次！" : "。"}${right === total ? "全部答對，好厲害！" : "答錯的題目看看解題說明，改對了再檢查一次。"}`,
-    );
+    setTimeout(() => mathDone(unit, right, total, best, res), reduceMotion() ? 300 : 2600); // 最後一題的稱讚先說完
   }
   // 看懂 AI：和小 AI 比填空、單字地圖、AI 小旅行（和自學頁的玩一玩一樣）
   function aiPlayHTML(st, ln) {
@@ -9638,12 +10222,17 @@
   function gamePractice(sid, k, correct) {
     const ln = Daily.learner(state, sid);
     if (!ln || !ln.review || !Object.prototype.hasOwnProperty.call(ln.review, k)) return null;
-    const before = { ...ln.review[k] };
+    const before = { ...ln.review[k] },
+      gap = gapOf(sid, k);
     mutate((s) => {
       Daily.recordPractice(s, sid, k, correct, new Date());
       L.Profiles.markActive(s, sid);
     });
-    return wordFacts(before, wordRec(sid, k, true));
+    const facts = wordFacts(before, wordRec(sid, k, true), gap);
+    // 這一局記下來的字：結束的時候挑值得高興的事
+    const x = gv && Daily.index(state).get(k);
+    if (x) (gv.log = gv.log || []).push({ word: x.entry.word, ok: correct, facts });
+    return facts;
   }
   // 玩完一局：記下今天玩了這種遊戲、最好成績，再看看每週任務（只做一次）
   function gameDone(id, score = null, bestKey = id) {
@@ -9677,7 +10266,7 @@
     gv.endTier = o.tier || null;
     const medal = o.tier ? medalHTML(o.tier, first) : "";
     const streak = (o.streak || 0) >= 3 ? `<p class="best-streak">${icon("flame")}${o.streakLabel ? o.streakLabel(o.streak) : `最多連續答對 <b>${o.streak}</b> 題`}</p>` : "";
-    return `<section class="card gm-end${o.tier ? " tier-" + o.tier.id : ""}" aria-labelledby="gm-end-title"><div class="gm-end-hero"><div class="gm-end-pics">${o.art}${medal}</div><h2 id="gm-end-title" tabindex="-1">${E(o.title)}</h2><p class="gm-end-score">${o.score}</p>${o.newBest ? recordHTML() : ""}${best}${streak}${questLine}</div>${o.extra || ""}${words ? `<h3 class="gm-end-h">這一局的字</h3><ul class="gm-end-words">${words}</ul>` : ""}<div class="actions center"><button type="button" class="big" data-gm-again>${icon("refresh")}再玩一次</button><a class="button secondary" href="#play">玩別的遊戲</a></div></section>`;
+    return `<section class="card gm-end${o.tier ? " tier-" + o.tier.id : ""}" aria-labelledby="gm-end-title"><div class="gm-end-hero"><div class="gm-end-pics">${gv.id !== "battle" && /^<svg class="mascot/.test(o.art) ? "" : o.art}${medal}</div><h2 id="gm-end-title" tabindex="-1">${E(o.title)}</h2><p class="gm-end-score">${o.score}</p>${o.newBest ? recordHTML() : ""}${best}${streak}${questLine}</div>${gv.id === "battle" ? "" : gladHTML(gv.log || [], { best: o.streakLabel ? 0 : o.streak, part: true }, { fresh: first })}${o.extra || ""}${words ? `<h3 class="gm-end-h">這一局的字</h3><ul class="gm-end-words">${words}</ul>` : ""}<div class="actions center"><button type="button" class="big" data-gm-again>${icon("refresh")}再玩一次</button><a class="button secondary" href="#play">玩別的遊戲</a></div></section>`;
   }
   function bindGameEnd(root) {
     bindSpeak(root);
@@ -9843,6 +10432,7 @@
       riddleView();
       showNext();
       if (starsGot === 3 || (cur.cheer && cur.cheer.level >= 2)) confetti(main.querySelector(".rd-result"), cur.cheer.level >= 3 ? 30 : 22);
+      if (cur.cheer) penMark();
       cur.cheerNew = false;
     };
     const form = $("#rd-form");
@@ -9907,7 +10497,7 @@
       tier: Cheer.tier(total, max, cheerTone()),
       streak: gv.run ? gv.run.best : 0,
       streakLabel: (n) => `最多連續猜到 <b>${n}</b> 題`,
-      title: onceFrom(gv, "title", total >= max * 0.8 ? ["太厲害了！", "猜謎高手！", "好會猜！"] : total >= max * 0.5 ? ["猜得很好！", "很會猜喔！", "猜到好多個！"] : ["玩完了！", "猜完了，辛苦了！"]),
+      title: onceFrom(gv, "title", total >= max * 0.8 ? ["一題一題猜出來了！", "猜到好多個！"] : total >= max * 0.5 ? ["猜得很好！", "猜到好幾個！"] : ["玩完了！", "猜完了，辛苦了！"]),
       score: `${starRow(Math.round((total / max) * 3))}<b>${total}</b> / ${max} 顆星`,
       best: res.best,
       newBest: res.newBest,
@@ -9951,6 +10541,7 @@
       familyView();
       showNext();
       cheerBurst(main.querySelector(".fm-why"), cur.cheer);
+      if (cur.cheer) penMark();
       cur.cheerNew = false;
     };
     main.querySelectorAll("[data-fm-opt]").forEach((b) => (b.onclick = safe(() => pick(Number(b.dataset.fmOpt)))));
@@ -10008,7 +10599,7 @@
             tier: Cheer.tierMoves(gv.moves, b.pairs.length, cheerTone()),
             streak: gv.run ? gv.run.best : 0,
             streakLabel: (n) => `最多連續配對 <b>${n}</b> 次`,
-            title: onceFrom(gv, "title", gv.moves <= b.pairs.length ? ["一步都沒翻錯！", "完美的記性！"] : gv.moves <= b.pairs.length + 3 ? ["記性超好！", "好會記！", "幾乎沒翻錯！"] : ["全部配好了！", "全部配對完成！"]),
+            title: onceFrom(gv, "title", gv.moves <= b.pairs.length ? ["一步都沒翻錯！", "每一對都一次就配到！"] : gv.moves <= b.pairs.length + 3 ? ["幾乎沒翻錯！", "只多翻了幾次！"] : ["全部配好了！", "全部配對完成！"]),
             score: `用了 <b>${gv.moves}</b> 步`,
             best: res.best,
             newBest: res.newBest,
@@ -10060,13 +10651,12 @@
             gv.run = gv.run || cheerRun();
             const adult = cheerTone() === "adult";
             const mc = cheerNext(gv.run, true, {
-              art: "none",
               only: true,
               back: false,
-              pool: adult ? ["配到了！", "記得很清楚！", "又一對。"] : ["配到了！", "記得好清楚！", "好眼力！", "又一對！", "配對成功！", "記性真好！"],
+              pool: adult ? ["配到了！", "記得很清楚！", "又一對。"] : ["配到了！", "你記得它在哪裡！", "被你找到了！", "又一對！", "配對成功！"],
               streaks: adult
-                ? { streak3: ["連續配對 {n} 次！"], streak5: ["連續配對 {n} 次，記性很好！"], streak10: ["連續配對 {n} 次！"] }
-                : { streak3: ["連續配對 {n} 次！", "{n} 對連續配到！"], streak5: ["連續配對 {n} 次，記性超好！", "{n} 對連續配到，太強了！"], streak10: ["連續配對 {n} 次！記憶大師！"] },
+                ? { streak3: ["連續配對 {n} 次！"], streak5: ["連續配對 {n} 次！"], streak10: ["連續配對 {n} 次！"] }
+                : { streak3: ["連續配對 {n} 次！", "{n} 對連續配到！"], streak5: ["連續配對 {n} 次！", "{n} 對連續配到！"], streak10: ["連續配對 {n} 次！"] },
             });
             const box = main.querySelector(".mm-cheer");
             if (box) {
@@ -10160,7 +10750,6 @@
       // 抓錯的遊戲：說「抓到了」這一類（「上次錯的字」不太對：這一題是找說錯的話）
       gv.run = gv.run || cheerRun();
       cur.cheer = cheerNext(gv.run, good, {
-        art: "none",
         pool: cheerTone() === "adult" ? ["抓到了！", "沒錯，就是這一句。", "這句確實說錯了。"] : ["抓到了！", "眼力真好！", "被你發現了！", "你沒被騙！", "說錯的就是這句！", "AI 騙不了你！"],
         at: { i: gv.i, n: gv.rounds.length },
         streaks: cheerTone() === "adult" ? { streak3: ["連續抓到 {n} 次！"], streak5: ["連續抓到 {n} 次，很敏銳！"], streak10: ["連續抓到 {n} 次！"] } : { streak3: ["連續抓到 {n} 次！", "{n} 次都抓到了！"], streak5: ["連續抓到 {n} 次，好敏銳！", "{n} 次連續抓到，AI 都怕你了！"], streak10: ["連續抓到 {n} 次！神探！"] },
@@ -10169,6 +10758,7 @@
       spotView();
       showNext();
       cheerBurst(main.querySelector(".sp-why"), cur.cheer);
+      if (cur.cheer) penMark();
       cur.cheerNew = false;
     };
     main.querySelectorAll("[data-sp]").forEach((b) => (b.onclick = safe(() => pick(Number(b.dataset.sp)))));
@@ -10250,6 +10840,7 @@
       hearView();
       showNext();
       cheerBurst(main.querySelector(".ls-result"), cur.cheer);
+      if (cur.cheer) penMark();
       cur.cheerNew = false;
     };
     main.querySelectorAll("[data-ls-opt]").forEach((b) => (b.onclick = safe(() => pick(Number(b.dataset.lsOpt)))));
@@ -10313,7 +10904,7 @@
     const last = gv.t === total - 1;
     const nextP = state.students.find((x) => x.id === P[(gv.t + 1) % P.length].sid);
     const fb = q.result
-      ? `<div class="${q.result.correct ? "success" : "warn"} bt-feedback" role="status">${q.result.correct ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : "<strong>答錯了。</strong>"}<p class="gm-word"><span lang="en">${E(q.word)}</span>${speakButton(q.word)}<span class="gm-word-zh">${E(q.zh)}</span></p>${q.example ? `<p class="gm-ex" lang="en">${E(q.example)}</p>` : ""}${!q.result.correct && !q.fresh ? '<p class="rd-note">這個字會回到要複習的字裡。</p>' : ""}</div><div class="actions gm-next"><button type="button" class="big" data-gm-next>${last ? "看結果" : `換${E(nextP.name)}`} ${icon("arrow")}</button></div>`
+      ? `<div class="${q.result.correct ? "success has-cheer" : "warn"} bt-feedback" role="status">${q.result.correct ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : "<strong>答錯了。</strong>"}<p class="gm-word"><span lang="en">${E(q.word)}</span>${speakButton(q.word)}<span class="gm-word-zh">${E(q.zh)}</span></p>${q.example ? `<p class="gm-ex" lang="en">${E(q.example)}</p>` : ""}${!q.result.correct && !q.fresh ? '<p class="rd-note">這個字會回到要複習的字裡。</p>' : ""}</div><div class="actions gm-next"><button type="button" class="big" data-gm-next>${last ? "看結果" : `換${E(nextP.name)}`} ${icon("arrow")}</button></div>`
       : "";
     main.innerHTML = `<div class="gm-page">${top}${board}<article class="card gm-stage vocab-question bt-q" data-type="${q.type}" data-key="${E(q.key)}"><p class="q-label">${avatar(who)}<span>${E(who.name)}：${E(q.title)}</span>${gameNew(q)}</p><div>${questionHTML(q)}</div>${answersHTML(q)}${fb}</article></div>`;
     bindSpeak(main);
@@ -10331,6 +10922,7 @@
       battleView();
       showNext();
       cheerBurst(main.querySelector(".bt-feedback"), q.cheer);
+      if (q.cheer) penMark();
       q.cheerNew = false;
     };
     main.querySelectorAll("[data-choice]").forEach((b) => (b.onclick = safe(() => answer(Number(b.dataset.choice)))));
@@ -10360,11 +10952,11 @@
       .map(({ s, ln }) => {
         const on = gv.pick.has(s.id);
         const n = ln ? Object.keys(ln.review || {}).length : 0;
-        return `<li><label class="bt-person${ln ? "" : " is-off"}${on ? " is-on" : ""}"><input type="checkbox" data-bt-pick="${E(s.id)}"${on ? " checked" : ""}${ln && (on || gv.pick.size < 4) ? "" : " disabled"}>${avatar(s)}<span class="bt-person-text"><span class="bt-person-name"><b>${E(s.name)}</b>${roleTag(s)}</span><small>${ln ? (n ? `學過 ${n} 個字` : "還沒學完第一組字，先考今天和接下來的字") : "還沒選每日五字的程度和領域"}</small></span></label></li>`;
+        return `<li><label class="bt-person${ln ? "" : " is-off"}${on ? " is-on" : ""}"><input type="checkbox" data-bt-pick="${E(s.id)}"${on ? " checked" : ""}${ln && (on || gv.pick.size < 4) ? "" : " disabled"}>${avatar(s)}<span class="bt-person-text"><span class="bt-person-name"><b>${E(s.name)}</b>${roleTag(s)}</span><small>${ln ? (n ? `學過 ${n} 個字` : "還沒學完第一組字，先考今天和接下來的字") : "還沒選每日新字的程度和領域"}</small></span></label></li>`;
       })
       .join("");
     const can = gv.pick.size >= 2 && gv.pick.size <= 4;
-    main.innerHTML = `<div class="gm-page">${gameTop("battle")}<section class="card gm-stage bt-setup"><h2>誰要一起玩？</h2><p class="muted">選 2 到 4 個人，一台手機輪流答。每個人 ${Games.N.battle} 題，題目從自己學過的字出（和複習一樣的題目），所以大人小孩都公平。</p><ul class="bt-people">${rows}</ul>${ready.length < 2 ? `<p class="warn">要有兩個人都選好每日五字的程度和領域，才能對戰。到「家長」新增家人，或請家人先學幾個字。</p>` : ""}<div class="actions"><button type="button" class="big" data-bt-start${can ? "" : " disabled"}>${icon("play")}開始對戰</button></div></section></div>`;
+    main.innerHTML = `<div class="gm-page">${gameTop("battle")}<section class="card gm-stage bt-setup"><h2>誰要一起玩？</h2><p class="muted">選 2 到 4 個人，一台手機輪流答。每個人 ${Games.N.battle} 題，題目從自己學過的字出（和複習一樣的題目），所以大人小孩都公平。</p><ul class="bt-people">${rows}</ul>${ready.length < 2 ? `<p class="warn">要有兩個人都選好每日新字的程度和領域，才能對戰。到「家長」新增家人，或請家人先學幾個字。</p>` : ""}<div class="actions"><button type="button" class="big" data-bt-start${can ? "" : " disabled"}>${icon("play")}開始對戰</button></div></section></div>`;
     main.querySelectorAll("[data-bt-pick]").forEach(
       (box) =>
         (box.onchange = () => {
@@ -10408,7 +11000,7 @@
     const top = Math.max(...P.map((p) => p.score));
     const winners = P.filter((p) => p.score === top);
     const name = (sid) => state.students.find((s) => s.id === sid).name;
-    const title = winners.length === P.length ? "平手！大家都一樣厲害" : winners.length > 1 ? `${winners.map((w) => name(w.sid)).join("、")}平手！` : `${name(winners[0].sid)}贏了！`;
+    const title = winners.length === P.length ? "平手！大家一樣多分" : winners.length > 1 ? `${winners.map((w) => name(w.sid)).join("、")}平手！` : `${name(winners[0].sid)}贏了！`;
     const sortedP = P.slice().sort((a, b) => b.score - a.score);
     const places = Cheer.ranks(sortedP.map((p) => p.score));
     const firstEnd = !gv.endShown;
@@ -10602,6 +11194,7 @@
     view();
     showNext();
     if (cur.cheer && (cur.stars === 3 || cur.cheer.level >= 2)) confetti(main.querySelector(".lt-result"), cur.cheer.level >= 3 ? 30 : 20);
+    if (cur.cheer) penMark();
     cur.cheerNew = false;
     if (ok) speak(r.word);
   }
@@ -10647,7 +11240,7 @@
       art: Art.mascot(total >= max * 0.7 ? "cheer" : "hello"),
       tier: Cheer.tier(total, max, cheerTone()),
       streak: gv.run ? gv.run.best : 0,
-      title: onceFrom(gv, "title", total === max ? ["每一題都三顆星！", "全部自己拼出來了！"] : total >= max * 0.7 ? ["拼得好棒！", "好會拼字！", "字母高手！"] : right >= n * 0.5 ? ["拼得很好！", "拼出好幾個字了！"] : ["玩完了！", "拼完了，再玩一次會更熟！"]),
+      title: onceFrom(gv, "title", total === max ? ["每一題都三顆星！", "全部自己拼出來了！"] : total >= max * 0.7 ? ["一個字母一個字母，拼出來了！", "拼出好多個字！"] : right >= n * 0.5 ? ["拼得很好！", "拼出好幾個字了！"] : ["玩完了！", "拼完了，再玩一次會更熟！"]),
       score: `<b>${total}</b> / ${max} 顆星・拼對 ${right} / ${n} 個字`,
       best: res.best,
       newBest: res.newBest,
@@ -10862,7 +11455,7 @@
     const last = lives <= 0 || gv.i === Q.length - 1;
     const levelUp = q.result && q.result.correct && right % LEVEL === 0;
     const fb = q.result
-      ? `<div class="${q.result.correct ? "success" : "warn"} bt-feedback sv-feedback" role="status">${q.result.correct ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : `<strong>答錯了，少一顆愛心。</strong>`}${levelUp ? `<p class="sv-level-up">${icon("flag")}過了第 ${level - 1} 關！</p>` : ""}<p class="gm-word"><span lang="en">${E(q.word)}</span>${speakButton(q.word)}<span class="gm-word-zh">${E(q.zh)}</span></p>${lives <= 0 ? "<p><b>愛心用完了，看看闖到哪裡。</b></p>" : ""}</div>${nextBtn(last)}`
+      ? `<div class="${q.result.correct ? "success has-cheer" : "warn"} bt-feedback sv-feedback" role="status">${q.result.correct ? cheerHTML(q.cheer, { fresh: q.cheerNew }) : `<strong>答錯了，少一顆愛心。</strong>`}${levelUp ? `<p class="sv-level-up">${icon("flag")}過了第 ${level - 1} 關！</p>` : ""}<p class="gm-word"><span lang="en">${E(q.word)}</span>${speakButton(q.word)}<span class="gm-word-zh">${E(q.zh)}</span></p>${lives <= 0 ? "<p><b>愛心用完了，看看闖到哪裡。</b></p>" : ""}</div>${nextBtn(last)}`
       : "";
     main.innerHTML = `<div class="gm-page">${gameTop("survival", `${hearts}<span class="gm-count">第 ${level} 關</span>${scoreChip(right, "答對", Boolean(q.cheerNew))}`)}<article class="card gm-stage vocab-question sv-q" data-type="${q.type}" data-key="${E(q.key)}"><p class="q-label">${E(q.title)}${gameNew(q)}</p><div>${questionHTML(q)}</div>${answersHTML(q)}${fb}</article></div>`;
     bindSpeak(main);
@@ -10881,6 +11474,7 @@
       const r2 = gv.results.filter((x) => x.ok).length;
       if (correct && r2 % LEVEL === 0) confetti(main.querySelector(".sv-feedback"), 24);
       else cheerBurst(main.querySelector(".sv-feedback"), q.cheer);
+      if (q.cheer) penMark();
       q.cheerNew = false;
     };
     main.querySelectorAll("[data-choice]").forEach((b) => (b.onclick = safe(() => answer(Number(b.dataset.choice)))));
@@ -10913,7 +11507,7 @@
       art: Art.mascot(right >= 12 ? "cheer" : right >= 6 ? "proud" : "hello"),
       tier: t,
       streak: gv.run ? gv.run.best : 0,
-      title: onceFrom(gv, "title", all ? ["全部闖完了！", `${gv.rounds.length} 題都闖完了！`] : right >= 20 ? ["闖關高手！", "好厲害，闖了好遠！"] : right >= 12 ? ["闖得好遠！", "很會闖關！"] : right >= 6 ? ["闖得不錯！", "過了好幾關！"] : ["挑戰完成！", "再挑戰一次，會闖得更遠！"]),
+      title: onceFrom(gv, "title", all ? ["全部闖完了！", `${gv.rounds.length} 題都闖完了！`] : right >= 20 ? ["闖了好遠好遠！", `闖過 ${right} 題！`] : right >= 12 ? ["闖得好遠！", `闖過 ${right} 題！`] : right >= 6 ? ["闖得不錯！", "過了好幾關！"] : ["挑戰完成！", "再挑戰一次，會闖得更遠！"]),
       score: `答對 <b>${right}</b> 題・闖到第 ${Math.floor(right / LEVEL) + 1} 關`,
       best: res.best,
       newBest: res.newBest,
@@ -11081,7 +11675,7 @@
       : L.Profiles.isAdult(st)
         ? "看圖猜字是給小朋友玩的。切換到孩子，才能幫孩子的字加圖。"
         : !ln
-          ? `${st.name}還沒選程度和領域。先到每日五字選好，再來加圖。`
+          ? `${st.name}還沒選程度和領域。先到每日新字選好，再來加圖。`
           : !L.Pics || !L.Pics.available()
             ? "這個瀏覽器不能存圖片（可能是無痕模式），沒辦法自己加圖；內建的圖還是可以用。"
             : "";
@@ -11280,13 +11874,13 @@
     const v = customView;
     const adult = L.Profiles.isAdult(st);
     const head =
-      crumbTo("#daily", "每日五字") +
+      crumbTo("#daily", "每日新字") +
       pageHead(
         "自選一個想學的領域",
         "工作、興趣、出國旅行都可以。輸入領域，AI 會準備這個領域常用的字，每個字都有例句、語塊和造句情境。",
       );
     if (Lock.required()) {
-      main.innerHTML = `<div class="daily-custom">${head}<section class="card dc-lock"><h2>${icon("lock")}新增領域要先輸入家長密碼</h2><p>家長輸入密碼以後，就可以新增想學的領域，請 AI 準備字。</p><div class="actions"><a class="button" href="${unlockHref("daily/custom")}">${icon("lock")}輸入家長密碼</a><a class="button quiet" href="#daily">回到每日五字</a></div></section></div>`;
+      main.innerHTML = `<div class="daily-custom">${head}<section class="card dc-lock"><h2>${icon("lock")}新增領域要先輸入家長密碼</h2><p>家長輸入密碼以後，就可以新增想學的領域，請 AI 準備字。</p><div class="actions"><a class="button" href="${unlockHref("daily/custom")}">${icon("lock")}輸入家長密碼</a><a class="button quiet" href="#daily">回到每日新字</a></div></section></div>`;
       return;
     }
     const aiOn = AI.enabledFor("dailyWords");
@@ -11327,7 +11921,7 @@
       const baseIds = v.setup ? v.setup.domains : ln ? Daily.chosen(state, ln).map((d) => d.id) : all.map((d) => d.id);
       const names = baseIds.map((id) => all.find((d) => d.id === id)).filter(Boolean).map((d) => d.name);
       const mode = names.length
-        ? `<fieldset class="dc-mode"><legend>建好以後，每天的字怎麼挑</legend><div class="d-choices dc-mode-choices"><label class="d-choice"><input type="radio" name="dc-only" value="mix"${v.only ? "" : " checked"}><span class="d-choice-body"><b>一起輪流</b><small>${E(between("和", listNames(names), "輪流挑字"))}</small></span></label><label class="d-choice"><input type="radio" name="dc-only" value="only"${v.only ? " checked" : ""}><span class="d-choice-body"><b>只學「${E(v.name)}」</b><small>每天的 5 個字都從這個領域挑</small></span></label></div></fieldset>`
+        ? `<fieldset class="dc-mode"><legend>建好以後，每天的字怎麼挑</legend><div class="d-choices dc-mode-choices"><label class="d-choice"><input type="radio" name="dc-only" value="mix"${v.only ? "" : " checked"}><span class="d-choice-body"><b>一起輪流</b><small>${E(between("和", listNames(names), "輪流挑字"))}</small></span></label><label class="d-choice"><input type="radio" name="dc-only" value="only"${v.only ? " checked" : ""}><span class="d-choice-body"><b>只學「${E(v.name)}」</b><small>每天的新字都從這個領域挑</small></span></label></div></fieldset>`
         : "";
       const n = v.words.length - v.off.size;
       step3 = `<section class="card dc-step dc-pick tone-${tone}" aria-labelledby="dc-3"><h2 id="dc-3" class="dc-h" tabindex="-1">${num(3)}挑要學的字</h2><p class="muted dc-lead">不想學的取消勾選。建好以後，在自學頁的「程度和領域」按「修改」，可以改名、管理單字或再加字。</p>${groups}${mode}<div class="actions dc-create"><button type="button" id="dc-create" class="big">${icon("plus")}<span class="dc-create-text"><span>建立「${E(v.name)}」，</span><span id="dc-create-n">加入 ${n} 個字</span></span></button></div></section>`;
@@ -11368,7 +11962,7 @@
             field.insertAdjacentElement("afterend", w);
           }
           w.textContent = /已經有叫/.test(err.message)
-            ? `${err.message}。可以回到每日五字，在「程度和領域」勾選它，或換一個名稱。`
+            ? `${err.message}。可以回到每日新字，在「程度和領域」勾選它，或換一個名稱。`
             : err.message + "。";
           field.setAttribute("aria-invalid", "true");
           field.setAttribute("aria-describedby", "dc-name-warn");
@@ -11440,8 +12034,8 @@
         notice(
           `「${r.domain.name}」建好了，加入 ${r.added} 個字。` +
             (started
-              ? `今天這一組不變，「再練五個字」和明天開始${only ? "都從這個領域挑字" : "會輪到這個領域"}。`
-              : "今天的 5 個字已經照新的設定排好。"),
+              ? `今天這一組不變，「再學 ${Daily.SIZE} 個新字」和明天開始${only ? "都從這個領域挑字" : "會輪到這個領域"}。`
+              : "今天的新字已經照新的設定排好。"),
         );
         L.Router.go("daily");
       });
@@ -11456,7 +12050,7 @@
       }
     }
   }
-  // ---------- 每日五字的領域（家長） ----------
+  // ---------- 每日新字的領域（家長） ----------
   function dailyDomains() {
     domainReturn = null;
     const list = Daily.domains(state);
@@ -11478,9 +12072,9 @@
     main.innerHTML =
       crumb() +
       pageHead(
-        "每日五字的領域",
-        "孩子和大人每天從選好的領域學 5 個字。可以新增領域、改名、刪除，也可以自己加字，或請 AI 幫忙加字。",
-        `${icon("pencil")}每日五字`,
+        "每日新字的領域",
+        "孩子和大人每天從選好的領域學 3 個新字。可以新增領域、改名、刪除，也可以自己加字，或請 AI 幫忙加字。",
+        `${icon("pencil")}每日新字`,
       ) +
       `<div class="stack daily-domains"><div class="dd-grid">${cards}</div><form id="dd-add" class="card flat dd-add"><h2>${icon("plus")}新增領域</h2><div class="fields"><div><label for="dd-new-name">領域名稱</label><input id="dd-new-name" maxlength="30" autocomplete="off" placeholder="例如：Travel、Science、Finance"></div><div><label for="dd-new-note">說明（選填）</label><input id="dd-new-note" maxlength="80" autocomplete="off" placeholder="例如：出國旅行會用到的英文"></div></div><div class="actions"><button type="submit">${icon("plus")}新增領域</button></div></form>${restore ? `<section class="card flat dd-restore"><h2>${icon("refresh")}內建的字庫</h2><ul>${restore}</ul></section>` : ""}</div>`;
     main.querySelectorAll("[data-dd-rename]").forEach(
@@ -11615,8 +12209,8 @@
       })
       .join("");
     main.innerHTML =
-      (domainReturn === "daily" ? crumbTo("#daily", "每日五字") : crumbTo("#daily/domains", "每日五字的領域")) +
-      pageHead(E(d.name), `${d.note ? E(d.note) + "。" : ""}共 ${d.words.length} 個字。`, `${icon("pencil")}每日五字`) +
+      (domainReturn === "daily" ? crumbTo("#daily", "每日新字") : crumbTo("#daily/domains", "每日新字的領域")) +
+      pageHead(E(d.name), `${d.note ? E(d.note) + "。" : ""}共 ${d.words.length} 個字。`, `${icon("pencil")}每日新字`) +
       `<div class="stack daily-domain"><section class="card dd-ai tone-${domainTone(d)}" aria-labelledby="dd-ai-title"><h2 id="dd-ai-title">${icon("sparkle")}請 AI 幫忙加字</h2><p class="muted">AI 會照這個領域列出新的字，附上中文、英文解釋、例句和造句情境。已經有的字會自動略過，加入前可以先看過、取消勾選。</p><div class="fields dd-ai-opts"><div><label for="dd-count">要幾個字</label><select id="dd-count"><option value="10">10 個</option><option value="20" selected>20 個</option><option value="30">30 個</option></select></div><div><label for="dd-level">程度</label><select id="dd-level"><option value="mix" selected>入門、常用、專業都有</option><option value="1">入門（小孩也懂）</option><option value="2">常用（職場常見）</option><option value="3">專業用語</option></select></div></div>${bridgeHTML("交給 ChatGPT 整理", true, "請 AI 整理")}<div id="dd-preview" aria-live="polite"></div></section><details class="card flat dd-manual"${d.words.length ? "" : " open"}><summary>${icon("plus")}自己加一個字</summary>${dailyWordFormHTML(null, "dw-new")}</details><section aria-labelledby="dd-list-title"><div class="section-title"><h2 id="dd-list-title">${icon("list")}單字表</h2></div>${groups || '<p class="muted">還沒有字。可以請 AI 幫忙加字，或自己加一個字。</p>'}</section></div>`;
     bindSpeak();
     const optsChanged = () => {
@@ -11712,12 +12306,12 @@
         })),
     );
   }
-  // 「今天」頁的每日五字：設定好以後放進今天的計畫；還沒設定時放一張介紹卡
+  // 「今天」頁的每日新字：設定好以後放進今天的計畫；還沒設定時放一張介紹卡
   function dailyTodayStep(st, now, late) {
     const ln = Daily.learner(state, st.id);
     if (!ln)
       return {
-        side: `<article class="t-card t-side-words t-daily-intro"><p class="t-label">${icon("pencil")}每日五字</p><h3>每天 5 個字，用它們造句</h3><p class="t-sub">大人和小孩都可以自學：AI、Business、Procurement，也可以自己加領域。</p><div class="actions"><a class="button secondary small" href="#daily">開始設定 ${icon("arrow")}</a></div></article>`,
+        side: `<article class="t-card t-side-words t-daily-intro"><p class="t-label">${icon("pencil")}每日新字</p><h3>每天 ${Daily.SIZE} 個新字，用它們造句</h3><p class="t-sub">大人和小孩都可以自學：AI、Business、Procurement，也可以自己加領域。</p><div class="actions"><a class="button secondary small" href="#daily">開始設定 ${icon("arrow")}</a></div></article>`,
       };
     const t = Daily.today(state, st.id, now);
     const set0 = t.sets[0];
@@ -11728,7 +12322,7 @@
         step: {
           state: "done",
           html: (mark) =>
-            `<a class="t-card t-daily is-done" href="#daily"><div class="t-body"><p class="t-label">${mark}${icon("pencil")}每日五字</p><h3>今天的 5 個字完成了</h3><p class="t-sub" lang="en">${set0.words.map((w) => E(w.word)).join(", ")}</p></div>${Art.stamp("完成")}</a>`,
+            `<a class="t-card t-daily is-done" href="#daily"><div class="t-body"><p class="t-label">${mark}${icon("pencil")}每日新字</p><h3>今天的 ${set0.words.length} 個字<span class="one-go">完成了</span></h3><p class="t-sub" lang="en">${set0.words.map((w) => E(w.word)).join(", ")}</p></div>${Art.stamp("完成")}</a>`,
         },
       };
     const written = set0.words.filter((w) => w.sentences.length).length;
@@ -11738,7 +12332,7 @@
       step: {
         state: night ? "later" : "now",
         html: (mark, cls) =>
-          `<article class="t-card t-daily is-${cls}"><div class="t-body"><p class="t-label">${mark}${icon(night ? "moon" : "pencil")}${night ? "明天再練每日五字" : "每日五字"}</p><h3>${written ? `已經寫了 ${written} / ${set0.words.length} 句` : `今天的 ${set0.words.length} 個字等你造句`}</h3><ul class="t-daily-words">${set0.words.map((w) => `<li class="tone-${domainTone(w.domain)}${w.sentences.length ? " is-written" : ""}" lang="en">${E(w.word)}</li>`).join("")}</ul>${night ? `<p class="t-later"><a href="#daily">還是想現在練</a></p>` : `<div class="actions"><button type="button" id="today-daily" class="${cls === "now" ? "big" : "secondary"}">${written ? "繼續造句" : "開始造句"} ${icon("arrow")}</button></div>`}</div></article>`,
+          `<article class="t-card t-daily is-${cls}"><div class="t-body"><p class="t-label">${mark}${icon(night ? "moon" : "pencil")}${night ? "明天再練每日新字" : "每日新字"}</p><h3>${written ? `已經寫了 ${written} / ${set0.words.length} 句` : `今天的 ${set0.words.length} 個字等你造句`}</h3><ul class="t-daily-words">${set0.words.map((w) => `<li class="tone-${domainTone(w.domain)}${w.sentences.length ? " is-written" : ""}" lang="en">${E(w.word)}</li>`).join("")}</ul>${night ? `<p class="t-later"><a href="#daily">還是想現在練</a></p>` : `<div class="actions"><button type="button" id="today-daily" class="${cls === "now" ? "big" : "secondary"}">${written ? "繼續造句" : "開始造句"} ${icon("arrow")}</button></div>`}</div></article>`,
       },
     };
   }
@@ -11752,7 +12346,7 @@
   function dailyKidLine(k) {
     const sum = Daily.stats(state, k.id);
     if (!sum) return "";
-    return `<p class="kid-daily">${icon("pencil")}每日五字：學過 ${sum.learned} 個字，寫了 ${sum.sentences} 句${sum.streak >= 2 ? `，連續 ${sum.streak} 天` : ""}${sum.goalToday ? "（今天完成了）" : ""}</p>`;
+    return `<p class="kid-daily">${icon("pencil")}每日新字：學過 ${sum.learned} 個字，寫了 ${sum.sentences} 句${sum.streak >= 2 ? `，連續 ${sum.streak} 天` : ""}${sum.goalToday ? "（今天完成了）" : ""}</p>`;
   }
   function studentsManageHTML() {
     const rows = state.students
@@ -11762,7 +12356,7 @@
         return `<div class="manage-row"><div class="manage-main">${avatar(st, "lg")}<div><strong>${E(st.name)}</strong>${roleTag(st)}${state.currentStudent === st.id ? ' <span class="badge soft">目前學生</span>' : ""}<br><small>開始 ${sum.courses} 門課 · 完成 ${sum.concepts} 個概念 · 熟練 ${sum.words} 個單字</small>${L.Profiles.interestsOf(st).length ? `<br><small class="likes-line">${icon("star")}喜歡：${E(L.Profiles.interestsOf(st).join("、"))}</small>` : ""}</div></div><div class="actions"><button class="secondary small" data-rename-student="${E(st.id)}" aria-expanded="false">${icon("edit")}改名</button><button class="secondary small" data-likes-student="${E(st.id)}" aria-expanded="false">${icon("star")}喜歡的事</button><button class="secondary small" data-role-student="${E(st.id)}" data-role="${adult ? "kid" : "adult"}">${icon("family")}${adult ? "改成小孩" : "改成大人"}</button><button class="danger small" data-delete-student="${E(st.id)}">${icon("trash")}刪除</button></div><form class="rename-form" data-rename-form="${E(st.id)}" hidden><label for="rename-${E(st.id)}">新的名字</label><div class="inline-row"><input id="rename-${E(st.id)}" maxlength="20" value="${E(st.name)}" autocomplete="off"><button type="submit">儲存</button><button type="button" class="quiet" data-rename-cancel="${E(st.id)}">取消</button></div></form><form class="rename-form likes-form" data-likes-form="${E(st.id)}" hidden>${likesPickHTML(st, `likes-${st.id}`, `${E(st.name)}喜歡的事`)}<div class="actions"><button type="submit" class="small">${icon("save")}儲存</button><button type="button" class="quiet small" data-likes-cancel="${E(st.id)}">取消</button></div><p class="field-note">寫句子時會提醒${adult ? "" : "孩子"}可以寫這些事；請 AI 整理課程、單字本、準備字或批改句子時，例子會用這些主題（只送出主題，不含名字）。</p></form></div>`;
       })
       .join("");
-    return `<section class="card"><h2>${icon("family")}學生管理</h2><p class="muted">課程全家共用，學習進度每個人分開。改名和改身份都不影響進度；刪除學生會一併刪除這位學生所有課程的進度。大人的每日五字從職場常用的字開始，AI 批改也用大人的說法。</p>${rows ? `<div class="manage-list">${rows}</div>` : '<p class="muted">還沒有學生。到「<a href="#student">我的學習</a>」新增名字。</p>'}</section>`;
+    return `<section class="card"><h2>${icon("family")}學生管理</h2><p class="muted">課程全家共用，學習進度每個人分開。改名和改身份都不影響進度；刪除學生會一併刪除這位學生所有課程的進度。大人的每日新字從職場常用的字開始，AI 批改也用大人的說法。</p>${rows ? `<div class="manage-list">${rows}</div>` : '<p class="muted">還沒有學生。到「<a href="#student">我的學習</a>」新增名字。</p>'}</section>`;
   }
   function coursesManageHTML() {
     const rows = state.courses
@@ -11880,6 +12474,7 @@
           mutate((s) => L.Profiles.remove(s, st.id));
           draftsDropStudent(st.id);
           if (pics.length) L.Field.photo.del(pics).catch(() => {}); // 觀察本的照片馬上一起刪
+          if (L.Voices && !TRIAL) L.Voices.drop(st.id).catch(() => {}); // 家人錄給他聽的那幾句也是
           dataPage();
           notice(`已刪除「${st.name}」。`);
         })),
@@ -12097,6 +12692,14 @@
       },
     });
   }
+  // 你的聲音：錄幾句話，孩子答對的時候放（js/voices.js、js/voices-ui.js）
+  function voicesPage() {
+    if (TRIAL || !L.VoicesUI) {
+      main.innerHTML = crumb() + pageHead("你的聲音", "現在是試用，錄的聲音不會留下來。結束試用以後，再到這裡錄。") + `<div class="actions"><a class="button" href="#parent">回到家長專區</a></div>`;
+      return;
+    }
+    L.VoicesUI.page(main, { E, icon, notice, safe, crumb, pageHead, parentOnly, state: () => state }).catch((e) => notice(e.message, true));
+  }
   // 同步的樣子變了：頁尾、名字選單、家長首頁跟著換字
   function cloudChanged() {
     footer();
@@ -12224,6 +12827,7 @@
       state = L.Storage.clear();
       if (L.Pics) L.Pics.clear();
       if (L.Field) L.Field.photo.clear().catch(() => {}); // 觀察本的照片
+      if (L.Voices) L.Voices.clear().catch(() => {}); // 家人錄的聲音
       deviceSet(DRAFTS_KEY, null);
       loadedRaw = null;
       rememberTabStudent(null);
@@ -12339,7 +12943,7 @@
       return false;
     }
   }
-  const PARENT_ROUTES = ["parent", "teacher", "data", "cloud", "vocab/new", "ai", "daily/domains", "pics"];
+  const PARENT_ROUTES = ["parent", "teacher", "data", "cloud", "voices", "vocab/new", "ai", "daily/domains", "pics"];
   const isParentRoute = (path) =>
     PARENT_ROUTES.includes(path) ||
     path.startsWith("edit/") ||
@@ -12678,7 +13282,7 @@
       const d = rep.daily,
         w = rep.vocab;
       const tiles = [tile("有學習的日子", rep.activeDays, "/ 7 天")];
-      if (d) tiles.push(tile("每日五字新學", d.learned, "個字"), tile("寫的句子", d.sentences, "句"));
+      if (d) tiles.push(tile("每日新字新學", d.learned, "個字"), tile("寫的句子", d.sentences, "句"));
       if (w || d) tiles.push(tile("練習的單字", (w ? w.practiced : 0) + (d ? d.reviewed : 0), "個"));
       if (rep.quiz) tiles.push(tile("測驗答對", rep.quiz.right, `/ ${rep.quiz.answered} 題`));
       if (rep.speak) tiles.push(tile("我念念看", rep.speak.n, rep.speak.avg !== null ? `次・平均 ${rep.speak.avg} 顆星` : "次"));
@@ -12723,6 +13327,11 @@
         tt && tt.hard.length
           ? `<div class="kr-tricky kr-ear"><h4>還常聽錯的英文字</h4><ul>${tt.hard.map((x) => `<li><span class="kr-word" lang="en">${E(x.word)}</span><span class="kr-zh">${E(x.zh)}</span>${speakButton(x.word)}</li>`).join("")}</ul><p class="kr-tip">找找看家裡有沒有這些東西，指著東西說一次英文，比再考一次更有用。</p></div>`
           : "";
+      // 英文路：走到第幾站，在家可以說的一句話（2026-12-24 起）
+      const way = tt && L.TotsWeeks ? L.TotsWeeks.now(state, k.id) : null;
+      const road = way
+        ? `<div class="kr-tricky kr-road"><h4>英文路走到第 ${way.week.n} 站：${E(way.week.zh)}</h4><p class="kr-tip">一共 26 站。這一站有 ${way.stops.length} 件事，做完 ${way.stops.filter((x) => x.done).length} 件。</p><ul><li><span class="kr-word" lang="en">${E(way.week.home[0])}</span><span class="kr-zh">${E(way.week.home[1])}</span>${speakButton(way.week.home[0])}</li></ul><p class="kr-tip">在家裡用得到的時候，對${E(k.name)}說這一句就好，不用考他。</p></div>`
+        : "";
       // 立體故事書：讀了哪幾本（2026-12-23 起）
       const books = sb
         ? `<div class="kr-math kr-books"><h4>立體故事書</h4><ul>${sb.books.map((x) => `<li><span class="kr-unit"><b>${E(x.title)}</b><small>${GRADE_NAME[x.grade]}，看過 ${x.ends} 個結局</small></span>${x.r ? `${mathDots({ r: x.r, n: x.n }, "最好")}<span class="kr-n">${x.r} / ${x.n}</span>` : ""}</li>`).join("")}</ul><p class="kr-tip">可以問${E(k.name)}：「如果是你，你會怎麼選？為什麼？」比問他書裡寫了什麼更有意思。</p></div>`
@@ -12731,7 +13340,7 @@
       const walk = fd
         ? `<div class="kr-math kr-field"><h4>出門任務的觀察本</h4><ul class="fd-shots">${fd.items.map((x, i) => `<li class="fd-shot" style="--r:${i % 2 ? 1.2 : -1.2}deg"><figure>${x.photo ? `<img data-photo="${E(x.k)}" alt="${E(x.title)}" />` : ""}<figcaption><b>${E(x.title)}</b>${x.text ? `<p>${E(x.text)}</p>` : ""}</figcaption></figure></li>`).join("")}</ul></div>`
         : "";
-      body = `${weekPictureHTML(k, now)}<dl class="kr-grid">${tiles.join("")}</dl>${fb}${tricky}${say}${ear}${units}${books}${walk}${math}${hand}`;
+      body = `${weekPictureHTML(k, now)}<dl class="kr-grid">${tiles.join("")}</dl>${fb}${tricky}${say}${road}${ear}${units}${books}${walk}${math}${hand}`;
     }
     return `<details class="kid-report"><summary>${icon("chart")}<span class="kr-title">這週的學習報告</span><small>${E(R.md(rep.from))}～${E(R.md(rep.to))}</small></summary><div class="kr-body">${body}<div class="actions"><button type="button" class="secondary small" data-copy-report="${E(k.id)}">${icon("copy")}複製這週摘要</button></div><div class="kr-copy-area"></div></div></details>`;
   }
@@ -12818,7 +13427,7 @@
     const strip = `<ul class="status-strip">${st.set ? `<li>${icon("shield")}家長密碼已設定</li>` : ""}${cloudOn() ? `<li>${icon("refresh")}<span data-cloud-line>${E(L.CloudUI.line())}</span></li>` : `<li${age === null || age >= BACKUP_REMIND_DAYS ? ' class="attention"' : ""}>${icon("download")}上次備份：${lastBackupText()}</li>`}<li>${icon("sparkle")}AI：${ai.active ? `${E(ai.provider.short)} 自動整理` : "複製貼上"}</li></ul>`;
     main.innerHTML =
       `<header class="page-head desk-head glass-head"><div><p class="kicker">${icon("calendar")}${E(new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" }))}</p><h1>家長專區</h1><p class="lead">${st.set ? "管理孩子的學習內容和資料。孩子只能練習，這裡的功能都要家長密碼。" : "管理孩子的學習內容和資料。建議設定家長密碼，孩子就不會誤觸這裡的功能。"}</p>${strip}</div>${st.set ? `<button id="lock-now" class="secondary">${icon("lock")}立即上鎖</button>` : ""}</header>` +
-      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日五字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section><section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools">${L.CloudUI && !TRIAL ? L.CloudUI.cardHTML(icon, E) : ""}<article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日五字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}</p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
+      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日新字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section>${L.VoicesUI && !TRIAL && state.students.some((x) => !L.Profiles.isAdult(x)) ? L.VoicesUI.banner(icon) : ""}<section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools">${L.CloudUI && !TRIAL ? L.CloudUI.cardHTML(icon, E) : ""}<article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日新字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}</p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
     main.querySelectorAll("[data-scroll]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -13224,7 +13833,7 @@
           (p) =>
             `<option value="${p.id}"${p.id === s.provider ? " selected" : ""}>${E(p.label)}</option>`,
         )
-        .join("")}</select><div id="ai-provider-info" class="ai-info"></div><label for="ai-key">API 金鑰</label><div class="inline-row"><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300"><button type="button" id="ai-key-toggle" class="secondary" aria-pressed="false">${icon("eye")}顯示</button></div><div id="ai-key-saved" class="ai-key-saved"></div><details class="ai-advanced"><summary>進階：模型名稱</summary><label for="ai-model">模型名稱</label><input id="ai-model" list="ai-models" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100"><datalist id="ai-models"></datalist><p class="field-note"><span id="ai-model-hint"></span></p></details><label class="check"><input type="checkbox" id="ai-agree"><span id="ai-agree-text"></span></label></section><section class="card" id="ai-kids-card"${api ? "" : " hidden"}><h2>${icon("family")}孩子練習時</h2><label class="check"><input type="checkbox" id="ai-kids"${s.kids ? " checked" : ""}><span>孩子練習時，也可以直接請 AI 批改（用自己的話說明、簡答題、概念連連看、每日五字的造句）</span></label><p id="ai-kids-note" class="muted"></p></section><div class="actions"><button id="ai-save" class="big">${icon("save")}儲存</button></div><div id="ai-result" aria-live="polite"></div></div>`;
+        .join("")}</select><div id="ai-provider-info" class="ai-info"></div><label for="ai-key">API 金鑰</label><div class="inline-row"><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300"><button type="button" id="ai-key-toggle" class="secondary" aria-pressed="false">${icon("eye")}顯示</button></div><div id="ai-key-saved" class="ai-key-saved"></div><details class="ai-advanced"><summary>進階：模型名稱</summary><label for="ai-model">模型名稱</label><input id="ai-model" list="ai-models" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100"><datalist id="ai-models"></datalist><p class="field-note"><span id="ai-model-hint"></span></p></details><label class="check"><input type="checkbox" id="ai-agree"><span id="ai-agree-text"></span></label></section><section class="card" id="ai-kids-card"${api ? "" : " hidden"}><h2>${icon("family")}孩子練習時</h2><label class="check"><input type="checkbox" id="ai-kids"${s.kids ? " checked" : ""}><span>孩子練習時，也可以直接請 AI 批改（用自己的話說明、簡答題、概念連連看、每日新字的造句）</span></label><p id="ai-kids-note" class="muted"></p></section><div class="actions"><button id="ai-save" class="big">${icon("save")}儲存</button></div><div id="ai-result" aria-live="polite"></div></div>`;
     // 依選的服務，換上申請方式、條款說明、已儲存的金鑰與模型
     const fill = () => {
       const p = AI.provider($("#ai-provider").value);
@@ -13388,8 +13997,7 @@
     if (state.currentStudent !== who) mutate((s) => L.Profiles.select(s, who));
     deviceSet(TRIAL_SEEN, JSON.stringify([...trialSeen().add(id)]));
     trialKeep({ part: x.part, last: id });
-    if (x.d.set) startVocab({ setId: x.d.set, mode: "set", back: { href: "#try", label: "回到試用清單" } });
-    else L.Router.go(x.d.go);
+    L.Router.go(x.d.go);
   }
   // 橫條：現在試的是哪一個、還沒試過的下一個
   function updateTrialBar(path) {
@@ -13627,6 +14235,7 @@
     teacher: "parent",
     edit: "parent",
     data: "parent",
+    voices: "parent",
     ai: "parent",
     unlock: "parent",
   };
@@ -13804,6 +14413,7 @@
       else if (path === "vocab") vocabHome();
       else if (path === "vocab/new") vocabNew();
       else if (path === "vocab/practice") vocabPractice();
+      else if (path.startsWith("vocab/test/")) vocabTest(decodeURIComponent(path.slice(11)));
       else if (path.startsWith("vocab/set/"))
         vocabSet(decodeURIComponent(path.slice(10)));
       else if (path.startsWith("vocab/edit/"))
@@ -13847,6 +14457,7 @@
         dailyDomain(decodeURIComponent(path.slice(13)));
       else if (path === "data") dataPage();
       else if (path === "cloud") cloudPage();
+      else if (path === "voices") voicesPage();
       else if (path === "ai") aiSettings();
       else if (path.startsWith("learn/"))
         learn(decodeURIComponent(path.slice(6)));
@@ -13979,7 +14590,7 @@
         true,
       );
     }
-    // 集章本：以前做完的每日五字和單字練習補蓋章（每位學生只補一次，見 js/stamps.js 的 backfill）
+    // 集章本：以前做完的每日新字和單字練習補蓋章（每位學生只補一次，見 js/stamps.js 的 backfill）
     let backfilled = 0;
     if (!storageBlocked && L.Stamps && state.students.some((st) => L.Stamps.needsBackfill(state, st.id))) {
       try {
@@ -14101,7 +14712,7 @@
         );
       deviceSet(INTRO_KEY, "1");
     }
-    if (backfilled && !$("#notice").textContent) notice(`集章本補上了以前做完的 ${backfilled} 個章（每日五字和單字練習）。`);
+    if (backfilled && !$("#notice").textContent) notice(`集章本補上了以前做完的 ${backfilled} 個章（每日新字和單字練習）。`);
     // 網頁 App：離線快取、新版本提示、安裝按鈕
     L.PWA.register();
     const banner = $("#update-banner");

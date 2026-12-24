@@ -1817,8 +1817,27 @@
     if (active) active.destroy();
     active = null;
   }
-  const CHEER = ["答對了！", "很棒！", "看出來了！", "沒錯！", "好眼力！"];
+  const CHEER = ["答對了！", "耶，就是這個！", "看出來了！", "沒錯！", "對，就是它！"]; // 大圖版念出來的
   const TRY = ["差一點！", "再看一次！", "沒關係，看看答案。"];
+  // 玩完以後，大人可以問的問題：問他怎麼想的，不問對幾題
+  const HOW = {
+    sequence: "你是怎麼看出規律的？", matrix: "你先看橫的，還是先看直的？", numbers: "這些數字是怎麼變的？你怎麼發現的？",
+    pieces: "你先選哪一塊？為什麼？", tangram: "你先放哪一塊？為什麼？", rotate: "轉過去的和翻面的，你怎麼分？",
+    code: "你有沒有什麼方法，不用一直回頭看對照表？", recall: "你用什麼方法記順序？", sudoku: "你先填哪一格？為什麼？", logic: "哪一條線索最有用？",
+  };
+  // 答對的時候，這一種題目可以說的話（答對了才成立的事）
+  const GOOD = {
+    sequence: ["規則被你找到了！", "照規律，下一個就是它！"],
+    matrix: ["規則被你找到了！", "橫的看、直的看，都對！"],
+    pieces: ["拼起來剛剛好！", "這幾塊，一塊不多、一塊不少！"],
+    rotate: ["轉過去了，還是被你認出來！", "轉過去的樣子，被你找到了！"],
+    tangram: ["剪影拼滿了！", "一塊一塊，拼好了！"],
+    code: ["密碼全部填好了！", "一格一格，全部填好！"],
+    recall: ["順序全部記對了！", "照著順序，一個都沒亂！"],
+    sudoku: ["每一格都填好了！", "一格都沒重複！"],
+    numbers: ["數字的規律找到了！", "照規律算，就是它！"],
+    logic: ["每一條線索都對得上！", "照著線索，推出來了！"],
+  };
   // o.tot：大圖版（還不識字的孩子，js/tots-ui.js）用自己的外框、進度和「做完了」：{ ask(題目的話), step(第幾題, 共幾題), end(結果) }
   // o：{ type, level, seed, open()：現在打開到第幾關, starsAt(l), speak(text), quiet(), party(el), onDone(結果) → { opened, rest, newBest }, back }
   function play(host, o) {
@@ -1834,7 +1853,7 @@
       while (list.length <= i) list.push(pickNext(o.type, level, o.seed, ctx, o.recent));
       return list[i];
     };
-    const st = { i: 0, right: 0, mistakes: 0, hints: 0, giveUp: false, t0: Date.now(), timers: new Set(), clean: [], over: false };
+    const st = { i: 0, right: 0, run: 0, best: 0, miss: false, mistakes: 0, hints: 0, giveUp: false, t0: Date.now(), timers: new Set(), clean: [], over: false };
     const later = (fn, ms) => {
       const id = setTimeout(() => {
         st.timers.delete(id);
@@ -1916,6 +1935,18 @@
     const feedback = (ok, text) => {
       const f = stage.querySelector(".br-feedback");
       if (!f) return;
+      // 答對：說說跳出來替他高興（js/joy.js；聲音跟著稱讚一起響）。大圖版自己有自己的樣子，照原來的
+      if (ok && !tot && L.Joy) {
+        const c = L.Joy.say({ streak: total > 1 ? st.run + 1 : 1, back: st.miss, pool: GOOD[o.type], at: total > 1 ? { i: st.i, n: total } : null });
+        st.run++;
+        st.best = Math.max(st.best, st.run);
+        st.miss = false;
+        f.className = "br-feedback is-ok has-joy";
+        f.innerHTML = `<div class="success has-cheer">${L.Joy.card(c)}${text ? `<p>${esc(text)}</p>` : ""}</div>`;
+        return;
+      }
+      st.run = ok ? st.run + 1 : 0;
+      st.miss = !ok;
       if (L.Sfx && L.Sfx.result) L.Sfx.result(ok);
       f.className = `br-feedback ${ok ? "is-ok" : "is-no"}`;
       const word = ok ? pickWord(CHEER) : pickWord(TRY);
@@ -1940,6 +1971,8 @@
         else end();
       };
       b.focus({ preventScroll: true });
+      // 說說的卡片比一行字高：「下一題」不能掉到畫面外面
+      if (!tot && b.getBoundingClientRect().bottom > g.innerHeight - 12) b.scrollIntoView({ block: "end", behavior: L.Joy && L.Joy.still() ? "auto" : "smooth" });
     };
     // 還不識字的孩子（o.auto）：玩法、對錯都自己念出來。玩法一樣的題目只念第一次
     let told = "";
@@ -1998,6 +2031,7 @@
               if (Number(x.dataset.opt) === p.answer) x.classList.add("is-right");
             });
             if (!ok) b.classList.add("is-wrong");
+            else if (L.Joy) L.Joy.mark(b);
             feedback(ok, ok ? "" : p.explain);
             nextBtn();
           }),
@@ -2524,6 +2558,20 @@
       draw();
     }
 
+    // 值得高興的事：都照這一局真的發生的說（js/joy.js）
+    function glad(stars, res) {
+      if (!L.Joy) return "";
+      const list = [];
+      const add = (id, text) => list.push({ id, word: "", text, tell: `「${T.name}」${text}` });
+      if (total > 1) {
+        if (st.right === total) add("perfect", `${total} 題全部答對`);
+        else if (st.best >= 3) add("streak", `連續答對 ${st.best} 題`);
+        else if (total - st.right >= 2) add("finish", `錯了 ${total - st.right} 題，還是一路做到最後`);
+      } else if (stars && !st.mistakes && !st.hints) add("perfect", "一次都沒錯");
+      else if (stars && st.mistakes) add("finish", `錯了 ${st.mistakes} 次，還是完成了`);
+      if (res && res.opened) add("mastered", `第 ${res.opened} 關打開了`);
+      return L.Joy.glad(list, { ask: HOW[o.type] });
+    }
     function end() {
       if (st.over) return;
       const seconds = Math.round((Date.now() - st.t0) / 1000);
@@ -2550,14 +2598,14 @@
                 ? `錯了 ${st.mistakes} 次`
                 : "一次都沒錯";
       if (tot) return void tot.end({ stars, seconds, right: st.right, total, mistakes: st.mistakes, level, opened: res && res.opened });
-      const title = stars === 3 ? "太厲害了！" : stars ? "過關了！" : "再試一次吧";
+      const title = stars === 3 ? (total > 1 && st.right === total ? "全部答對！" : "三顆星！") : stars ? "過關了！" : "再試一次吧";
       if (L.Sfx && stars) L.Sfx.play("done");
       const opened = res && res.opened ? `<p class="br-open">${ic("unlock")}第 ${res.opened} 關打開了！</p>` : "";
       const restNote = res && res.rest ? `<div class="tip br-rest"><p><b>今天動腦 15 分鐘了。</b>起來喝口水、伸伸懶腰，眼睛看看遠的地方，再回去讀書吧！</p></div>` : "";
       const err = res && res.error ? `<p class="error">${esc(res.error)}</p>` : "";
       const open = o.open ? o.open() : level;
       const nextLevel = level < max && level + 1 <= open ? `<a class="button" href="${o.back || "#brain"}/${o.type}/${level + 1}">下一關 ${ic("arrow")}</a>` : "";
-      stage.innerHTML = `<div class="gm-end br-end"><div class="gm-end-hero">${L.Art ? L.Art.mascot(stars === 3 ? "cheer" : stars ? "proud" : "think") : ""}<h2 id="br-end-title" tabindex="-1">${title}</h2>${starRow}<p class="gm-end-score">${score}</p>${opened}</div>${restNote}${err}<div class="actions center"><button type="button" class="big br-again">${ic("refresh")}再玩一次</button>${nextLevel}<a class="button secondary" href="${o.back || "#brain"}">玩別的</a></div></div>`;
+      stage.innerHTML = `<div class="gm-end br-end"><div class="gm-end-hero">${L.Joy || !L.Art ? "" : L.Art.mascot(stars === 3 ? "cheer" : stars ? "proud" : "think")}<h2 id="br-end-title" tabindex="-1">${title}</h2>${starRow}<p class="gm-end-score">${score}</p>${opened}</div>${glad(stars, res)}${restNote}${err}<div class="actions center"><button type="button" class="big br-again">${ic("refresh")}再玩一次</button>${nextLevel}<a class="button secondary" href="${o.back || "#brain"}">玩別的</a></div></div>`;
       const metaBox = host.querySelector("#br-meta");
       if (metaBox) metaBox.innerHTML = "";
       stage.querySelector(".br-again").onclick = () => play(host, { ...o, seed: o.seed + "+" });

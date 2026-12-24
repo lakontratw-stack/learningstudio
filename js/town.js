@@ -83,17 +83,19 @@
   }
 
   // ---------- 考一題舊的 ----------
-  // 先考以前答錯過、今天該再考的；沒有就照答對過幾次輪流。選項打散
+  // 先考以前答錯過、今天該再考的；沒有就照答對過幾次輪流（只考他在教室裡看過的題目）。選項打散
   function ask(s, sid, id, now = new Date(), rnd = Math.random) {
     const u = L.Units.get(id);
     if (!u) return null;
     const q = L.Units.of(s, sid).q,
       due = new Set(L.Units.due(s, sid, now));
-    const mine = u.z.map((_, k) => k).filter((k) => own(q, `${id}#${k}`));
+    const bank = L.Units.bank(u),
+      met = Math.min(bank.length, Math.max(1, L.Units.roundsOf(s, sid, id)) * L.Units.ROUND);
+    const mine = bank.map((_, k) => k).filter((k) => own(q, `${id}#${k}`));
     const now1 = mine.find((k) => due.has(`${id}#${k}`));
     const w = of(s, sid).w[id];
-    const k = now1 !== undefined ? now1 : ((w ? w[2] + w[0] : 0) + new Date(now).getDate()) % u.z.length;
-    const [text, options, why] = u.z[k];
+    const k = now1 !== undefined ? now1 : ((w ? w[2] + w[0] : 0) + new Date(now).getDate()) % met;
+    const [text, options, why] = bank[k];
     const opts = options.map((x, i) => ({ text: x, ok: i === 0 }));
     for (let i = opts.length - 1; i > 0; i--) {
       const j = Math.floor(rnd() * (i + 1));
@@ -167,7 +169,7 @@
         idx = L.Daily.index(s),
         days = Object.values(ln.days || {}).filter((d) => d && Array.isArray(d.sets));
       out.flowers = days.filter((d) => d.sets.some((x) => x.done)).length;
-      // 每日五字：做完那一組，那幾個字就算學過
+      // 每日新字：做完那一組，那幾個字就算學過
       for (const d of days) for (const set of d.sets) if (set.done) for (const w of set.words) if (idx.has(w.k)) put(w.k, { right: 1, box: (ln.review[w.k] || {}).box || 0 }, idx.get(w.k).entry);
     }
     out.words = [...seen.values()];

@@ -751,7 +751,7 @@
         if (w0.status === "ok") ev.title = "太棒了！系統聽得很清楚。";
         else if (w0.status === "close") ev.title = `差一點！系統聽成「${w0.heard}」。`;
         else ev.title = w0.heard ? `系統聽成「${w0.heard}」，先聽標準的發音，再念一次。` : "系統沒聽清楚，先聽標準的發音，再念一次。";
-      } else if (ev.stars === 3) ev.title = r === 1 ? "太棒了！每個字都念得很清楚。" : "很棒！幾乎每個字都念得很清楚。";
+      } else if (ev.stars === 3) ev.title = r === 1 ? "每個字都念得很清楚！" : "幾乎每個字都念得很清楚！";
       else if (ev.stars === 2) ev.title = `不錯喔！還有 ${said.missed} 個字可以念得更清楚。`;
       else ev.title = r > 0 ? "加油！先聽標準的發音，再慢慢念一次。" : "系統聽成別的話了，先聽標準的發音，再慢慢念一次。";
       // 小提醒：幾乎每個字都聽懂了，就只提醒聲音太小；最後一個字沒聽到，才提醒「還沒念完」

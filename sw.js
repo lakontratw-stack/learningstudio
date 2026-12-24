@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-04b0cb46a5";
+const VERSION = "1.0.0-b3a868844c";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -9,6 +9,7 @@ const CACHE = PREFIX + VERSION;
 const AUDIO = "learning-studio-audio:" + self.registration.scope;
 // 看圖猜字的內建圖片（pics/）：也是用到才存。網址帶圖的內容雜湊（?v=…），圖換了就存新的、刪掉舊的。
 const PICS = "learning-studio-pics:" + self.registration.scope;
+// 立體便利商店的貼圖和算好的光（shop/）：走進店裡才下載、存起來，網址帶全部檔案的雜湊。
 // 寫字練習的筆順（strokes/）：最前面兩包（一到六年級的字）安裝時就存下；其他的用到才存，和圖片放在一起，網址也帶內容雜湊。
 const PRECACHE = [
   "./index.html",
@@ -22,9 +23,14 @@ const PRECACHE = [
   "./css/town.css",
   "./css/teach.css",
   "./css/story.css",
+  "./css/weeks.css",
+  "./css/shop.css",
   "./css/field.css",
   "./css/paper.css",
   "./css/today.css",
+  "./css/word-test.css",
+  "./css/joy.css",
+  "./css/voices.css",
   "./css/cloud.css",
   "./js/trial.js",
   "./js/brand.js",
@@ -50,11 +56,14 @@ const PRECACHE = [
   "./js/daily-bank.js",
   "./js/english.js",
   "./js/daily-engine.js",
+  "./js/today.js",
   "./js/speak-log.js",
   "./js/stamps.js",
   "./js/tiny-lm.js",
   "./js/word-map.js",
   "./js/ai-tour.js",
+  "./js/word-test.js",
+  "./js/word-test-ui.js",
   "./js/games.js",
   "./js/brain.js",
   "./js/mathlab-data.js",
@@ -65,6 +74,7 @@ const PRECACHE = [
   "./js/pics.js",
   "./js/pics-manifest.js",
   "./js/cheer.js",
+  "./js/joy.js",
   "./js/exam.js",
   "./js/exam-pack.js",
   "./js/packs.js",
@@ -90,6 +100,8 @@ const PRECACHE = [
   "./js/mic-check.js",
   "./js/art.js",
   "./js/sfx.js",
+  "./js/voices.js",
+  "./js/voices-ui.js",
   "./js/zhuyin-data.js",
   "./js/zhuyin.js",
   "./js/read.js",
@@ -104,11 +116,16 @@ const PRECACHE = [
   "./js/units-12.js",
   "./js/units-34.js",
   "./js/units-56.js",
+  "./js/units-2.js",
+  "./js/units-5.js",
   "./js/units-scenes.js",
+  "./js/units-scenes-2.js",
+  "./js/units-scenes-5.js",
   "./js/teach.js",
   "./js/teach-12.js",
   "./js/teach-34.js",
   "./js/teach-56.js",
+  "./js/teach-more.js",
   "./js/teach-ui.js",
   "./js/units-ui.js",
   "./js/kid-pics.js",
@@ -116,6 +133,7 @@ const PRECACHE = [
   "./js/tots.js",
   "./js/tots-ui.js",
   "./js/town-art.js",
+  "./js/town-art-2.js",
   "./js/town-data.js",
   "./js/town.js",
   "./js/town-park.js",
@@ -132,6 +150,17 @@ const PRECACHE = [
   "./js/stories-34.js",
   "./js/stories-56.js",
   "./js/story-ui.js",
+  "./js/story-art-2.js",
+  "./js/tots-cards.js",
+  "./js/tots-weeks.js",
+  "./js/tots-books.js",
+  "./js/tots-books-2.js",
+  "./js/tots-books-3.js",
+  "./js/tots-scenes.js",
+  "./js/tots-weeks-ui.js",
+  "./js/tots-make.js",
+  "./js/shop-files.js",
+  "./js/shop-ui.js",
   "./js/field.js",
   "./js/field-ui.js",
   "./js/merge.js",
@@ -392,7 +421,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // 內建的圖、筆順：先找存起來的（網址要完全一樣），沒有才連網，存好以後刪掉同一個檔案的舊版本
-  if (new RegExp("/(?:pics/[a-z]{3,12}[.]jpg|strokes/s[0-9]{2}[.]js)$").test(url.pathname)) {
+  if (new RegExp("/(?:pics/[a-z]{3,12}[.]jpg|strokes/s[0-9]{2}[.]js|shop/[a-z0-9_]{3,12}[.](?:webp|bin))$").test(url.pathname)) {
     event.respondWith(
       Promise.all([caches.open(PICS), caches.match(request, { cacheName: CACHE, ignoreSearch: true })]).then(([cache, own]) =>
         own || cache.match(request).then(

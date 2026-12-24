@@ -16,7 +16,7 @@
     operator: "〔營運者名稱〕", // 公司或個人名稱
     email: "〔客服信箱〕",
     website: "〔官方網站〕",
-    legalUpdated: "2026-12-23", // 隱私權政策與使用條款的最後更新日
+    legalUpdated: "2026-12-24", // 隱私權政策與使用條款的最後更新日
     themeColor: "#f6f2e8",
     backgroundColor: "#f6f2e8",
   });

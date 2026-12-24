@@ -27,7 +27,7 @@
     if (own(GAP, v.gap)) out.gap = v.gap;
     return out;
   }
-  // 每日五字的字：今天的、最近 7 天學的、要複習的
+  // 每日新字的字：今天的、最近 7 天學的、要複習的
   function dailyWords(s, sid, which, now) {
     const D = L.Daily;
     const ln = D ? D.learner(s, sid) : null;
@@ -110,9 +110,9 @@
     const out = [];
     const add = (id, label, group) => out.push({ id, label, group, count: items(s, sid, id, now).length });
     if (L.Daily && L.Daily.learner(s, sid)) {
-      add("daily-today", "今天的字", "每日五字");
-      add("daily-recent", "最近 7 天學的字", "每日五字");
-      add("daily-due", "今天要複習的字", "每日五字");
+      add("daily-today", "今天的字", "每日新字");
+      add("daily-recent", "最近 7 天學的字", "每日新字");
+      add("daily-due", "今天要複習的字", "每日新字");
     }
     if (L.Vocab) {
       add("wrong", "錯題本的字", "單字本");

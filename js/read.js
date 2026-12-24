@@ -29,6 +29,8 @@
     s = s.replace(/(\d)\s*(?:℃|°\s*C|度C)/g, "$1度").replace(/(\d)\s*°/g, "$1度");
     s = s.replace(/(\d)\s*[~～]\s*(?=\d)/g, "$1到");
     s = s.replace(/\s*[×✕]\s*/g, "乘以").replace(/\s*÷\s*/g, "除以").replace(/\s*[＝=]\s*/g, "等於").replace(/\s*≈\s*/g, "大約等於");
+    // 單字本的名字「Unit 3 wk3-4」是第三到第四週，不是減法
+    s = s.replace(/\b((?:wk|week|unit|ch|chapter|pp?|page|lesson|day|no|vol|book|part)s?\.?\s*\d+)\s*[-–]\s*(?=\d)/gi, "$1到");
     s = s.replace(/([\d）)格])\s*[＋+]\s*(?=[\d（(，])/g, "$1加").replace(/([\d）)格，])\s*[－−-]\s*(?=[\d（(，])/g, "$1減");
     s = s.replace(/([\d格])\s*[＞>]\s*(?=[\d，])/g, "$1大於").replace(/([\d格])\s*[＜<]\s*(?=[\d，])/g, "$1小於");
     s = s.replace(/[→⇒➜]/g, "，").replace(/[—─–]+/g, "，").replace(/…+/g, "，").replace(/[・·•]/g, "、").replace(/[「」『』《》〈〉【】〔〕“”]/g, " ");
@@ -196,8 +198,15 @@
       el.scrollIntoView({ block: b.height > w.innerHeight * 0.6 ? "start" : "center", behavior: w.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   const LEAF = "h1,h2,h3,h4,p,li,dt,dd,figcaption,blockquote,summary,legend,label,td,th,[data-read]";
-  const NOT = "nav,aside,.sidebar,.no-read,.crumb,.actions,.topbar,.footer,.rd-dock,.kicker,button:not([data-read]),a.button,[aria-hidden='true'],.visually-hidden,.skip";
-  const shown = (el) => el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== "hidden";
+  const NOT = "nav,aside,.sidebar,.no-read,.crumb,.actions,.topbar,.footer,.rd-dock,.kicker,.vocab-keys,button:not([data-read]),a.button,[aria-hidden='true'],.visually-hidden,.skip";
+  const shown = (el) => el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== "hidden" && !folded(el);
+  // 收起來的提示（想不起來？看中文提示）：新的 Chrome 裡，裡面的字照樣量得到位置，要自己看有沒有打開，不然會把提示念出來
+  const folded = (el) => {
+    const d = el.closest("details:not([open])");
+    if (!d) return false;
+    const top = el.closest("summary");
+    return !(top && top.parentElement === d) || Boolean(d.parentElement && folded(d));
+  };
   // 這一頁可以念的段落（由上到下；裡面還有段落的外層不算）
   function blocks(root) {
     return Array.from(root.querySelectorAll(LEAF)).filter((el) => {
@@ -398,7 +407,7 @@
   }
 
   // 哪些頁面有「念給我聽」：讀和練習的頁面。電影課、放著聽有自己的聲音；家長的頁面不放
-  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|story$|field$|stamps$|vocab$|vocab\/practice$|daily|play|try$)/;
+  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|story$|field$|stamps$|vocab$|vocab\/practice$|vocab\/test\/|daily|play|try$)/;
   function place(path, mode) {
     if (!dock) return;
     const st = deps.student();

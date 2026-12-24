@@ -401,8 +401,10 @@
     return `<g class="tn" transform="translate(${n1(cx)} ${n1(by)}) scale(${n1((h / tall(name)) * 100) / 100})">${a.src.tn}</g>`;
   };
   // 自己畫的圖大約多高（人 190、東西看路徑），選項的小圖用
+  const TALL = {}; // 路徑看不出多高的，直接寫（js/story-art-2.js）
   const tall = (name) => {
     const b = name.split(":");
+    if (TALL[b[0]]) return TALL[b[0]][b[1]] || TALL[b[0]][""] || TALL[b[0]];
     if (b[0] === "who") {
       const s = SIZE[(CAST[b[1]] || {}).age || "kid"];
       return s.leg + s.tor + 62;
@@ -410,5 +412,5 @@
     const ys = [...(get(name).src.tn || "").matchAll(/(?:cy|y)="(-?[\d.]+)"/g)].map((q) => -Number(q[1]));
     return Math.max(120, ...ys.filter((v) => v < 330));
   };
-  L.StoryArt = { BUDDY, get, put, tall, figure, CAST, PROP, FACE, who };
+  L.StoryArt = { BUDDY, get, put, tall, TALL, figure, CAST, PROP, FACE, HAT, who, beast, cloudy, line, tube, G };
 })(typeof window !== "undefined" ? window : globalThis);

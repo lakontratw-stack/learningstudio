@@ -168,12 +168,40 @@
   .th-say:hover::after { border-top-color: #fff4cf; }
   .th-say:hover .icon { transform: translateX(4px); }
 }
-.th-go {
+/* 路口的兩塊牌子：開始今天（大的）、走進小鎮 */
+.th-post {
   position: absolute;
   z-index: 3;
-  bottom: clamp(14px, 2.2vh, 24px);
+  bottom: 74px;
   left: var(--edge);
+  display: flex;
+  align-items: end;
+  gap: 18px;
 }
+.th-start {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 86px;
+  padding: 8px 22px 10px 26px;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  background: #f7c93c;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 6px 0 var(--ink);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms;
+}
+.th-start b { font: 900 clamp(28px, 2.7vw, 38px) / 1.15 var(--font-serif); }
+.th-start small { grid-row: 2; font-size: 16px; font-weight: 700; }
+.th-start .icon { grid-row: 1 / 3; grid-column: 2; width: 34px; height: 34px; transition: transform 200ms var(--ease); }
+@media (hover: hover) {
+  .th-start:hover { background: #ffd95c; }
+  .th-start:hover .icon { transform: translateX(6px); }
+}
+.th-start:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
 
 /* ---------- 2 街轉下來：今天的路 ---------- */
 .today-page .plan {
@@ -373,7 +401,7 @@
   overflow: visible;
   background: none;
 }
-/* 課程、每日五字：卡片裡的東西也是墨線 */
+/* 課程、每日新字：卡片裡的東西也是墨線 */
 .today-page .t-continue.is-now::before,
 .today-page .t-continue.is-next::before {
   display: none;
@@ -528,12 +556,19 @@
 }
 /* 捷徑：一張一張的票 */
 .t-tickets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  --row: 22%;
+  display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   margin-top: clamp(40px, 5vw, 68px);
 }
+.t-ticket.only-phone { display: none; }
+@media (max-width: 699px) { .t-ticket.only-phone { display: grid; } }
+.t-tickets:is([data-n="3"], [data-n="5"], [data-n="6"], [data-n="9"]) { --row: 30%; }
+@media (max-width: 1079px) { .t-tickets.t-tickets { --row: 40%; } }
+@media (max-width: 619px) { .t-tickets.t-tickets { --row: 100%; } }
 .t-ticket {
+  flex: 1 1 var(--row);
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
   align-items: center;
@@ -606,12 +641,15 @@
 }
 /* 走進小鎮：路邊的牌子 */
 .tn .th-go {
-  bottom: 74px;
+  position: relative;
   border-radius: 14px;
   text-decoration: none;
 }
+.th-post.has-start .th-go { background: #fffdf4; }
 .th-go::before,
-.th-go::after {
+.th-go::after,
+.th-start::before,
+.th-start::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -622,8 +660,10 @@
   border-top: 0;
   background: #b98354;
 }
-.th-go::before { left: 26px; }
-.th-go::after { right: 26px; }
+:is(.th-go, .th-start)::before { left: 26px; }
+:is(.th-go, .th-start)::after { right: 26px; }
+.th-start::before,
+.th-start::after { top: calc(100% + 9px); height: 30px; }
 .th-hello .who-name .doodle-underline {
   display: none;
 }
@@ -682,8 +722,16 @@
     margin-top: 16px;
     padding: 14px 18px 15px;
   }
-  .tn .th-go { bottom: 64px; min-height: 46px; padding: 2px 12px; font-size: 16px; }
-  .th-go::before, .th-go::after { height: 30px; }
+  .th-post { bottom: 64px; gap: 12px; }
+  .tn .th-go { min-height: 46px; padding: 2px 12px; font-size: 16px; }
+  /* 手機放不下兩塊牌子：說說站在右邊，走進小鎮換成下面的一張票 */
+  .th-post.has-start .th-go { display: none; }
+  .th-start { min-height: 72px; padding: 6px 18px 8px; }
+  .th-start .icon { display: none; }
+  .th-start b { font-size: 27px; }
+  .th-start small { font-size: 15px; }
+  :is(.th-go, .th-start)::before, :is(.th-go, .th-start)::after { height: 30px; }
+  .th-start::before, .th-start::after { height: 24px; }
   .today-page .plan-title { min-height: 48px; margin: 0 0 var(--s4) 64px; }
   .today-page .plan-step { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 14px; }
   .today-page .t-step { display: none; }
@@ -696,6 +744,10 @@
   .plan-pic,
   .plan-step.is-now .plan-pic { align-self: end; width: 84px; margin: 0 16px 16px 0; }
   .today-page .today-layout > .today-side { margin-top: 74px; }
+}
+/* 很矮的手機：街景矮一點，「開始今天」一打開就看得到 */
+@media (max-width: 699px) and (max-height: 720px) {
+  .tn.th { padding-bottom: 238px; }
 }
 /* 平板直的：故事和任務並排，兩張一樣高 */
 @media (min-width: 700px) and (max-width: 1023px) {
@@ -773,8 +825,11 @@ body:has(.th.is-night) .tabs a[aria-current="page"] {
   .th-say { padding: 9px 16px 10px; }
   .th-say b { font-size: 17px; }
   .th-say i { min-height: 38px; font-size: 15px; }
-  .tn .th-go { bottom: 44px; min-height: 40px; padding: 0 12px; font-size: 15px; }
-  .th-go::before, .th-go::after { height: 18px; }
+  .th-post { bottom: 84px; }
+  .tn .th-go { min-height: 40px; padding: 0 12px; font-size: 15px; }
+  .th-start { min-height: 58px; }
+  :is(.th-go, .th-start)::before, :is(.th-go, .th-start)::after { height: 58px; }
+  .th-start::before, .th-start::after { height: 52px; }
 }
 @media (max-width: 699px) {
   .th-hello .th-who { width: 40px; height: 40px; margin-left: 10px; vertical-align: 0.3em; }
@@ -785,3 +840,229 @@ body:has(.th.is-night) .tabs a[aria-current="page"] {
 }
 /* 一句話排成兩行的時候，從中間斷開，不要把課的名字切成兩半 */
 .one-go { display: inline-block; }
+
+/* ---------- 開始今天（2026-12-24）：五張舊字的卡片、走到哪一站的小路 ---------- */
+.five {
+  display: flex;
+  margin: 14px 0 12px 6px;
+}
+.five i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(58px, 5.4vw, 78px);
+  aspect-ratio: 5 / 7;
+  margin-right: -6px;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  transform: rotate(var(--r, 0deg)) translateY(var(--y, 0));
+}
+.five i:nth-child(1) { --r: -7deg; --y: 5px; }
+.five i:nth-child(2) { --r: 3deg; }
+.five i:nth-child(3) { --r: -2deg; --y: -5px; }
+.five i:nth-child(4) { --r: 5deg; --y: 1px; }
+.five i:nth-child(5) { --r: -4deg; --y: 7px; }
+.five .is-down {
+  background: #2f7a78;
+  box-shadow: inset 0 0 0 5px #2f7a78, inset 0 0 0 8px #f3e3b3;
+}
+.five .is-down::before { content: "?"; color: #f3e3b3; font: 900 clamp(26px, 2.5vw, 36px) / 1 var(--font-serif); }
+.five .is-up { background: #fffdf4; color: #1c6b58; }
+.five .is-up .icon { width: 32px; height: 32px; stroke-width: 3; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .t-words:hover .five i { animation: five-hop 520ms var(--ease) both; }
+  .five i:nth-child(2) { animation-delay: 50ms !important; }
+  .five i:nth-child(3) { animation-delay: 100ms !important; }
+  .five i:nth-child(4) { animation-delay: 150ms !important; }
+  .five i:nth-child(5) { animation-delay: 200ms !important; }
+}
+@keyframes five-hop { 40% { transform: rotate(0deg) translateY(-14px); } }
+/* 一疊 5 張。好幾疊的時候，每一疊像拿在手上的牌一樣散開來（--c 是一張牌的寬度） */
+.hands { display: flex; }
+.hands:not(.is-one) {
+  --c: 54px;
+  gap: calc(var(--c) * 0.42);
+  margin: 18px 0 16px;
+}
+.hands:not(.is-one) .five {
+  position: relative;
+  width: calc(var(--c) * 2.36);
+  height: calc(var(--c) * 1.62);
+  margin: 0;
+}
+.hands:not(.is-one) .five i {
+  --a: calc((var(--k, 0) - 2) * 11deg);
+  position: absolute;
+  top: calc(var(--c) * 0.06);
+  left: 50%;
+  width: var(--c);
+  margin: 0 0 0 calc(var(--c) / -2);
+  border-width: 3.5px;
+  border-radius: calc(var(--c) * 0.17);
+  transform: rotate(var(--a));
+  transform-origin: 50% 132%;
+}
+.hands .five i:nth-child(2) { --k: 1; }
+.hands .five i:nth-child(3) { --k: 2; }
+.hands .five i:nth-child(4) { --k: 3; }
+.hands .five i:nth-child(5) { --k: 4; }
+.hands:not(.is-one) .five .is-down { box-shadow: inset 0 0 0 calc(var(--c) * 0.06) #2f7a78, inset 0 0 0 calc(var(--c) * 0.1) #f3e3b3; }
+.hands:not(.is-one) .five .is-down::before { content: ""; }
+.hands:not(.is-one) .five .is-down:last-child::before { content: "?"; font-size: calc(var(--c) * 0.5); }
+/* 翻開的：記得的綠色、明天再看的黃色；疊在後面的看顏色就好，最上面那張才畫記號 */
+.hands .is-up { background: #cfe7d4; }
+.hands .is-up.is-no { background: #f7c93c; color: var(--ink); }
+.hands:not(.is-one) .five .is-up .icon { display: none; }
+.hands:not(.is-one) .five .is-up:last-child .icon { display: block; width: calc(var(--c) * 0.54); height: calc(var(--c) * 0.54); stroke-width: 3.4; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .t-words:hover .hands:not(.is-one) .five i { animation-name: hand-open; }
+}
+@keyframes hand-open { 45% { transform: rotate(calc(var(--a) * 1.4)) translateY(-5px); } }
+.five-again { margin: 0 0 6px !important; }
+.is-rest .hands { justify-content: center; margin: 0 0 22px; }
+.is-rest .summary-hero { padding-top: 6px; }
+.is-rest .summary-hero .muted { color: var(--ink); }
+@media (max-width: 699px) {
+  .hands:not(.is-one) { --c: 35px; gap: 5px; }
+  .hands:not(.is-one) .five i { border-width: 3px; }
+  .is-rest .hands:not(.is-one) { --c: 38px; }
+  .is-done .hands:not(.is-one) { --c: 25px; }
+}
+/* 複習完：五張翻開的卡 */
+.five-open {
+  display: grid;
+  grid-template-columns: repeat(var(--k, 5), minmax(0, 150px));
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 var(--s5);
+  padding: 0;
+  list-style: none;
+}
+.five-open li { margin: 0; }
+.five-open button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+  padding: 40px 6px 34px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: #fffdf4;
+  color: var(--ink);
+  text-align: center;
+  transition: transform 180ms var(--ease);
+}
+.five-open .ok button { background: #cfe7d4; }
+.five-open b { font: 700 var(--fs, 20px) / 1.15 var(--font-en); overflow-wrap: anywhere; }
+.five-open small { color: var(--ink); font-size: 15px; line-height: 1.45; }
+.five-open .r-mark { position: absolute; top: 9px; left: 9px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1c6b58; color: #fff; }
+.five-open .no .r-mark { background: #f7c93c; color: var(--ink); }
+.five-open .r-mark .icon { width: 17px; height: 17px; stroke-width: 3; }
+.five-open button > .icon { position: absolute; bottom: 9px; width: 20px; height: 20px; color: var(--ink-2); }
+@media (hover: hover) { .five-open button:hover { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .five-open.fresh li { animation: five-turn 460ms var(--ease) calc(250ms + var(--i) * 110ms) backwards; }
+}
+@keyframes five-turn { from { transform: perspective(700px) rotateY(-92deg); } }
+@media (max-width: 699px) {
+  .five-open { grid-template-columns: 1fr; gap: 8px; }
+  .five-open button { grid-template-columns: 30px minmax(0, max-content) minmax(4em, 1fr) 22px; justify-items: start; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px 6px 10px; text-align: left; }
+  .five-open :is(.r-mark, button > .icon) { position: static; }
+  .five-open b { font-size: 20px; overflow-wrap: normal; }
+  /* 字多的時候排兩排，不要捲太長 */
+  .five-open.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .five-open.is-many button { grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 8px; min-height: 68px; padding: 8px 8px 8px 9px; }
+  .five-open.is-many .r-mark { grid-row: 1 / 3; width: 26px; height: 26px; }
+  .five-open.is-many b { font-size: min(18px, calc(var(--fs, 18px) * 0.84)); }
+  .five-open.is-many small { font-size: 14.5px; }
+  .five-open.is-many button > .icon { display: none; }
+}
+.vt-queue, .d-queue { margin: -10px 0 18px; font-size: 16px; }
+.d-review .d-queue { margin: -8px 0 18px; }
+.d-week .d-week-line { margin: 0 0 18px; }
+
+.road {
+  position: relative;
+  margin: 0 0 var(--s5);
+  padding: 82px 0 0;
+}
+.road::before,
+.road::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+.road::before { top: 82px; height: 56px; border: solid var(--ink); border-width: 4px 0; background: #efe4c8; }
+.road::after { top: 108px; border-top: 4px dashed #d2522e; opacity: 0.55; }
+.road ol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(calc(var(--n) + 1), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.road li { display: grid; justify-items: center; margin: 0; font-weight: 700; }
+.road li i {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: #fffdf4;
+  color: var(--ink);
+  font: 900 24px/1 var(--font-serif);
+}
+.road li span { margin-top: 8px; color: var(--ink); font-size: 17px; }
+.road .is-now i { background: #f7c93c; }
+.road .is-done i { background: #2f7a78; color: #fff; }
+.road .is-done i .icon { width: 28px; height: 28px; stroke-width: 3; }
+.road .is-flag svg { width: 54px; height: 60px; margin-top: -10px; overflow: visible; fill: #cfc8b4; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.road .is-flag span { margin-top: 14px; }
+.road .is-flag.is-up svg { fill: #f7c93c; }
+.road-me {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc((var(--at) + 0.5) / (var(--n) + 1) * 100%);
+  width: 92px;
+  margin-left: -46px;
+}
+.road-me .mascot { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .road-me { animation: road-walk 1500ms cubic-bezier(0.45, 0.05, 0.35, 1) 350ms backwards; }
+  .road-me .mascot { animation: road-hop 300ms ease-in-out 350ms 5 alternate; }
+  .road .is-flag.is-up svg path:last-child { transform-origin: 10px 20px; animation: road-flag 700ms var(--ease) 1500ms backwards; }
+}
+@keyframes road-walk { from { left: calc((var(--from) + 0.5) / (var(--n) + 1) * 100%); } }
+@keyframes road-hop { to { transform: translateY(-9px) rotate(3deg); } }
+@keyframes road-flag { from { transform: scaleY(0); } }
+.is-today .vocab-summary, .ds-done { overflow: hidden; }
+.is-today .vocab-summary .road { margin-inline: calc(clamp(24px, 4vw, 48px) * -1); }
+.ds-done .road { margin-inline: calc(clamp(28px, 5vw, 56px) * -1); }
+.ds-done-go { margin-bottom: var(--s5); }
+.ds-done-more { margin-top: var(--s4); gap: 4px 10px; }
+.un-end .road { margin-bottom: var(--s4); }
+.is-today .t-hint { margin: 0 0 var(--s4); text-align: center; }
+@media (max-width: 699px) {
+  .five i { width: 54px; }
+  .road { padding-top: 70px; }
+  .road::before { top: 70px; height: 46px; }
+  .road::after { top: 91px; }
+  .road li i { width: 46px; height: 46px; font-size: 20px; }
+  .road li span { font-size: 15px; }
+  .road-me { width: 78px; margin-left: -39px; }
+  .road .is-flag svg { width: 46px; height: 50px; }
+}
+/* 手機上「完成」章的字比較小，紅色深一點才看得清楚 */
+@media (max-width: 699px) {
+  .t-card > .stamp { --stamp: #bd4422; }
+}

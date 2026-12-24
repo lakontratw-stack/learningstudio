@@ -243,6 +243,9 @@ pre {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+/* 沒有自己圓角的才給一點圓角；按鈕原來是圓的就保持圓的 */
+:where(a:focus-visible, summary:focus-visible, [tabindex]:focus-visible) {
   border-radius: 6px;
 }
 .t-words.is-now,
@@ -1286,7 +1289,8 @@ details.disclosure > summary,
 .forgot > summary,
 .onboard-restore > summary,
 .kid-voice > summary,
-.kid-report > summary {
+.kid-report > summary,
+.pk-steps > summary {
   position: relative;
   display: flex;
   align-items: center;
@@ -1309,7 +1313,8 @@ details.disclosure > summary::after,
 .forgot > summary::after,
 .onboard-restore > summary::after,
 .kid-voice > summary::after,
-.kid-report > summary::after {
+.kid-report > summary::after,
+.pk-steps > summary::after {
   content: "";
   position: absolute;
   right: 4px;
@@ -10101,7 +10106,7 @@ body[data-mode="parent"] .pin-banner :focus-visible {
   animation: pop-in var(--t-mid) var(--ease);
 }
 
-/* ---------- 7.9 每日五字（自學）：一排字卡、造句的筆記本、批改 ---------- */
+/* ---------- 7.9 每日新字（自學）：一排字卡、造句的筆記本、批改 ---------- */
 .daily-page {
   display: grid;
   gap: var(--s5);
@@ -12678,7 +12683,7 @@ button.d-filter[aria-pressed="true"] span {
   margin: var(--s5) 0 var(--s3);
   font-size: var(--fs-md);
 }
-/* 每日五字的領域（家長） */
+/* 每日新字的領域（家長） */
 .dd-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -12864,7 +12869,7 @@ button.d-filter[aria-pressed="true"] span {
   gap: 2px;
   margin-top: 6px;
 }
-/* 今天頁、家長專區裡的每日五字 */
+/* 今天頁、家長專區裡的每日新字 */
 .t-daily-words {
   display: flex;
   flex-wrap: wrap;
@@ -18510,76 +18515,7 @@ button.sp-line:disabled {
   transform: rotate(-8deg);
 }
 
-/* ---------- 鼓勵（2026-11-27）：答對的稱讚（很多種、換著來）、連對、獎牌、新紀錄 ---------- */
-/* 一則稱讚：左邊是出來的圖（說說、小機器人、貼紙、印章），右邊是話；--ax 是動畫的起點（圖的中間） */
-.cheer {
-  --ax: 30px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 6px;
-}
-.cheer.art-none {
-  --ax: 22px;
-}
-.cheer .ch-art {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 60px;
-}
-.cheer .ch-art .mascot {
-  width: 60px;
-}
-.cheer .ch-art .robot {
-  width: 56px;
-}
-.cheer .ch-text {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  min-width: 0;
-}
-.cheer .ch-say {
-  display: inline-block;
-  color: var(--teal-900);
-  font-family: var(--font-serif);
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.cheer.lv-2 .ch-say,
-.cheer.lv-3 .ch-say {
-  color: var(--coral-ink);
-}
-.cheer .ch-note {
-  flex-basis: 100%;
-  color: var(--coral-ink);
-  font-weight: 700;
-}
-/* 真的紀錄（這個字升級成熟練了、答對幾次了、做完一半了） */
-.cheer .ch-sub {
-  display: inline-flex;
-  flex-basis: 100%;
-  align-items: center;
-  gap: 4px;
-  color: var(--teal-700);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  line-height: 1.5;
-}
-.cheer .ch-sub .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--ochre);
-}
+/* ---------- 鼓勵（2026-11-27）：連對、獎牌、新紀錄（答對的稱讚在 css/joy.css） ---------- */
 .ch-streak,
 .quiz-streak,
 .bt-streak {
@@ -18604,433 +18540,11 @@ button.sp-line:disabled {
   color: var(--coral);
 }
 .ch-streak.is-hot {
-  background: var(--coral);
+  background: #bf4420;
   color: #fff;
 }
 .ch-streak.is-hot .icon {
   color: #ffe08a;
-}
-/* 貼紙：白邊、圓的、斜斜貼上去（底色有四種） */
-.ch-sticker {
-  --tint: var(--marker-soft);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 4px solid #fff;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--ink);
-  box-shadow: 0 0 0 1.5px var(--line), 0 3px 0 rgba(16, 48, 44, 0.12);
-  transform: rotate(8deg);
-}
-.ch-sticker::after {
-  content: "";
-  position: absolute;
-  top: 6px;
-  left: 9px;
-  width: 14px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.75);
-  transform: rotate(-28deg);
-}
-.ch-sticker .icon {
-  width: 30px;
-  height: 30px;
-  stroke-width: 2.2;
-}
-.ch-sticker.sk-mint {
-  --tint: var(--teal-100);
-}
-.ch-sticker.sk-peach {
-  --tint: var(--coral-100);
-}
-.ch-sticker.sk-sky {
-  --tint: #d9e9f3;
-}
-/* 印章：紅色的圓框和一個字（讚、棒、優……） */
-.ch-seal {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 3px solid var(--coral);
-  border-radius: 50%;
-  color: var(--coral);
-  box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4.5px var(--coral);
-  font-family: var(--font-serif);
-  transform: rotate(-12deg);
-}
-.ch-seal b {
-  font-size: 25px;
-  font-weight: 700;
-  line-height: 1;
-}
-/* 第一次畫的時候：圖跳出來（貼紙拍上去、印章蓋下去），話彈出來 */
-.cheer.is-new .ch-art {
-  animation: ch-hop 700ms var(--ease-spring) both;
-}
-.cheer.is-new.lv-2 .ch-art,
-.cheer.is-new.lv-3 .ch-art {
-  animation-name: ch-jump;
-  animation-duration: 900ms;
-}
-.cheer.is-new.art-sticker .ch-art {
-  animation: ch-slap 700ms var(--ease-spring) both;
-}
-.cheer.is-new.art-seal .ch-art {
-  animation: ch-slam 650ms var(--ease) both;
-}
-.cheer.is-new.art-seal .ch-seal::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border: 2px solid var(--coral);
-  border-radius: 50%;
-  opacity: 0;
-  animation: ch-ink 700ms var(--ease) 380ms both;
-}
-.cheer.is-new .ch-say {
-  animation: ch-pop 560ms var(--ease-spring) 80ms both;
-}
-.cheer.is-new .ch-streak,
-.cheer.is-new .ch-note,
-.cheer.is-new .ch-sub {
-  animation: ch-pop 560ms var(--ease-spring) 260ms both;
-}
-/* 字一個一個跳 */
-.cheer.is-new .ch-say.is-wave {
-  animation: none;
-}
-.ch-say.is-wave .ch-ch {
-  display: inline-block;
-  white-space: pre;
-  animation: ch-wave 720ms var(--ease-spring) calc(var(--i, 0) * 55ms) both;
-}
-.ch-say.is-wave .ch-ch::before {
-  content: attr(data-ch);
-}
-@keyframes ch-wave {
-  0% {
-    opacity: 0;
-    transform: translateY(12px) scale(0.6);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-9px) rotate(-6deg) scale(1.12);
-  }
-  70% {
-    transform: translateY(2px) rotate(3deg);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes ch-slap {
-  0% {
-    opacity: 0;
-    transform: scale(1.9) rotate(-24deg);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.92) rotate(4deg);
-  }
-  78% {
-    transform: scale(1.05) rotate(-2deg);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes ch-slam {
-  0% {
-    opacity: 0;
-    transform: scale(2.3) rotate(-30deg);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.9) rotate(2deg);
-  }
-  75% {
-    transform: scale(1.04);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes ch-ink {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.85);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-@keyframes ch-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.55);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.14);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes ch-hop {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.7);
-  }
-  55% {
-    opacity: 1;
-    transform: translateY(-7px) scale(1.06);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes ch-jump {
-  0% {
-    opacity: 0;
-    transform: translateY(16px) scale(0.7) rotate(-10deg);
-  }
-  35% {
-    opacity: 1;
-    transform: translateY(-14px) scale(1.1) rotate(8deg);
-  }
-  60% {
-    transform: translateY(0) rotate(-4deg);
-  }
-  80% {
-    transform: translateY(-4px) rotate(2deg);
-  }
-  100% {
-    transform: none;
-  }
-}
-/* 動畫（.ch-fx）：從圖的中間開始；跑完就消失 */
-.ch-fx {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: var(--ax);
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.ch-fx i {
-  position: absolute;
-  opacity: 0;
-}
-/* 星星噴出來 */
-.fx-sparks i {
-  top: -7px;
-  left: -7px;
-  width: 14px;
-  height: 14px;
-  background: var(--marker);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  animation: ch-spark 900ms var(--ease) var(--t, 0ms) forwards;
-}
-.fx-sparks i:nth-child(3n + 2) {
-  background: var(--coral);
-}
-.fx-sparks i:nth-child(3n) {
-  width: 10px;
-  height: 10px;
-  background: var(--teal-500);
-}
-.fx-sparks i:nth-child(1) { --a: 0deg; }
-.fx-sparks i:nth-child(2) { --a: 45deg; --t: 30ms; }
-.fx-sparks i:nth-child(3) { --a: 90deg; --t: 60ms; }
-.fx-sparks i:nth-child(4) { --a: 135deg; --t: 20ms; }
-.fx-sparks i:nth-child(5) { --a: 180deg; --t: 50ms; }
-.fx-sparks i:nth-child(6) { --a: 225deg; --t: 10ms; }
-.fx-sparks i:nth-child(7) { --a: 270deg; --t: 40ms; }
-.fx-sparks i:nth-child(8) { --a: 315deg; --t: 70ms; }
-.fx-sparks i:nth-child(9) { --a: 22deg; --d: 70px; --t: 120ms; }
-.fx-sparks i:nth-child(10) { --a: 158deg; --d: 70px; --t: 140ms; }
-.fx-sparks i:nth-child(11) { --a: 248deg; --d: 70px; --t: 160ms; }
-.fx-sparks i:nth-child(12) { --a: 300deg; --d: 70px; --t: 180ms; }
-@keyframes ch-spark {
-  0% {
-    opacity: 1;
-    transform: rotate(var(--a, 0deg)) translateX(6px) scale(0.3);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--a, 0deg)) translateX(var(--d, 52px)) scale(1) rotate(90deg);
-  }
-}
-/* 愛心飄上去 */
-.fx-hearts i {
-  top: -22px;
-  left: -10px;
-  width: 20px;
-  height: 20px;
-  color: #e86f9a;
-  animation: ch-heart 1.4s var(--ease) var(--t, 0ms) forwards;
-}
-.fx-hearts i .icon {
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-  stroke: none;
-}
-.fx-hearts i:nth-child(1) { --x: -26px; --r: -14deg; }
-.fx-hearts i:nth-child(2) { --x: 22px; --r: 12deg; --t: 100ms; color: var(--coral); }
-.fx-hearts i:nth-child(3) { --x: -4px; --r: 6deg; --t: 200ms; width: 15px; height: 15px; }
-.fx-hearts i:nth-child(4) { --x: 36px; --r: 18deg; --t: 300ms; color: var(--plum); width: 16px; height: 16px; }
-.fx-hearts i:nth-child(5) { --x: -38px; --r: -20deg; --t: 400ms; color: var(--coral); }
-.fx-hearts i:nth-child(6) { --x: 10px; --r: -8deg; --t: 500ms; }
-@keyframes ch-heart {
-  0% {
-    opacity: 0;
-    transform: translate(0, 14px) scale(0.3);
-  }
-  18% {
-    opacity: 1;
-    transform: translate(calc(var(--x, 0) * 0.2), 0) scale(1);
-  }
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--x, 0), -62px) scale(1.1) rotate(var(--r, 0deg));
-  }
-}
-/* 一圈一圈的煙火 */
-.fx-rings i {
-  top: -14px;
-  left: -14px;
-  width: 28px;
-  height: 28px;
-  border: 4px solid var(--marker);
-  border-radius: 50%;
-  animation: ch-ring 1s cubic-bezier(0.2, 0.7, 0.3, 1) var(--t, 0ms) forwards;
-}
-.fx-rings i:nth-child(1) {
-  background: rgba(245, 200, 76, 0.3);
-}
-.fx-rings i:nth-child(2) { --t: 150ms; border-color: var(--coral); border-style: dashed; }
-.fx-rings i:nth-child(3) { --t: 300ms; border-color: var(--teal-500); }
-.fx-rings i:nth-child(4) { --t: 450ms; border-color: var(--sky); border-style: dotted; }
-@keyframes ch-ring {
-  0% {
-    opacity: 1;
-    transform: scale(0.3) rotate(0);
-  }
-  70% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(3.6) rotate(40deg);
-    border-width: 2px;
-  }
-}
-/* 泡泡往上冒（從整則稱讚的下面） */
-.ch-fx.fx-rise {
-  top: auto;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: auto;
-}
-.fx-rise i {
-  bottom: 0;
-  left: var(--x, 50%);
-  width: var(--s, 12px);
-  height: var(--s, 12px);
-  border: 2px solid var(--sky);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.65);
-  animation: ch-bubble 1.6s var(--ease) var(--t, 0ms) forwards;
-}
-.fx-rise i:nth-child(1) { --x: 4%; --s: 12px; }
-.fx-rise i:nth-child(2) { --x: 16%; --s: 8px; --t: 160ms; border-color: var(--teal-500); }
-.fx-rise i:nth-child(3) { --x: 30%; --s: 14px; --t: 320ms; }
-.fx-rise i:nth-child(4) { --x: 44%; --s: 9px; --t: 80ms; border-color: var(--marker); }
-.fx-rise i:nth-child(5) { --x: 58%; --s: 13px; --t: 260ms; border-color: var(--teal-500); }
-.fx-rise i:nth-child(6) { --x: 70%; --s: 8px; --t: 420ms; }
-.fx-rise i:nth-child(7) { --x: 82%; --s: 12px; --t: 200ms; border-color: var(--coral); }
-.fx-rise i:nth-child(8) { --x: 92%; --s: 9px; --t: 360ms; border-color: var(--marker); }
-.fx-rise i:nth-child(9) { --x: 24%; --s: 10px; --t: 520ms; border-color: var(--coral); }
-.fx-rise i:nth-child(10) { --x: 64%; --s: 11px; --t: 580ms; }
-@keyframes ch-bubble {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.5);
-  }
-  15% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(9px, -36px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-7px, -80px) scale(1.1);
-  }
-}
-/* 彩虹畫出來（在圖的後面，從圖的一邊畫到另一邊） */
-.ch-fx.fx-rainbow,
-.ch-fx.fx-rings {
-  z-index: 0;
-}
-.fx-rainbow i {
-  top: -38px;
-  left: -40px;
-  width: 80px;
-  height: 40px;
-  border-radius: 80px 80px 0 0;
-  background: radial-gradient(circle at 50% 100%, transparent 44%, var(--sky) 44% 55%, var(--leaf) 55% 66%, var(--marker) 66% 77%, var(--coral) 77% 88%, transparent 88%);
-  animation: ch-rainbow 1.8s var(--ease) forwards;
-}
-@keyframes ch-rainbow {
-  0% {
-    opacity: 1;
-    clip-path: inset(0 100% 0 0);
-  }
-  35% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-  75% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-  100% {
-    opacity: 0;
-    clip-path: inset(0 0 0 0);
-    transform: translateY(-6px);
-  }
-}
-/* 放在對錯提示框裡：不要原本的小圖示 */
-.success.has-cheer {
-  padding-left: 18px;
-}
-.success.has-cheer::before,
-.vocab-feedback-card.success.has-cheer::before {
-  display: none;
-}
-.success.has-cheer > p {
-  margin: 4px 0 0;
-}
-.vocab-feedback-card.has-cheer .cheer {
-  margin-bottom: 2px;
 }
 /* 剛答對的選項：彈一下 */
 .is-just button.choice.correct,
@@ -19242,30 +18756,6 @@ button.sp-line:disabled {
 .hear-head.is-great {
   position: relative;
 }
-.hear-mascot {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  animation: ch-jump 900ms var(--ease-spring) both;
-}
-.hear-head.art-sticker .hear-mascot {
-  animation: ch-slap 700ms var(--ease-spring) both;
-}
-.hear-head.art-seal .hear-mascot {
-  animation: ch-slam 650ms var(--ease) both;
-}
-.hear-mascot .mascot {
-  width: 52px;
-}
-.hear-head.is-great {
-  --ax: 26px;
-}
-.hear-mascot .ch-sticker,
-.hear-mascot .ch-seal {
-  width: 50px;
-  height: 50px;
-}
 /* 翻翻牌：配到一對 */
 .mm-cheer {
   min-height: 44px;
@@ -19285,38 +18775,6 @@ button.mm-card.is-pop .mm-back {
   }
 }
 @media (max-width: 559px) {
-  .cheer {
-    --ax: 24px;
-    gap: 10px;
-  }
-  .fx-rainbow i {
-    top: -32px;
-    left: -33px;
-    width: 66px;
-    height: 33px;
-  }
-  .cheer .ch-art,
-  .cheer .ch-art .mascot {
-    width: 48px;
-  }
-  .cheer .ch-art .robot {
-    width: 46px;
-  }
-  .ch-sticker,
-  .ch-seal {
-    width: 46px;
-    height: 46px;
-  }
-  .ch-sticker .icon {
-    width: 26px;
-    height: 26px;
-  }
-  .ch-seal b {
-    font-size: 21px;
-  }
-  .cheer .ch-say {
-    font-size: var(--fs-lg);
-  }
   .summary-hero .medal-box {
     right: calc(50% - 150px);
   }
@@ -20234,79 +19692,79 @@ button.wd-item.is-locked .wd-pic {
   width: 64px;
 }
 /* 說說穿戴的東西（畫在說說的 SVG 裡） */
-.mascot .wr path,
-.mascot .wr circle,
-.mascot .wr rect {
+:is(.mascot, .jy) .wr path,
+:is(.mascot, .jy) .wr circle,
+:is(.mascot, .jy) .wr rect {
   stroke: var(--ink);
   stroke-width: 2.6;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.mascot .wr-glasses .wr-lens {
+:is(.mascot, .jy) .wr-glasses .wr-lens {
   fill: rgba(255, 255, 255, 0.28);
 }
-.mascot .wr-glasses .wr-line,
-.mascot .wr-shades .wr-line {
+:is(.mascot, .jy) .wr-glasses .wr-line,
+:is(.mascot, .jy) .wr-shades .wr-line {
   fill: none;
 }
-.mascot .wr-shades .wr-dark {
+:is(.mascot, .jy) .wr-shades .wr-dark {
   fill: #23332f;
 }
-.mascot .wr-shades .wr-shine {
+:is(.mascot, .jy) .wr-shades .wr-shine {
   fill: none;
   stroke: rgba(255, 255, 255, 0.7);
   stroke-width: 2;
 }
-.mascot .wr-bowtie .wr-a {
+:is(.mascot, .jy) .wr-bowtie .wr-a {
   fill: var(--plum);
 }
-.mascot .wr-bowtie .wr-b {
+:is(.mascot, .jy) .wr-bowtie .wr-b {
   fill: #b98bc9;
 }
-.mascot .wr-bow .wr-a {
+:is(.mascot, .jy) .wr-bow .wr-a {
   fill: var(--coral);
 }
-.mascot .wr-bow .wr-b {
+:is(.mascot, .jy) .wr-bow .wr-b {
   fill: #f2a28c;
 }
-.mascot .wr-cap .wr-a {
+:is(.mascot, .jy) .wr-cap .wr-a {
   fill: var(--teal-300);
 }
-.mascot .wr-cap .wr-dot {
+:is(.mascot, .jy) .wr-cap .wr-dot {
   fill: #fff;
   stroke-width: 1.6;
 }
-.mascot .wr-cap .wr-b {
+:is(.mascot, .jy) .wr-cap .wr-b {
   fill: var(--marker);
 }
-.mascot .wr-flower .wr-a {
+:is(.mascot, .jy) .wr-flower .wr-a {
   fill: #ffc4d6;
   stroke-width: 2;
 }
-.mascot .wr-flower .wr-b {
+:is(.mascot, .jy) .wr-flower .wr-b {
   fill: var(--marker);
   stroke-width: 2;
 }
-.mascot .wr-phones .wr-band {
+:is(.mascot, .jy) .wr-phones .wr-band {
   fill: none;
   stroke-width: 8;
 }
-.mascot .wr-phones .wr-band-in {
+:is(.mascot, .jy) .wr-phones .wr-band-in {
   fill: none;
   stroke: var(--teal-500);
   stroke-width: 4;
 }
-.mascot .wr-phones .wr-a {
+:is(.mascot, .jy) .wr-phones .wr-a {
   fill: var(--coral);
 }
-.mascot .wr-crown .wr-a {
+:is(.mascot, .jy) .wr-crown .wr-a {
   fill: var(--marker);
 }
-.mascot .wr-crown .wr-b {
+:is(.mascot, .jy) .wr-crown .wr-b {
   fill: var(--coral);
   stroke-width: 1.8;
 }
-.mascot .wr-crown .wr-c {
+:is(.mascot, .jy) .wr-crown .wr-c {
   fill: var(--teal-300);
   stroke-width: 1.6;
 }
@@ -20412,9 +19870,8 @@ button.wd-item.is-locked .wd-pic {
 .pk-steps {
   margin-top: var(--s2);
 }
-.pk-steps summary {
-  cursor: pointer;
-  font-weight: 600;
+.pk-steps > summary {
+  width: fit-content;
 }
 .pk-steps ol {
   margin: var(--s2) 0 0;
@@ -23586,7 +23043,7 @@ button.ts-shape {
   width: 128px;
   height: auto;
 }
-.ts-book {
+.ts-stampbook {
   display: flex;
   gap: 8px;
   margin-top: 14px;

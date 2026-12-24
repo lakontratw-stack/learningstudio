@@ -103,7 +103,7 @@
       <section class="card"><h2>放在雲端的是什麼</h2>${whatHTML()}<div class="actions"><button type="button" class="danger" id="cl-wipe">刪除雲端的資料</button></div><p class="field-note">只刪雲端的，每一台裝置上的紀錄都還在；所有裝置都會停止同步。</p>${/^[\w-]{6,128}$/.test(st.uid || "") ? `<details class="cl-more"><summary>想鎖得更緊</summary><p>別人就算在你的專案註冊了帳號，也讀不到你家的資料，但可能放自己的東西、用掉你的免費額度。把資料庫的規則換成這一段，就只有這個帳號能用：</p><pre id="cl-rules">${E(rulesOnly(st.uid))}</pre><button type="button" class="secondary small" id="cl-copy">${d.icon("copy")}複製規則</button></details>` : ""}</section>`;
   }
   const whatHTML = () =>
-    `<ul class="cl-what"><li class="is-yes">會放上去：孩子的名字或暱稱、課程和單字本、學習紀錄，還有他們寫的句子和說明。</li><li class="is-no">不會放上去：觀察本的照片（留在拍的那一台）、跟讀的錄音、AI 金鑰、家長密碼。</li></ul><p class="muted">資料在你自己開的 Firebase 專案裡，由 Google 的機器保管。只有登入這個帳號的裝置讀得到。</p>`;
+    `<ul class="cl-what"><li class="is-yes">會放上去：孩子的名字或暱稱、課程和單字本、學習紀錄，還有他們寫的句子和說明。</li><li class="is-no">不會放上去：觀察本的照片（留在拍的那一台）、跟讀的錄音、家人錄的聲音（留在錄的那一台）、AI 金鑰、家長密碼。</li></ul><p class="muted">資料在你自己開的 Firebase 專案裡，由 Google 的機器保管。只有登入這個帳號的裝置讀得到。</p>`;
 
   // ---------- 還沒登入 ----------
   const RULES = '{\n  "rules": {\n    "homes": {\n      "$uid": {\n        ".read": "auth != null && auth.uid === $uid",\n        ".write": "auth != null && auth.uid === $uid"\n      }\n    }\n  }\n}';

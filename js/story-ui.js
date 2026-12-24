@@ -52,6 +52,17 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const TT = { "g2-bus": 4, "g2-wednesday": 4, "g4-market": 3, "g5-radio": 4, "g5-robot": 4, "g6-plaque": 4, "g6-moon": 6 };
   const memo = new Map();
+  // 英文書名：照單字換行，一行歪一點點
+  function enTitle(s) {
+    const rows = [];
+    for (const w of s.t.split(" ")) {
+      const last = rows[rows.length - 1];
+      if (last !== undefined && (last + " " + w).length <= (s.t.length > 20 ? 12 : 11)) rows[rows.length - 1] = last + " " + w;
+      else rows.push(w);
+    }
+    const z = Math.min(rows.length > 2 ? 62 : 78, 455 / (Math.max(...rows.map((x) => x.length)) * 0.6));
+    return rows.map((row, r) => `<text class="en" x="250" y="${(rows.length > 2 ? 72 : rows.length > 1 ? 92 : 122) + r * z * 1.06}" font-size="${z.toFixed(0)}" transform="rotate(${r % 2 ? 2.4 : -2.4} 250 100)">${esc(row)}</text>`).join("");
+  }
   function face(s) {
     if (memo.has(s.id)) return memo.get(s.id);
     const c = s.c,
@@ -59,7 +70,7 @@
       lines = cut ? [s.t.slice(0, cut), s.t.slice(cut)] : [s.t],
       z = Math.min(cut ? 70 : 92, 440 / Math.max(...lines.map((x) => x.length))),
       play = s.g <= 3 ? 1 : 0;
-    const title = lines
+    const title = s.en ? enTitle(s) : lines
       .map((row, r) =>
         [...row]
           .map((ch, i) => {
@@ -76,7 +87,7 @@
   }
   const FACE_CSS =
     `.tn-it,.tn-it .tn{fill:none;stroke:${INK};stroke-width:5;stroke-linejoin:round;stroke-linecap:round}.tn-it text{stroke:none;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;text-anchor:middle}.kp-ink *:not([fill="none"]){fill:${INK}}.kp-ink *{stroke:${INK};stroke-width:var(--kp);stroke-linejoin:round;stroke-linecap:round}` +
-    `.ct text{font-family:"Studio Serif","Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif;font-weight:900;text-anchor:middle}.cg{font-family:"PingFang TC","Noto Sans TC",sans-serif;font-weight:700;text-anchor:middle}`;
+    `.ct text{font-family:"Studio Serif","Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif;font-weight:900;text-anchor:middle}.ct text.en{font-family:"Arial Rounded MT Bold","Avenir Next","Trebuchet MS",Verdana,sans-serif}.cg{font-family:"PingFang TC","Noto Sans TC",sans-serif;font-weight:700;text-anchor:middle}`;
   const cover = (s, cls = "") => `<svg class="sy-face${cls ? " " + cls : ""}" viewBox="0 0 500 540" role="img" aria-label="${esc(s.t)}的封面">${face(s)}</svg>`;
   // 封面畫成一張圖，貼到立體的書上
   function coverCanvas(s) {
@@ -153,8 +164,8 @@
   }
 
   // ---------- 平面的場景（不能畫立體的時候） ----------
-  const GROUND = { grass: ["#cfe8f2", "#cfe3a8", "#9fcb85"], meadow: ["#cfe8f2", "#cfe3a8", "#9fcb85"], rain: ["#b9cad2", "#a9c397", "#84a889"], night: ["#1f4159", "#53826d", "#2f5f5c"], storm: ["#26384a", "#3f5f58", "#2f4f4c"], sea: ["#cfe8f2", "#8fcbe6", "#4a97c6"], seaside: ["#cbdadd", "#ecdcb2", "#6d9db8"], dock: ["#cfe8f2", "#c98a4b", "#4a97c6"], dockdusk: ["#f3b98c", "#b56a35", "#7d5a7c"], sky: ["#b9dff0", "#eef7fa", "#ffffff"], space: ["#161c3d", "#b9b7af", "#8d8b83"], snow: ["#c6d8e4", "#f6fafb", "#e2ecf2"], farm: ["#cfe8f2", "#d9b27a", "#9fcb85"], farmrain: ["#b9cad2", "#a68a66", "#84a889"], farmdusk: ["#f3b98c", "#cf9a5e", "#94708a"], track: ["#cfe8f2", "#d8705a", "#b9d98f"], dusktrack: ["#f3b98c", "#c4563c", "#94708a"], market: ["#1d2f45", "#565b6b", "#3f4a68"], room: ["#f6dcc0", "#e0b47c", "#c98a4b"], room2: ["#d5e6dc", "#e0b47c", "#a96f38"], roomnight: ["#77769c", "#a9805c", "#6b5a6e"], roomtorch: ["#d9cfd0", "#7a6255", "#6b5a6e"], class: ["#e8efdc", "#e6c79a", "#a96f38"], shop: ["#c99a68", "#b98a58", "#7a4a24"], hall: ["#f3e6cc", "#c97a5a", "#b2664a"], control: ["#33505f", "#6f8794", "#22343f"], yard: ["#cfe8f2", "#d9b27a", "#b9d98f"], street: ["#cfe8f2", "#8f9594", "#f3d9b0"], oldstreet: ["#cfe8f2", "#c97a5a", "#e3a27e"] };
-  const MOOD = { rain: "rain", farmrain: "rain", snow: "rain", night: "night", storm: "night", roomnight: "night", roomtorch: "night", market: "night", space: "night", control: "night", dockdusk: "dusk", farmdusk: "dusk", dusktrack: "dusk", dusk: "dusk" };
+  const GROUND = { grass: ["#cfe8f2", "#cfe3a8", "#9fcb85"], meadow: ["#cfe8f2", "#cfe3a8", "#9fcb85"], rain: ["#b9cad2", "#a9c397", "#84a889"], night: ["#1f4159", "#53826d", "#2f5f5c"], starry: ["#1f4159", "#53826d", "#2f5f5c"], storm: ["#26384a", "#3f5f58", "#2f4f4c"], sea: ["#cfe8f2", "#8fcbe6", "#4a97c6"], seaside: ["#cbdadd", "#ecdcb2", "#6d9db8"], dock: ["#cfe8f2", "#c98a4b", "#4a97c6"], dockdusk: ["#f3b98c", "#b56a35", "#7d5a7c"], sky: ["#b9dff0", "#eef7fa", "#ffffff"], space: ["#161c3d", "#b9b7af", "#8d8b83"], snow: ["#c6d8e4", "#f6fafb", "#e2ecf2"], farm: ["#cfe8f2", "#d9b27a", "#9fcb85"], farmrain: ["#b9cad2", "#a68a66", "#84a889"], farmdusk: ["#f3b98c", "#cf9a5e", "#94708a"], track: ["#cfe8f2", "#d8705a", "#b9d98f"], dusktrack: ["#f3b98c", "#c4563c", "#94708a"], market: ["#1d2f45", "#565b6b", "#3f4a68"], room: ["#f6dcc0", "#e0b47c", "#c98a4b"], room2: ["#d5e6dc", "#e0b47c", "#a96f38"], roomnight: ["#77769c", "#a9805c", "#6b5a6e"], roomtorch: ["#d9cfd0", "#7a6255", "#6b5a6e"], class: ["#e8efdc", "#e6c79a", "#a96f38"], shop: ["#c99a68", "#b98a58", "#7a4a24"], hall: ["#f3e6cc", "#c97a5a", "#b2664a"], control: ["#33505f", "#6f8794", "#22343f"], yard: ["#cfe8f2", "#d9b27a", "#b9d98f"], street: ["#cfe8f2", "#8f9594", "#f3d9b0"], oldstreet: ["#cfe8f2", "#c97a5a", "#e3a27e"] };
+  const MOOD = { rain: "rain", farmrain: "rain", snow: "rain", night: "night", starry: "night", storm: "night", roomnight: "night", roomtorch: "night", market: "night", space: "night", control: "night", dockdusk: "dusk", farmdusk: "dusk", dusktrack: "dusk", dusk: "dusk" };
   // 平面的時候，照片也是一張拍立得
   const shot = (url, cx, by, h) => `<g transform="translate(${cx - h * 0.55} ${by - h})"><rect width="${h * 1.1}" height="${h}" fill="${PAPER}" stroke="${INK}" stroke-width="5"/><image href="${url}" x="${h * 0.06}" y="${h * 0.06}" width="${h * 0.98}" height="${h * 0.76}" preserveAspectRatio="xMidYMid slice"/></g>`;
   const moodOf = (p) => ({ dark: "night", lamp: "night", duskback: "dusk" })[(p[3] || {}).light] || MOOD[p[0]] || "day";
@@ -183,7 +194,7 @@
     return lib;
   }
   const weak = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
-  const AMB = { rain: "rain", farmrain: "rain", storm: "storm", night: "night", sea: "sea", dock: "sea", dockdusk: "sea", seaside: "wind", snow: "wind" };
+  const AMB = { rain: "rain", farmrain: "rain", storm: "storm", night: "night", starry: "night", sea: "sea", dock: "sea", dockdusk: "sea", seaside: "wind", snow: "wind" };
 
   // ---------- 看書 ----------
   function leave() {
@@ -229,6 +240,23 @@
       <div class="sy-desk"><div class="sy-words" aria-live="polite"></div><div class="sy-map" aria-hidden="true"></div></div></section>`;
     const root = (v.root = main.querySelector(".sy")),
       $ = (q) => root.querySelector(q);
+    // 英文小書：全部用英文念，慢慢說的按鈕在右上角，點紙片也是聽英文
+    const en = Boolean(s.en),
+      tell = (t, o) => (en ? d.en(t, o) : d.zh(t, o));
+    if (en) {
+      v.auto = true;
+      root.classList.add("is-abc");
+      $(".sy-title").lang = "en";
+      $(".sy-x").setAttribute("aria-label", "回去");
+      $(".sy-auto").hidden = true;
+      $(".sy-zy").hidden = true;
+      const slow = el(`<button type="button" class="sy-btn sy-slow" aria-label="慢慢念">${L.KidPics.svg("snail")}</button>`);
+      $(".sy-tools").prepend(slow);
+      slow.onclick = () => (sfx("pop"), speak(0, true));
+      const again = el(`<button type="button" class="sy-btn sy-ear" aria-label="再聽一次">${I.say}</button>`);
+      $(".sy-tools").prepend(again);
+      again.onclick = () => (sfx("pop"), speak(0));
+    }
     v.words = $(".sy-words");
     document.body.dataset.story = "on";
     const list = () => {
@@ -256,7 +284,7 @@
       if (meta) meta.setAttribute("content", { day: "#f3ecdc", rain: "#dbe4e2", dusk: "#f3d3ba", night: "#132838" }[m]);
     };
     // 念：一句一句，念到哪一句，那一句就亮起來
-    async function speak(from = 0) {
+    async function speak(from = 0, slow = false) {
       const my = ++v.turn,
         lines = [...v.words.querySelectorAll("[data-say]")];
       const clear = () => lines.forEach((x) => x.classList.remove("is-on"));
@@ -266,10 +294,10 @@
         clear();
         lines[i].classList.add("is-on");
         if (lines[i].scrollIntoView && lines[i].parentNode.scrollHeight > lines[i].parentNode.clientHeight + 4) lines[i].scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
-        const ok = await d.zh(lines[i].dataset.say, { rate: s.g <= 2 ? 0.86 : 0.96 });
+        const ok = await tell(lines[i].dataset.say, en ? { slow } : { rate: s.g <= 2 ? 0.86 : 0.96 });
         if (my !== v.turn || v.dead) return;
         if (!ok) break;
-        await wait(s.g <= 2 ? 320 : 180);
+        await wait(en ? 420 : s.g <= 2 ? 320 : 180);
       }
       if (my !== v.turn || v.dead) return;
       clear();
@@ -340,11 +368,12 @@
       v.i = i;
       v.max = Math.max(v.max, i);
       const x = all[i];
+      if (x.k === "last" && s.then) return s.then(Math.round((Date.now() - v.t0) / 1000));
       root.dataset.at = x.k;
       root.classList.remove("is-said");
       $(".sy-pop").hidden = true;
       $(".sy-prev").hidden = i === 0 || x.k === "quiz" || x.k === "end";
-      root.classList.toggle("is-mine", !s.o);
+      root.classList.toggle("is-mine", !s.o && !en);
       $(".sy-next").hidden = x.k !== "page";
       v.words.scrollTop = 0;
       if (x.k === "page") pageView(x);
@@ -370,7 +399,7 @@
     };
     function pageView(x) {
       v.marked = new Set();
-      v.words.innerHTML = `<div class="sy-text zy-on">${x.p[1].map((t) => `<p class="sy-line" data-say="${E(t)}">${mark(t)}</p>`).join("")}</div>`;
+      v.words.innerHTML = `<div class="sy-text${en ? "" : " zy-on"}"${en ? ' lang="en"' : ""}>${x.p[1].map((t) => `<p class="sy-line" data-say="${E(t)}">${mark(t)}</p>`).join("")}</div>`;
       talkSoon();
     }
     function askView() {
@@ -597,6 +626,7 @@
       const p = $(".sy-pop");
       if (!q.say) return;
       p.textContent = q.say;
+      p.lang = en ? "en" : "zh-Hant";
       p.hidden = false;
       const b = stage.getBoundingClientRect();
       p.style.left = `${Math.min(b.width - 70, Math.max(70, ((q.at[0] + 1) / 2) * b.width))}px`;
@@ -607,7 +637,7 @@
       clearTimeout(popT);
       popT = setTimeout(() => (p.hidden = true), 2600);
       // 開著「念給我聽」、又沒有在念的時候，也把那句話念出來
-      if (v.auto && !root.classList.contains("is-saying")) d.zh(q.say);
+      if (v.auto && !root.classList.contains("is-saying")) tell(q.say);
     }
     v.poke = poke;
     v.off = () => {
@@ -631,7 +661,8 @@
       if (d.tot) {
         // 大圖版：念書名，大大的箭頭就是翻開
         v.words.innerHTML = `<div class="sy-hello"><button type="button" class="sy-big is-go sy-open" aria-label="翻開">${d.icon("arrow")}</button></div>`;
-        d.zh(`${s.t}。${s.by}`);
+        if (en) d.en(s.t);
+        else d.zh(`${s.t}。${s.by}`);
       } else v.words.innerHTML = `<div class="sy-hello"><p class="zy-on">${E(s.by)}</p><p class="sy-info">${s.o ? `${NUM[s.g]}年級　大約 ${S.minutes(s)} 分鐘　兩個結局` : E(s.info || "")}</p><button type="button" class="button big sy-open">翻開</button></div>`;
       let start = null;
       const pressed = new Promise((q) => (start = q));
@@ -657,7 +688,7 @@
         }
       }
       if (v.flat) $(".sy-pic").innerHTML = `<div class="sy-still">${cover(s)}</div>`;
-      if (v.auto) d.zh(`${s.t}。${s.by}`);
+      if (v.auto && !en) d.zh(`${s.t}。${s.by}`);
       await pressed;
       if (v.dead) return;
       hush();

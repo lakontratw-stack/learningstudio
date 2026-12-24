@@ -1,17 +1,17 @@
 (function (g) {
   "use strict";
   const L = (g.LS = g.LS || {});
-  // 每日五字：大人和小孩都可以自學。每天從選好的領域挑 5 個新字，每個字先認識、再用它造一個句子；
+  // 每日新字：大人和小孩都可以自學。每天從選好的領域挑 3 個新字，每個字先認識、再用它造一個句子；
   // 寫好可以請 AI 批改（或自己檢查）。學過的字之後依 Leitner 分級回來複習（和單字練習同一套規則）。
   //
-  // 根資料的 daily（可有可無：還沒用過每日五字的資料沒有這一欄）：
+  // 根資料的 daily（可有可無：還沒用過每日新字的資料沒有這一欄）：
   // - domains（可有可無）：領域和單字。沒有這一欄時用內建的領域（js/daily-bank.js），App 更新內建字庫時跟著更新；
   //   第一次修改領域（新增、改名、刪除、改字）時，才把內建的領域複製進資料，之後以資料裡的為準。
   // - learners[學生 id]：
   //   - level：kid（小孩：從入門的字開始）、adult（大人：從常用的字開始）、pro（專業：從專業用語開始）。
   //   - domains：選的領域 id（找不到的略過；都找不到時用全部的領域）。
   //   - days["YYYY-MM-DD"]：{ sets: [{ words: [{ k, d }], done }], note? }。第一組完成就算達成這一天的目標；
-  //     「再練五個字」會再加一組。k 是單字的鍵（w:小寫拼字），d 是領域 id。
+  //     「再練三個字」會再加一組。k 是單字的鍵（w:小寫拼字），d 是領域 id。
   //   - seen["w:字"]：完成那一組的字，或按了「這個字我會了」的字 { d, day, known? }，之後不再挑。
   //   - review["w:字"]：複習紀錄（同 Vocab.grade 的格式）；完成那一組時建立，隔天開始複習。
   //   - sentences：造的句子 [{ id, day, k: [鍵], kind: word｜mix, text, at, fb?, was? }]，最新的在後面。
@@ -21,7 +21,10 @@
   // 動詞時態、名詞單複數、比較級和文法檢查在 js/english.js。
   // 進階（一塊一塊學）：每個字可以有 chunks（常用語塊 [{ en, zh }]）和 blocks（例句拆成的語塊）。
   // 每天的字按了「進階」時記在那個字上（{ k, d, adv: true }）；用語塊造的句子記下語塊（chunk）。
-  const SIZE = 5;
+  // 一天學幾個新字。2026-12-24 從 5 個改成 3 個：複習跟不上，學再多也留不住（見 docs/word-test-2026-12-24.md）。
+  // 以前一天 5 個字的紀錄都還在、照樣算數，所以檢查資料的時候一組最多還是 5 個（舊版本的裝置也會送 5 個過來）
+  const SIZE = 3;
+  const MAX_SET = 5;
   const MAX_DOMAINS = 30;
   const MAX_DOMAIN_WORDS = 500;
   const MAX_SENTENCES = 1500;
@@ -680,7 +683,9 @@
     const taken = new Set(exclude);
     const out = [];
     const start = dayNumber(day) % doms.length;
-    const ring = doms.slice(start).concat(doms.slice(0, start));
+    // 今天才加的領域排第一個：一天只有 3 個字，照順序輪的話可能過兩天才輪到，加的人會以為沒有加進去
+    const isNew = (d) => (typeof d.createdAt === "string" && dayKey(new Date(d.createdAt)) === day ? 1 : 0);
+    const ring = doms.slice(start).concat(doms.slice(0, start)).sort((a, b) => isNew(b) - isNew(a));
     for (const lvl of order) {
       const queues = ring.map((d) => d.words.filter((w) => (w.level || 2) === lvl));
       const at = queues.map(() => 0);
@@ -722,7 +727,7 @@
   function mixOf(ln, day) {
     return ln ? ln.sentences.filter((x) => x.day === day && x.kind === "mix") : [];
   }
-  // 某一天的字（今天還沒開始時，先排好要學的 5 個字，但不寫入）
+  // 某一天的字（今天還沒開始時，先排好要學的字，但不寫入）
   function dayView(s, sid, day, plan = true) {
     const ln = learner(s, sid);
     if (!ln) return null;
@@ -753,7 +758,7 @@
     const keys = Object.keys(ln.days).sort();
     if (keys.length > MAX_DAYS) keys.slice(0, keys.length - MAX_DAYS).forEach((k) => delete ln.days[k]);
   }
-  // 開始今天的 5 個字（寫入）：和畫面上排好的一樣
+  // 開始今天的字（寫入）：和畫面上排好的一樣
   function start(s, sid, now = new Date()) {
     const ln = need(s, sid);
     const day = dayKey(now);
@@ -831,11 +836,11 @@
     }
     return set;
   }
-  // 再練五個字（今天的目標完成以後）
+  // 再練三個字（今天的目標完成以後）
   function addSet(s, sid, day) {
     const ln = need(s, sid);
     const { rec, set } = openSet(ln, day);
-    if (!set.done) throw Error("先完成這一組的字，再練新的五個字。");
+    if (!set.done) throw Error("先完成這一組的字，再練新的字。");
     if (rec.sets.length >= MAX_SETS) throw Error(`一天最多練 ${MAX_SETS} 組。明天再來吧！`);
     const taken = new Set(rec.sets.flatMap((x) => x.words.map((w) => w.k)));
     const words = pickWords(s, ln, SIZE, day, taken);
@@ -1061,17 +1066,24 @@
       // 解釋裡提到這個字的字不當干擾選項（例如考 order 時，lead time 的解釋有 placing an order）
       const fits = (w) => key(w.word) !== k && V.hideWord(w.definition, entry.word, entry.pos) === w.definition;
       const siblings = hit.domain.words.filter(fits);
-      const pool = siblings.length >= 3 ? siblings : all.filter(fits);
-      const type = V.pickType(own(ln.review, k) ? ln.review[k] : null, entry, pool, speech, random);
+      let pool = siblings.length >= 3 ? siblings : all.filter(fits);
+      const type = opts.types ? opts.types[k] : V.pickType(own(ln.review, k) ? ln.review[k] : null, entry, pool, speech, random);
+      // 看得出詞性的題型（題目旁邊寫著詞性，或解釋是 to…開頭），選項的詞性要一樣；
+      // 同一個領域裡不夠（飲料領域的形容詞只有幾個），就從別的領域找
+      if (["en2zh", "def2en", "en2def"].includes(type)) {
+        const same = (w) => V.posKind(w.pos) === V.posKind(entry.pos);
+        if (pool.filter(same).length < 6) pool = pool.concat(all.filter((w) => same(w) && !pool.includes(w) && fits(w)));
+      }
+      if (type === "dictate") return V.makeDictation(entry, "word", { domainId: hit.domain.id });
       return V.makeQuestion(entry, type, pool, random, { domainId: hit.domain.id });
     });
     return { studentId: sid, source: "daily", mode: "daily", items, position: 0, startedAt: now.toISOString() };
   }
-  function recordReview(s, sid, k, correct, now = new Date()) {
+  function recordReview(s, sid, k, correct, now = new Date(), climb = true) {
     const ln = need(s, sid);
     if (!KEY_RE.test(k)) throw Error("單字格式不正確");
     if (!own(ln.review, k) && Object.keys(ln.review).length >= MAX_SEEN) throw Error("複習紀錄已達上限");
-    ln.review[k] = L.Vocab.grade(own(ln.review, k) ? ln.review[k] : null, correct, now);
+    ln.review[k] = L.Vocab.grade(own(ln.review, k) ? ln.review[k] : null, correct, now, climb);
     return ln.review[k];
   }
 
@@ -1230,7 +1242,7 @@
   // ---------- 儲存檢查（備份還原、每次寫入） ----------
   function validateStore(v, studentIds) {
     const bad = (m) => {
-      throw Error("資料備份無效：每日五字" + m);
+      throw Error("資料備份無效：每日新字" + m);
     };
     if (!obj(v) || !obj(v.learners)) bad("的結構");
     const domainIds = new Set();
@@ -1291,7 +1303,7 @@
           if (
             !obj(set) ||
             !Array.isArray(set.words) ||
-            set.words.length > SIZE ||
+            set.words.length > MAX_SET ||
             !(set.done === null || date(set.done)) ||
             !set.words.every((w) => obj(w) && keyOk(w.k) && idOk(w.d) && (w.adv === undefined || w.adv === true))
           )
@@ -1366,6 +1378,7 @@
 
   L.Daily = {
     SIZE,
+    MAX_SET,
     LEVELS,
     WORD_LEVELS,
     VERDICTS,

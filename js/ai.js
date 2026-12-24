@@ -8,7 +8,7 @@
   // - 孩子練習時的 AI 批改另外要家長開啟（預設關閉）。
   const KEY = "learning-studio-lite-v2:ai";
   const TIMEOUT_MS = 360000; // 整理一整門課可能要好幾分鐘，最多等 6 分鐘
-  // 每日五字：dailyWords（替領域加字）是家長的工作；造句的批改依學習者的程度分成
+  // 每日新字：dailyWords（替領域加字）是家長的工作；造句的批改依學習者的程度分成
   // sentences（小孩，屬於孩子的評量）和 adultSentences（大人自己的句子）。
   const PARENT_KINDS = ["course", "vocab", "dailyWords", "adultSentences"];
   const KID_KINDS = ["feynman", "checkpoint", "shortAnswer", "sentences"];
