@@ -1,0 +1,599 @@
+/* 大圖版的英文路（2026-12-24）：小火車、26 站的地圖、句子的圖卡、英文小書。畫面在 js/tots-weeks-ui.js */
+
+/* ---------- 1 小火車 ---------- */
+.ew {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: 4px 0 14px;
+  padding: 14px 14px 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: linear-gradient(#e3f2f8, #cfe6ef 60%);
+  isolation: isolate;
+}
+.ew::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: clamp(20px, 3.4vw, 40px);
+  border-top: 4px solid var(--ink);
+  background: #d9c08f;
+  content: "";
+}
+.ew-land {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+}
+.ew-land > svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 84%;
+}
+.ew-land span {
+  position: absolute;
+  top: var(--y);
+  width: var(--z);
+  transform: translate(-50%, -82%); /* 躲在火車後面往外看 */
+}
+.ew-land .kp {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* 站牌 */
+.ew-sign {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  min-width: clamp(220px, 27vw, 330px);
+  min-height: 0;
+  margin: 0 0 clamp(8px, 1.4vw, 18px);
+  padding: 8px 22px 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdf6;
+  box-shadow: none;
+  color: var(--ink);
+}
+.ew-sign:hover { background: #fffdf6; color: var(--ink); }
+.ew-sign b {
+  font: 900 clamp(23px, 2.7vw, 32px)/1.2 var(--font-serif);
+  letter-spacing: 0.08em;
+}
+.ew-sign span {
+  font: 700 clamp(15px, 1.6vw, 19px)/1.4 "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+}
+.ew-sign i {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 25px;
+  margin: 5px -22px 0;
+  padding: 3px 12px 2px;
+  background: #2b659a;
+  color: #fffdf6;
+  font-style: normal;
+}
+.ew-sign em {
+  font: 700 13px/1.45 var(--font-sans);
+  white-space: nowrap;
+}
+.ew-train {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.ew-train.n-4 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 1000px;
+}
+.ew-train li {
+  position: relative;
+  margin: 0;
+}
+.ew-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ew-stop {
+  position: relative;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ew-car {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ew-n {
+  font-family: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+}
+.ew-win {
+  position: absolute;
+  top: 13.5%;
+  right: 11%;
+  left: 11%;
+  display: grid;
+  place-items: center;
+  height: 55%;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: #fffaf0;
+  transition: box-shadow 240ms ease, scale 240ms var(--ease);
+}
+.ew-win > .kp {
+  width: 64%;
+  height: auto;
+}
+.ew-win > :is(.tc, svg:not(.kp)) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.is-book .ew-win {
+  background: #fff3c4;
+}
+.is-book .ew-win > svg {
+  width: auto;
+  height: 106%;
+}
+.ew-old {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.ew-old .kp {
+  width: 42%;
+  margin: 0 -6%;
+}
+.ew-shop {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#1f8a84 0 24%, #f7c93c 24% 31%, #eaf5f2 31%);
+}
+.ew-shop img { width: 100%; height: 100%; object-fit: cover; object-position: 32% 50%; }
+.ew-shop .kp {
+  width: 58%;
+  margin-top: 16%;
+}
+.ew-tag {
+  position: absolute;
+  right: 4%;
+  bottom: 26%;
+  display: grid;
+  place-items: center;
+  width: 27%;
+  aspect-ratio: 1;
+  border: 3.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--marker);
+}
+.ew-tag .icon {
+  width: 56%;
+  height: 56%;
+  stroke-width: 2.4;
+}
+.ew-ok {
+  position: absolute;
+  top: -4%;
+  right: -1%;
+  width: 34%;
+}
+.ew-ok .kp {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* 下一件事：車窗亮起來，點頭幾下叫他 */
+.ew-stop.is-next .ew-win {
+  box-shadow: 0 0 0 6px var(--marker), 0 0 26px 10px rgba(255, 214, 92, 0.75);
+}
+.ew-stop.is-next {
+  animation: ew-nod 1.1s var(--ease) 700ms 4;
+}
+@keyframes ew-nod {
+  35% { transform: translateY(-9px); }
+  60% { transform: translateY(2px); }
+}
+.ew-stop:hover .ew-win {
+  scale: 1.04;
+}
+.ew-stop:active {
+  transform: translateY(3px);
+}
+.ew-stop:focus-visible {
+  outline: 5px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+.ew-puff {
+  transform-origin: 50px 40px;
+}
+.ew-stop.is-engine:hover .ew-puff {
+  animation: ew-puff 900ms ease-out;
+}
+@keyframes ew-puff {
+  60% { transform: translate(-10px, -16px) scale(1.2); opacity: 0.6; }
+}
+/* 直的平板和手機：排成兩排 */
+@media (max-width: 760px) {
+  .ew-train,
+  .ew-train.n-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .ew-win {
+    border-width: 3px;
+    border-radius: 11px;
+  }
+  .ew-tag {
+    border-width: 3px;
+  }
+}
+/* 一站自己的頁：整片山坡，火車在最下面 */
+.tt.is-station .tt-body {
+  display: grid;
+  align-content: stretch;
+}
+.tt.is-station .ew {
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-height: min(var(--room, 520px), 720px);
+  margin: 0;
+}
+.tt.is-station .ew-sign {
+  align-self: start;
+  min-width: clamp(240px, 36vw, 470px);
+  margin-top: clamp(4px, 3vh, 40px);
+}
+.tt.is-station .ew-sign b { font-size: clamp(28px, 4.4vw, 54px); }
+.tt.is-station .ew-sign span { font-size: clamp(18px, 2.2vw, 28px); }
+.tt.is-station .ew-sign em { font-size: 15px; }
+.tt.is-station .ew-train { max-width: 1240px; }
+.tt.is-station .ew-land span {
+  top: var(--h); /* 站在山坡上 */
+  width: calc(var(--z) * 1.9);
+  transform: translate(-50%, -90%);
+}
+/* 直的平板：火車排成兩排，車窗大一點 */
+@media (max-aspect-ratio: 1/1) {
+  .tt.is-station .ew-train,
+  .tt.is-station .ew-train.n-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .tt.is-station .ew-sign { min-width: min(62vw, 520px); }
+  /* 火車比較高，山坡也跟著高一點，東西才不會被擋住 */
+  .tt.is-station .ew-land > svg { height: 108%; bottom: 0; }
+  .tt.is-station .ew-land span { top: calc((var(--h) - 16%) * 1.286 - 8%); }
+}
+@media (max-width: 620px) {
+  .tt.is-station .ew-land span { width: calc(var(--z) * 1.15); }
+  .tt.is-station .ew-land span:nth-of-type(3n + 2) { display: none; }
+}
+/* 橫的手機：站牌兩邊的東西會被擋住，拿掉靠近中間的 */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .tt.is-station .ew-land span { width: calc(var(--z) * 1.35); }
+  .tt.is-station .ew-land span:nth-of-type(3),
+  .tt.is-station .ew-land span:nth-of-type(4) { display: none; }
+}
+
+/* ---------- 2 26 站的地圖 ---------- */
+.tt.is-map .tt-body {
+  position: relative;
+}
+.ew-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+.ew-line path {
+  fill: none;
+  stroke-linecap: round;
+}
+.ew-line .a { stroke: var(--ink); stroke-width: 30; }
+.ew-line .b { stroke: #e8d9b5; stroke-width: 20; }
+.ew-line .c { stroke: var(--ink); stroke-width: 20; stroke-dasharray: 5 17; stroke-linecap: butt; }
+.ew-map {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ew-map li {
+  position: absolute;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+.ew-map a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: #fffdf6;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 220ms var(--ease);
+}
+.ew-map a:hover { scale: 1.06; }
+.ew-map a:active { scale: 0.95; }
+.ew-map a:focus-visible {
+  outline: 5px solid var(--ink);
+  outline-offset: 4px;
+}
+.ew-map .kp {
+  width: 58%;
+  height: auto;
+}
+.ew-map b {
+  position: absolute;
+  top: -5%;
+  left: -5%;
+  display: grid;
+  place-items: center;
+  width: 38%;
+  aspect-ratio: 1;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: #2f7f86;
+  color: #fffdf6;
+  font: 900 clamp(15px, 2.1vw, 24px)/1 "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+}
+.ew-dots {
+  position: absolute;
+  bottom: 7%;
+  display: flex;
+  gap: 3px;
+}
+.ew-dots i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fffdf6;
+}
+.ew-dots i.is-on { background: #e4483b; }
+.ew-map .is-done a { background: var(--marker); }
+.ew-map .is-part a { background: #fdeeb8; }
+.ew-map .is-far .kp { opacity: 0.45; }
+.ew-map .is-here a {
+  background: #fffdf6;
+  box-shadow: 0 0 0 8px var(--marker);
+}
+.ew-me {
+  position: absolute;
+  top: -34%;
+  right: -30%;
+  width: 62%;
+  pointer-events: none;
+}
+.ew-me .mascot {
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- 3 句子的圖卡 ---------- */
+.tc {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tt-ask.is-card {
+  --wide: calc(var(--cols) * var(--side) * 1.333 + (var(--cols) - 1) * var(--gap));
+}
+.tt-ask.is-card .tt-opt,
+.tt-meet.is-card .tt-opt {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: 0;
+  background: #fffaf0;
+}
+.tt-ask.is-card .tt-opt > .tt-en { display: none; }
+.tt-meet.is-card ul {
+  width: min(100%, calc((var(--room) - 200px) * 4));
+}
+.tt-meet.is-card .tt-opt:not(.is-on) { background: #fffaf0; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .tt-meet.is-card ul {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, calc((var(--room) - 210px) / 3 * 1.333));
+  }
+  .tt-ask.is-card.n-4 {
+    --cols: 1;
+    --rows: 4;
+    --face: clamp(84px, 16vmin, 130px);
+  }
+}
+
+/* ---------- 4 英文小書 ---------- */
+.sy-big.sy-open { min-width: 0; }
+.sy-face .ct text.en { font-family: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans); }
+.sy.is-abc .sy-text {
+  max-width: none;
+  font-family: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: center;
+}
+.sy.is-abc .sy-line {
+  margin-inline: auto;
+  font-size: clamp(25px, 3.3vw, 42px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.sy.is-abc .sy-pop {
+  font-family: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+}
+.sy.is-abc .sy-title {
+  font-family: "Arial Rounded MT Bold", "Avenir Next", "Trebuchet MS", var(--font-sans);
+}
+.sy.is-abc .sy-slow .kp {
+  width: 32px;
+  height: 32px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ew-stop.is-next { animation: none; }
+}
+
+/* ---------- 5 動手做：做怪獸、幫牠穿、跟著動 ---------- */
+.tm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.8vw, 24px);
+  align-items: center;
+  width: min(100%, 1180px);
+  height: var(--room);
+  margin: 0 auto;
+}
+.tm .tt-line {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.tm-stage {
+  grid-area: 1 / 2 / 2 / 4;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 28px;
+  background: #fffaf0;
+}
+.tm-stage > .tc {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.tm.is-dress .tm-stage { background: linear-gradient(#fbeecb 0 72%, #e8c793 72%); }
+.tm-parts,
+.tm-rack {
+  grid-area: 2 / 1 / 3 / 3;
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tm-rack { grid-column: 1 / 4; }
+.tm-parts li,
+.tm-rack li {
+  flex: 0 1 clamp(84px, 11.5vw, 138px);
+  margin: 0;
+}
+.tm-parts .tt-opt { padding: 13%; border-radius: 24px; }
+.tm-rack .tt-thing { width: 100%; }
+.tm-rack li.is-gone { visibility: hidden; }
+.tm-ic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #10302c;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tm-rack .tm-ic { stroke-width: 4; }
+.tm-ok {
+  grid-area: 2 / 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tm.is-dance,
+.tm-stage.is-dance > .tc { animation: tm-dance 620ms ease-in-out 3; }
+@keyframes tm-dance {
+  25% { transform: rotate(-4deg) translateY(-10px); }
+  75% { transform: rotate(4deg) translateY(-10px); }
+}
+.tm.is-move { grid-template-columns: auto minmax(0, 1fr) auto; }
+.tm.is-move .tm-stage {
+  grid-area: 1 / 2 / 3 / 3;
+  position: relative;
+  background: #fff3c4;
+}
+.tm.is-move .tt-line { grid-area: 1 / 1 / 3 / 2; }
+.tm.is-move .tm-ok { grid-area: 1 / 3 / 3 / 4; }
+.tm.is-move .tm-ok .tt-round {
+  width: clamp(104px, 13vw, 168px);
+  height: clamp(104px, 13vw, 168px);
+}
+.tm.is-move .tm-ok .tt-round:not(:disabled) { background: #fffdf6; }
+.tm.is-move .tm-ok .tt-round .kp { width: 82%; height: 82%; }
+.tm.is-move .tm-ok .tt-round:disabled { opacity: 0.4; }
+.tm-who {
+  width: min(56%, 46vh);
+}
+.tm-who svg { display: block; width: 100%; height: auto; }
+.mo-hop { animation: mo-hop 760ms cubic-bezier(0.3, 0, 0.5, 1) infinite; }
+.mo-fly { animation: mo-fly 1.5s ease-in-out infinite; }
+.mo-swim { animation: mo-swim 1.7s ease-in-out infinite; }
+.mo-stomp { animation: mo-stomp 1s ease-in infinite; }
+.mo-waddle { animation: mo-waddle 900ms ease-in-out infinite; transform-origin: 50% 100%; }
+.mo-slow { animation: mo-slow 4.4s ease-in-out infinite alternate; }
+.mo-run { animation: mo-run 420ms ease-in-out infinite; }
+.mo-turn { animation: mo-turn 1.7s ease-in-out infinite; }
+.mo-clap { animation: mo-clap 640ms ease-in-out infinite; }
+.mo-poke { animation: mo-clap 1s ease-in-out infinite; }
+.mo-climb { animation: mo-climb 1.2s steps(4) infinite; }
+.mo-face { animation: mo-clap 1.5s ease-in-out infinite; }
+@keyframes mo-hop { 0%, 100% { transform: scale(1.08, 0.9); } 45% { transform: translateY(-34%) scale(0.95, 1.07); } }
+@keyframes mo-fly { 0%, 100% { transform: translate(-16%, 10%) rotate(5deg); } 50% { transform: translate(16%, -22%) rotate(-7deg); } }
+@keyframes mo-swim { 0%, 100% { transform: translateX(18%) rotate(4deg); } 50% { transform: translateX(-18%) rotate(-5deg); } }
+@keyframes mo-stomp { 0%, 100% { transform: none; } 45% { transform: translateY(-13%) rotate(-4deg); } 60% { transform: scale(1.05, 0.93); } }
+@keyframes mo-waddle { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg); } }
+@keyframes mo-slow { from { transform: translateX(30%); } to { transform: translateX(-30%); } }
+@keyframes mo-run { 0%, 100% { transform: rotate(-4deg); } 50% { transform: translateY(-12%) rotate(4deg); } }
+@keyframes mo-turn { 50% { transform: scaleX(-1); } }
+@keyframes mo-clap { 50% { transform: scale(1.12); } }
+@keyframes mo-climb { from { transform: translateY(24%); } to { transform: translateY(-24%); } }
+@media (max-width: 760px) and (orientation: portrait) {
+  .tm {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .tm .tt-line { grid-area: 1 / 1; }
+  .tm-stage { grid-area: 2 / 1; }
+  .tm-parts, .tm-rack { grid-area: 3 / 1; flex-wrap: wrap; }
+  .tm-parts li { flex-basis: 17%; }
+  .tm-rack li { flex-basis: 22%; }
+  .tm-ok { grid-area: 4 / 1; justify-content: center; }
+  .tm.is-move { grid-template-columns: minmax(0, 1fr); }
+  .tm.is-move .tt-line { grid-area: 1 / 1; }
+  .tm.is-move .tm-stage { grid-area: 2 / 1; }
+  .tm.is-move .tm-ok { grid-area: 3 / 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-who, .tm-stage.is-dance > .tc { animation: none; }
+}

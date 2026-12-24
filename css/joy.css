@@ -1,0 +1,690 @@
+/* 替你高興（2026-12-24，js/joy.js）：答對的時候說說跳出來、紅筆圈、擊掌 */
+
+/* ---------- 說說高興的樣子 ---------- */
+.jy { display: block; width: 100%; height: auto; overflow: visible; }
+.jy .b { fill: var(--sheet); stroke: var(--ink); stroke-width: 4.4; stroke-linejoin: round; }
+.jy :is(.s, .nl, .l, .o, .i, .g) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.jy .e { fill: var(--ink); }
+.jy .w { fill: #fff; }
+.jy .s { stroke: var(--ink); stroke-width: 4.2; }
+.jy .nl { stroke: var(--ink); stroke-width: 3.6; }
+.jy .l { stroke: var(--ink); stroke-width: 2.6; }
+.jy .o { stroke: var(--ink); }
+.jy .i { stroke: var(--sheet); }
+.jy .m { fill: #8c2f27; stroke: var(--ink); stroke-width: 3.8; stroke-linejoin: round; }
+.jy .t { fill: #f28f7d; }
+.jy .c { fill: #f2a48f; opacity: 0.85; }
+.jy .h { fill: #e4483b; stroke: var(--ink); stroke-width: 3.6; stroke-linejoin: round; }
+.jy .g { stroke: #fff; stroke-width: 4; opacity: 0.8; }
+.jy .k { fill: #f7c93c; stroke: var(--ink); stroke-width: 2.8; stroke-linejoin: round; }
+.jy .pf { stroke: var(--ink); stroke-width: 3.6; stroke-linejoin: round; }
+.jy .p1 .pf { fill: #f7c93c; }
+.jy .p2 .pf { fill: #ef8a6f; }
+.jy .pole { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.jy .cloth { fill: #e4483b; stroke: var(--ink); stroke-width: 3.6; stroke-linejoin: round; }
+.jy text { fill: #fffdf8; font: 900 21px var(--font-serif); text-anchor: middle; }
+.jy .so { stroke: var(--ink); stroke-width: 17; fill: none; }
+.jy .strip { stroke: #f7c93c; stroke-width: 11; fill: none; }
+.jy .dash { stroke: #e4483b; stroke-width: 11; stroke-dasharray: 7 8; fill: none; }
+.jy .curl { stroke: #e4483b; stroke-width: 6; stroke-linecap: round; fill: none; }
+.jy .cone { fill: #a9d0e4; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.jy .hc { fill: #a9d0e4; stroke: var(--ink); stroke-width: 3.6; stroke-linejoin: round; }
+.jy .bang path { fill: none; stroke: #e4483b; stroke-width: 5.5; stroke-linecap: round; }
+.jy .gb { fill: #fff; stroke: var(--ink); stroke-width: 3.6; }
+.jy .gc { fill: #fbe08a; }
+.jy .gi { fill: none; stroke: var(--ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.jy .so1 { fill: #fffdf8; stroke: #d63a2a; stroke-width: 4.4; }
+.jy .so2 { fill: none; stroke: #d63a2a; stroke-width: 2; }
+.jy .seal text { fill: #d63a2a; font-size: 27px; }
+
+/* ---------- 動作（只有剛答對的那一次：.is-new） ---------- */
+.jy :is(.mv, .jy-body, .jy-all, .jy-eyes) { transform-box: fill-box; transform-origin: 50% 50%; }
+.jy .jy-all { transform-origin: 50% 100%; }
+.jy .jy-body { transform-origin: 50% 88%; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-new .jy { animation: jy-in 460ms var(--ease-spring) backwards; }
+  .is-new .jy .tw { animation: jy-tw 620ms var(--ease-spring) calc(260ms + var(--d, 0ms)) backwards; }
+  .is-new .jy .up { animation: jy-up 1000ms ease-out calc(260ms + var(--d, 0ms)) backwards; }
+  .jy .d2 { --d: 140ms; }
+  .jy .d3 { --d: 260ms; }
+  .is-new .jy :is(.l1, .r1) { animation: jy-hand 520ms var(--ease-spring) 180ms backwards; }
+
+  .is-new .jy-jump .jy-all { animation: jy-jump 1150ms cubic-bezier(0.3, 0, 0.4, 1) 160ms both; }
+  .is-new .jy-clap :is(.cl, .cr) { animation: jy-cl 170ms ease-in-out 220ms 8 alternate; }
+  .is-new .jy-clap .cr { animation-name: jy-cr; }
+  .is-new .jy-clap .claps { animation: jy-flick 340ms steps(1) 220ms 4; }
+  .is-new .jy-clap .jy-body { animation: jy-nod 340ms ease-in-out 220ms 4; }
+  .is-new .jy-dance .jy-all { animation: jy-sway 260ms ease-in-out 160ms 6 alternate; }
+  .is-new .jy-wow .jy-body { animation: jy-gasp 760ms var(--ease-spring) 120ms backwards; }
+  .is-new .jy-wow .bang { animation: jy-tw 420ms var(--ease-spring) 420ms backwards; }
+  .is-new .jy-wow .jy-eyes { animation: jy-blink 180ms ease-in-out 1050ms; }
+  .is-new .jy-heart .bh { animation: jy-beat 1300ms ease-in-out 180ms backwards; }
+  .is-new .jy-flag .flag { transform-origin: 8% 92%; animation: jy-wave 230ms ease-in-out 220ms 7 alternate; }
+  .is-new .jy-horn .roll { transform-origin: 0 50%; animation: jy-toot 1200ms ease-in-out 200ms backwards; }
+  .is-new .jy-horn .jy-body { animation: jy-puff 1200ms ease-in-out 200ms; }
+  .is-new .jy-thumb .th { animation: jy-poke 700ms var(--ease-spring) 180ms backwards; }
+  .is-new .jy-hat .hat { animation: jy-drop 720ms cubic-bezier(0.4, 0, 0.8, 0.5) 160ms backwards; }
+  .is-new .jy-hat .jy-body { animation: jy-squash 420ms var(--ease-spring) 640ms; }
+  .is-new .jy-pom :is(.p1, .p2) { animation: jy-shake 180ms ease-in-out 200ms 7 alternate; }
+  .is-new .jy-pom .p2 { animation-direction: alternate-reverse; }
+  .is-new .jy-pom .jy-all { animation: jy-nod 360ms ease-in-out 200ms 3; }
+  .is-new .jy-gift .gift { animation: jy-poke 760ms var(--ease-spring) 200ms backwards; }
+  .is-new .jy-seal .seal { animation: jy-slam 520ms cubic-bezier(0.5, 0, 0.7, 0.4) 260ms backwards; }
+  .is-new .jy-seal .jy-body { animation: jy-squash 380ms var(--ease-spring) 700ms; }
+  .is-new .jy-five .palm { transform-origin: 50% 100%; animation: jy-palm 900ms var(--ease-spring) 180ms backwards; }
+  .is-new .jy-hug .jy-all { animation: jy-hug 1200ms ease-in-out 200ms; }
+}
+@keyframes jy-in { from { transform: translateY(46%) scale(0.35); opacity: 0; } }
+@keyframes jy-tw { from { transform: scale(0) rotate(-50deg); } }
+@keyframes jy-up { 0% { transform: translateY(26px) scale(0.3); opacity: 0; } 45% { transform: translateY(-7px) rotate(9deg); opacity: 1; } }
+@keyframes jy-hand { from { transform: translateY(24px) scale(0.3); } }
+@keyframes jy-jump {
+  0% { transform: none; }
+  14% { transform: scale(1.12, 0.8); }
+  34% { transform: translateY(-52px) scale(0.94, 1.08); }
+  44% { transform: translateY(-56px); }
+  62% { transform: scale(1.14, 0.8); }
+  76% { transform: translateY(-20px) scale(0.98, 1.04); }
+  90% { transform: scale(1.05, 0.93); }
+}
+@keyframes jy-cl { from { transform: translateX(-9px) rotate(-14deg); } to { transform: translateX(3px) rotate(4deg); } }
+@keyframes jy-cr { from { transform: translateX(-9px) rotate(-14deg); } to { transform: translateX(3px) rotate(4deg); } }
+@keyframes jy-flick { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes jy-nod { 50% { transform: translateY(5px) scale(1.02, 0.96); } }
+@keyframes jy-sway { from { transform: translateX(-9px) rotate(-9deg); } to { transform: translateX(9px) rotate(9deg); } }
+@keyframes jy-gasp { 0% { transform: scale(0.78, 0.7); } 45% { transform: scale(1.14); } }
+@keyframes jy-blink { 50% { transform: scaleY(0.1); } }
+@keyframes jy-beat { 0% { transform: scale(0.1); } 26% { transform: scale(1.32); } 40% { transform: scale(0.94); } 56% { transform: scale(1.2); } 72% { transform: scale(0.98); } 86% { transform: scale(1.1); } }
+@keyframes jy-wave { from { transform: rotate(-28deg); } to { transform: none; } }
+@keyframes jy-toot { 0% { transform: scaleX(0.06); } 22%, 40% { transform: scaleX(1.04); } 54%, 60% { transform: scaleX(0.06); } 78% { transform: scaleX(1.08); } }
+@keyframes jy-puff { 0%, 54%, 60% { transform: none; } 24%, 38%, 80% { transform: scale(1.07, 1.04); } }
+@keyframes jy-poke { 0% { transform: translate(34px, 40px) scale(0.1); } 55% { transform: scale(1.22) rotate(-7deg); } }
+@keyframes jy-drop { 0% { transform: translateY(-104px) rotate(-210deg); } 72% { transform: translateY(5px) rotate(4deg); } 86% { transform: translateY(-9px) rotate(-3deg); } }
+@keyframes jy-squash { 40% { transform: scale(1.08, 0.88); } }
+@keyframes jy-shake { from { transform: translateY(24px) rotate(-26deg); } to { transform: translateY(-22px) rotate(26deg); } }
+@keyframes jy-slam { 0% { transform: translate(18px, -60px) scale(2.1) rotate(26deg); opacity: 0; } 70% { transform: scale(0.88); opacity: 1; } }
+@keyframes jy-palm { 0% { transform: rotate(70deg) scale(0.2); } 50% { transform: rotate(-16deg) scale(1.1); } 74% { transform: rotate(9deg); } }
+@keyframes jy-hug { 30% { transform: scale(1.02, 1.05); } 55% { transform: translateY(6px) scale(1.17, 1.13); } 72% { transform: translateY(6px) scale(1.15, 1.14); } }
+
+/* ---------- 一則稱讚：說說站在卡片上，頭、手、帽子伸到卡片外面；右邊是話 ---------- */
+.cheer {
+  --jy: 132px; /* 說說多大（含兩隻手） */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.cheer .ch-art {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--jy);
+  margin: -26px 0 -8px -10px;
+}
+.cheer .ch-art > .jy, .cheer .ch-art > .robot { position: relative; z-index: 2; }
+.cheer.art-robot { --jy: 78px; }
+.cheer.art-robot .ch-art { margin: 0 6px 0 0; }
+.cheer .ch-art .robot { width: 100%; }
+.cheer .ch-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+}
+.cheer .ch-say {
+  display: inline-block;
+  color: var(--ink);
+  font: 900 clamp(24px, 3vw, 31px)/1.32 var(--font-serif);
+  text-wrap: balance;
+}
+.cheer:is(.lv-2, .lv-3) .ch-say { color: #a52a1c; }
+.cheer .ch-note { flex-basis: 100%; color: #a52a1c; font-weight: 700; }
+/* 真的紀錄（之前錯過幾次、升級成熟練了、答對幾次了、做完一半了） */
+.cheer .ch-sub {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.cheer .ch-sub .icon { flex: none; width: 18px; height: 18px; color: #a52a1c; }
+
+/* 放在答對的卡片裡：說說在左邊一整欄，話和解說都在右邊，不會比原來長。小遊戲的結果也用同一張卡片 */
+.success.has-cheer { padding-left: 18px; }
+.success.has-cheer::before,
+.vocab-feedback-card.success.has-cheer::before { display: none; }
+.success.has-cheer > p { margin: 4px 0 0; }
+body:not([data-mode="parent"]) main :is(.rd-result, .fm-why, .sp-why, .ls-result, .lt-result).is-right { padding: 16px 20px 18px; border: 3px solid var(--ink); border-radius: 20px; background: #e3f0cf; color: var(--ink); }
+@media (min-width: 700px) {
+  .success.has-cheer:has(.ch-art),
+  body:not([data-mode="parent"]) main :is(.rd-result, .fm-why, .sp-why, .ls-result, .lt-result).is-right:has(.ch-art) { position: relative; min-height: 132px; padding-left: 212px; }
+  :is(.success.has-cheer, .rd-result, .fm-why, .sp-why, .ls-result, .lt-result) > .cheer { --jy: 200px; position: static; }
+  :is(.success.has-cheer, .rd-result, .fm-why, .sp-why, .ls-result, .lt-result) > .cheer .ch-art { position: absolute; top: -34px; left: 2px; margin: 0; }
+  .success.has-cheer:has(.art-robot) { min-height: 0; padding-left: 116px; }
+  .success.has-cheer > .cheer.art-robot { --jy: 84px; }
+  .success.has-cheer > .cheer.art-robot .ch-art { top: 14px; left: 18px; }
+}
+/* 單字練習（平板、電腦）：「下一題」放在說說下面空著的地方，整張卡片連按鈕都在畫面裡，不用捲 */
+@media (min-width: 700px) {
+  #vocab-feedback:has(> .has-cheer) { position: relative; }
+  #vocab-feedback > .success.has-cheer { min-height: 212px; }
+  #vocab-feedback:has(> .has-cheer) > .sheet-actions { position: absolute; z-index: 2; bottom: 18px; left: 18px; margin: 0; }
+  #vocab-feedback:has(> .has-cheer) #vocab-next { width: 178px; min-width: 0; min-height: 56px; margin: 0; padding-inline: 10px; }
+}
+/* 寫對的字不要變淡：跟選對的選項一樣是綠色的 */
+.vocab-question:has(.has-cheer) .spell-form :is(input, textarea):disabled:not(.df-input) { border-color: var(--ink); background: #cfe3b4; color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; }
+/* 橫放的手機：畫面很矮，「下一題」放在卡片右上角，一答完就看得到（答錯的卡片也是） */
+@media (min-width: 640px) and (max-height: 520px) {
+  #vocab-feedback { position: relative; }
+  #vocab-feedback > .sheet-actions,
+  #vocab-feedback:has(> .has-cheer) > .sheet-actions { position: absolute; z-index: 2; top: 14px; right: 14px; bottom: auto; left: auto; margin: 0; }
+  #vocab-feedback #vocab-next,
+  #vocab-feedback:has(> .has-cheer) #vocab-next { width: auto; min-width: 0; min-height: 48px; margin: 0; padding: 6px 20px; }
+  #vocab-feedback > .success.has-cheer { min-height: 0; }
+  #vocab-feedback .has-cheer .ch-text,
+  #vocab-feedback > .vocab-feedback-card:not(.has-cheer) > :first-child { padding-right: 150px; }
+  #vocab-feedback .has-cheer .ch-say { font-size: 22px; }
+}
+@media (max-width: 559px) {
+  .cheer { --jy: 112px; }
+  .cheer .ch-say { font-size: 23px; }
+  .cheer .ch-sub { font-size: 15px; }
+}
+
+/* 橫放的手機：國小教室上面那一排步驟跟著捲走，答對的卡片才放得下 */
+@media (max-height: 520px) {
+  .un-steps { position: static; }
+}
+/* 國小教室、動腦：原來是一行字的地方，換成一張卡片 */
+.un-why > .success.has-cheer { margin-top: 46px; border-radius: 6px; }
+.un-why > .success.has-cheer > p { font-size: 19px; line-height: 1.75; }
+.br-feedback.has-joy { display: block; margin-top: 26px; }
+.br-feedback.has-joy .success { color: var(--ink); }
+.br-next { scroll-margin-bottom: 24px; }
+
+/* 手機：答案卡固定在畫面下面，說說的頭伸到卡片外面（卡片太長、要捲的時候就待在裡面） */
+@media (max-width: 639px) {
+  #vocab-feedback:has(.cheer):not(.is-long) { overflow: visible; }
+  #vocab-feedback .has-cheer .cheer { --jy: 138px; align-items: flex-start; min-height: 62px; }
+  #vocab-feedback:not(.is-long) .has-cheer .ch-art { margin: -82px 0 -14px -12px; }
+  #vocab-feedback.is-long .has-cheer .ch-art { margin: -14px 0 -8px -12px; }
+  .fx-rings i { width: 44px; height: 44px; margin: 8px; }
+  /* 卡片太長要捲的時候，「下一題」一直在下面看得到 */
+  #vocab-feedback.is-long .sheet-actions { position: sticky; z-index: 3; bottom: calc(-16px - env(safe-area-inset-bottom)); margin: 8px -18px calc(-16px - env(safe-area-inset-bottom)); padding: 10px 18px calc(16px + env(safe-area-inset-bottom)); background: inherit; }
+  #vocab-feedback.is-long { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+/* 矮的手機：說說小一點，字也小一點，答案卡才放得下 */
+@media (max-width: 639px) and (max-height: 720px) {
+  #vocab-feedback .has-cheer .cheer { --jy: 116px; min-height: 46px; margin-bottom: 2px; }
+  #vocab-feedback .has-cheer .ch-say { font-size: 20px; }
+  #vocab-feedback .has-cheer .ch-sub { font-size: 14px; }
+}
+/* 翻翻牌：說說出來的時候，下面的牌不能被推著走（位子先留好） */
+.mm-cheer { display: grid; align-items: center; min-height: 64px; }
+.mm-cheer .cheer { --jy: 112px; margin: 0; }
+.mm-cheer .ch-art { margin: -24px 0 -18px -8px; }
+.mm-cheer .ch-say { font-size: 23px; }
+/* 「我念念看」三顆星 */
+.hear-mascot { flex: none; width: 96px; margin: -22px 0 -6px -8px; }
+
+/* 第一次畫的時候：話跟在說說後面彈出來 */
+.cheer.is-new .ch-say { animation: ch-pop 520ms var(--ease-spring) 170ms both; }
+.cheer.is-new :is(.ch-streak, .ch-note, .ch-sub) { animation: ch-pop 520ms var(--ease-spring) 420ms both; }
+.cheer.is-new.art-robot .ch-art { animation: ch-hop 700ms var(--ease-spring) both; }
+/* 字一個一個跳 */
+.cheer.is-new .ch-say.is-wave { animation: none; }
+.ch-say.is-wave .ch-ch {
+  display: inline-block;
+  white-space: pre;
+  animation: ch-wave 720ms var(--ease-spring) calc(170ms + var(--i, 0) * 55ms) both;
+}
+.ch-say.is-wave .ch-ch::before { content: attr(data-ch); }
+@keyframes ch-wave {
+  0% { opacity: 0; transform: translateY(12px) scale(0.6); }
+  40% { opacity: 1; transform: translateY(-9px) rotate(-6deg) scale(1.12); }
+  70% { transform: translateY(2px) rotate(3deg); }
+  100% { transform: none; }
+}
+@keyframes ch-pop {
+  0% { opacity: 0; transform: scale(0.55); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes ch-hop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.7); }
+  55% { opacity: 1; transform: translateY(-7px) scale(1.06); }
+  100% { transform: none; }
+}
+
+/* 旁邊飛出來的東西：從說說的中間開始，跑完就不見 */
+.ch-fx { position: absolute; z-index: 0; top: 54%; left: 49%; width: 0; height: 0; pointer-events: none; }
+.ch-fx i { position: absolute; opacity: 0; }
+.fx-sparks i {
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  background: #f7c93c;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: ch-spark 950ms var(--ease) calc(140ms + var(--t, 0ms)) forwards;
+}
+.fx-sparks i:nth-child(3n + 2) { background: #e4483b; }
+.fx-sparks i:nth-child(3n) { width: 16px; height: 16px; background: #3a8174; }
+.fx-sparks i:nth-child(1) { --a: 0deg; }
+.fx-sparks i:nth-child(2) { --a: 45deg; --t: 30ms; }
+.fx-sparks i:nth-child(3) { --a: 90deg; --t: 60ms; }
+.fx-sparks i:nth-child(4) { --a: 135deg; --t: 20ms; }
+.fx-sparks i:nth-child(5) { --a: 180deg; --t: 50ms; }
+.fx-sparks i:nth-child(6) { --a: 225deg; --t: 10ms; }
+.fx-sparks i:nth-child(7) { --a: 270deg; --t: 40ms; }
+.fx-sparks i:nth-child(8) { --a: 315deg; --t: 70ms; }
+.fx-sparks i:nth-child(9) { --a: 22deg; --d: 1.15; --t: 120ms; }
+.fx-sparks i:nth-child(10) { --a: 158deg; --d: 1.15; --t: 140ms; }
+.fx-sparks i:nth-child(11) { --a: 248deg; --d: 1.15; --t: 160ms; }
+.fx-sparks i:nth-child(12) { --a: 300deg; --d: 1.15; --t: 180ms; }
+@keyframes ch-spark {
+  0% { opacity: 1; transform: rotate(var(--a, 0deg)) translateX(20px) scale(0.3); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateX(calc(var(--jy) * 0.62 * var(--d, 1))) scale(1) rotate(90deg); }
+}
+.fx-hearts i { top: -46px; left: -13px; width: 26px; height: 26px; color: #e4483b; animation: ch-heart 1.5s var(--ease) calc(200ms + var(--t, 0ms)) forwards; }
+.fx-hearts i .icon { width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.fx-hearts i:nth-child(1) { --x: -62px; --r: -14deg; }
+.fx-hearts i:nth-child(2) { --x: 56px; --r: 12deg; --t: 100ms; color: #ef8a6f; }
+.fx-hearts i:nth-child(3) { --x: -14px; --r: 6deg; --t: 200ms; width: 19px; height: 19px; }
+.fx-hearts i:nth-child(4) { --x: 82px; --r: 18deg; --t: 300ms; color: #f7c93c; width: 20px; height: 20px; }
+.fx-hearts i:nth-child(5) { --x: -88px; --r: -20deg; --t: 400ms; color: #ef8a6f; }
+.fx-hearts i:nth-child(6) { --x: 24px; --r: -8deg; --t: 500ms; }
+@keyframes ch-heart {
+  0% { opacity: 0; transform: translate(0, 20px) scale(0.3); }
+  18% { opacity: 1; transform: translate(calc(var(--x, 0px) * 0.4), 0) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x, 0px), -74px) scale(1.1) rotate(var(--r, 0deg)); }
+}
+.fx-rings i { top: -30px; left: -30px; width: 60px; height: 60px; border: 6px solid #f7c93c; border-radius: 50%; animation: ch-ring 900ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(160ms + var(--t, 0ms)) forwards; }
+.fx-rings i:nth-child(2) { --t: 130ms; border-color: #e4483b; border-style: dashed; }
+.fx-rings i:nth-child(3) { --t: 260ms; border-color: #3a8174; }
+.fx-rings i:nth-child(4) { --t: 390ms; border-color: #a9d0e4; border-style: dotted; }
+@keyframes ch-ring {
+  0% { opacity: 1; transform: scale(0.4) rotate(0); }
+  70% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(3.5) rotate(40deg); border-width: 2px; }
+}
+.ch-fx.fx-rise { top: auto; right: 0; bottom: 10%; left: 0; width: auto; }
+.fx-rise i { bottom: 0; left: var(--x, 50%); width: var(--s, 16px); height: var(--s, 16px); border: 3px solid var(--k, #5d9fc0); border-radius: 50%; background: rgba(255, 255, 255, 0.7); animation: ch-bubble 1.5s var(--ease) calc(120ms + var(--t, 0ms)) forwards; }
+.fx-rise i:nth-child(1) { --x: 0%; --s: 18px; }
+.fx-rise i:nth-child(2) { --x: 12%; --s: 11px; --t: 160ms; --k: #3a8174; }
+.fx-rise i:nth-child(3) { --x: 26%; --s: 20px; --t: 320ms; }
+.fx-rise i:nth-child(4) { --x: 44%; --s: 13px; --t: 80ms; --k: #f7c93c; }
+.fx-rise i:nth-child(5) { --x: 62%; --s: 18px; --t: 260ms; --k: #3a8174; }
+.fx-rise i:nth-child(6) { --x: 76%; --s: 11px; --t: 420ms; }
+.fx-rise i:nth-child(7) { --x: 88%; --s: 17px; --t: 200ms; --k: #e4483b; }
+.fx-rise i:nth-child(8) { --x: 98%; --s: 12px; --t: 360ms; --k: #f7c93c; }
+.fx-rise i:nth-child(9) { --x: 18%; --s: 14px; --t: 520ms; --k: #e4483b; }
+.fx-rise i:nth-child(10) { --x: 68%; --s: 15px; --t: 580ms; }
+@keyframes ch-bubble {
+  0% { opacity: 0; transform: scale(0.5); }
+  15% { opacity: 1; }
+  50% { transform: translate(12px, -70px) scale(1); }
+  100% { opacity: 0; transform: translate(-9px, -150px) scale(1.1); }
+}
+.fx-rainbow i {
+  top: calc(var(--jy) * -0.5);
+  left: calc(var(--jy) * -0.52);
+  width: calc(var(--jy) * 1.04);
+  height: calc(var(--jy) * 0.52);
+  border-radius: 999px 999px 0 0;
+  background: radial-gradient(circle at 50% 100%, transparent 60%, #a9d0e4 60% 68%, #7fb069 68% 76%, #f7c93c 76% 84%, #e4483b 84% 92%, transparent 92%);
+  background-size: 100% 200%;
+  animation: ch-rainbow 1.8s var(--ease) 160ms forwards;
+}
+@keyframes ch-rainbow {
+  0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+  35%, 75% { opacity: 1; clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; clip-path: inset(0 0 0 0); transform: translateY(-6px); }
+}
+
+/* ---------- 紅筆圈 ---------- */
+.jy-pen { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.jy-pen path { fill: none; stroke: #d63a2a; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.jy-pen path + path { stroke-width: 6.4; }
+
+/* ---------- 飛到進度條的星星 ---------- */
+.jy-star { position: fixed; z-index: 60; width: 28px; height: 28px; pointer-events: none; }
+.jy-star svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.jy-star path { fill: #f7c93c; stroke: #10302c; stroke-width: 2.6; stroke-linejoin: round; }
+.quiz-progress.is-fed > span { transition: width 520ms var(--ease-spring); }
+.quiz-progress.is-in { animation: jy-gulp 520ms var(--ease-spring); }
+@keyframes jy-gulp { 35% { transform: scale(1.015, 1.35); } 70% { transform: scale(1, 0.92); } }
+
+/* ---------- 紙片 ---------- */
+.jy-paper { position: fixed; inset: 0; z-index: 1590; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- 跟說說擊掌 ---------- */
+button.ch-five { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; cursor: pointer; min-height: 0; border-radius: 40px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.ch-five:is(:hover, :active) { background: none; transform: none; box-shadow: none; }
+button.ch-five.is-hit { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .ch-five:not(.is-hit) .palm { transform-origin: 50% 100%; }
+  .is-new .ch-five:not(.is-hit) .palm { animation: jy-palm 900ms var(--ease-spring) 180ms backwards, jy-come 620ms ease-in-out 1300ms 7 alternate; }
+  .ch-five.is-hit .jy { animation: none; }
+  .ch-five.is-hit .jy-boom { animation: jy-boom 900ms var(--ease-spring) both; }
+}
+@keyframes jy-come { from { transform: rotate(0); } to { transform: rotate(-9deg) scale(1.09); } }
+.jy-boom { position: absolute; z-index: 4; top: 2%; left: 58%; width: 62%; pointer-events: none; }
+.jy-boom svg { display: block; width: 100%; overflow: visible; }
+.jy-boom path { fill: #f7c93c; stroke: #10302c; stroke-width: 4; stroke-linejoin: round; }
+.jy-boom text { fill: #10302c; font: 900 27px/1 var(--font-serif); text-anchor: middle; }
+@keyframes jy-boom { 0% { transform: scale(0.2) rotate(-30deg); } 40% { transform: scale(1.25) rotate(8deg); } 70% { transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .cheer.is-new :is(.ch-say, .ch-streak, .ch-note, .ch-sub, .ch-art) { animation: none; }
+}
+
+/* ---------- 大圖版：畫面上的說說換成正在高興的說說 ---------- */
+.jy-over { position: absolute; z-index: 3; display: block; pointer-events: none; font-style: normal; }
+.jy-over.is-new .jy { animation: none; }
+
+/* ---------- 結果頁：值得高興的事 ---------- */
+.jy-glad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 26px calc(-1 * var(--glad-x, 0px)) 24px;
+  padding: 20px 30px 20px 18px;
+  border: solid var(--ink);
+  border-width: 4px 0;
+  background: #fbe08a;
+  color: var(--ink);
+  text-align: left;
+}
+.jy-glad-art { width: 162px; margin: -32px 0 -10px; }
+.jy-glad h2 { margin: 0 0 6px; font: 900 25px/1.35 var(--font-serif); }
+.jy-glad.is-plain h2 { margin: 0; }
+.jy-glad ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.jy-glad li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 0; padding: 0; border: 0; background: none; font-size: 18px; font-weight: 700; line-height: 1.5; }
+.jy-glad li b { font: 700 25px/1.3 var(--font-en-serif, var(--font-serif)); }
+.jy-glad li b:not([lang]) { font: 900 21px/1.4 var(--font-serif); }
+button.jy-fam {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 20px 12px;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: none;
+  font: 900 18px/1.4 var(--font-sans);
+  white-space: nowrap;
+}
+button.jy-fam:hover { background: #fff; }
+button.jy-fam:active { transform: scale(0.96); }
+.jy-fam .jy-hi { width: 52px; height: 56px; stroke-width: 0; }
+.jy-hi { stroke: none; fill: none; overflow: visible; }
+.jy-hi path[stroke-width] { stroke: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .jy-fam .jy-hi { transform-origin: 50% 90%; }
+  .jy-glad.is-new .jy-hi { animation: jy-hey 420ms ease-in-out 1200ms 6 alternate; }
+  .jy-fam:hover .jy-hi { animation: jy-hey 300ms ease-in-out 4 alternate; }
+  .jy-glad.is-new li { animation: jy-say 520ms var(--ease-spring) calc(500ms + var(--i, 0) * 160ms) backwards; }
+  .jy-glad.is-new li:nth-child(2) { --i: 1; }
+  .jy-glad.is-new li:nth-child(3) { --i: 2; }
+}
+@keyframes jy-hey { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+@keyframes jy-say { from { opacity: 0; transform: translateX(-16px); } }
+.vocab-summary { --glad-x: clamp(24px, 4vw, 48px); }
+.gm-end { --glad-x: clamp(20px, 2.4vw, 32px); }
+.ds-done { --glad-x: clamp(28px, 5vw, 56px); }
+.un-end .jy-glad { margin-block: 26px 0; }
+/* 窄的一欄（小鎮那塊地的下面）：擊掌放到下面一整排 */
+.un-end-side { display: grid; gap: 22px; }
+.un-end-side .jy-glad { margin: 0; border-width: 4px; border-radius: 26px; }
+.jy-glad.is-tall { grid-template-columns: auto minmax(0, 1fr); }
+.jy-glad.is-tall .jy-fam { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; margin-top: 8px; padding: 10px 18px; }
+.jy-glad.is-tall .jy-hi { width: 38px; height: 42px; }
+.jy-glad.no-art, .jy-glad.is-tall.no-art { grid-template-columns: minmax(0, 1fr) auto; padding-left: 30px; }
+.jy-glad.no-art:not(:has(.jy-fam)) { grid-template-columns: minmax(0, 1fr); text-align: center; }
+.jy-glad.no-art:not(:has(.jy-fam)) li { justify-content: center; }
+.summary-hero:not(:has(.mascot, .wq-what)) .medal-box { position: static; }
+.paper-summary > h1 { margin-top: 0; }
+/* 睡前：顏色淡一點 */
+body[data-theme="night"] .jy-glad { background: #e3d3a2; }
+.jy-glad:not(:has(.jy-fam)) { grid-template-columns: auto minmax(0, 1fr); }
+@media (max-width: 699px) {
+  .jy-glad, .jy-glad:not(:has(.jy-fam)) { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; padding: 18px 20px 20px; }
+  .jy-glad-art { width: 128px; margin: -64px 0 -16px -10px; }
+  .jy-glad h2 { font-size: 23px; }
+  .jy-glad li { font-size: 17px; }
+  .jy-glad li b { font-size: 23px; }
+  button.jy-fam { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 10px 18px; }
+  .jy-fam .jy-hi { width: 34px; height: 38px; }
+}
+
+/* ---------- 跟家人擊掌（全螢幕） ---------- */
+html.has-jf { overflow: hidden; }
+.jf { position: fixed; inset: 0; z-index: 1600; overflow: hidden; background: #f7c93c; color: #10302c; }
+.jf-sides { position: absolute; inset: -18px; display: grid; grid-template-columns: 1fr 1fr; }
+button.jf-side {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2vmin;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #10302c;
+  font: inherit;
+  transform: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button.jf-side.is-kid { background: #f7c93c; box-shadow: inset -4px 0 0 #10302c; }
+button.jf-side.is-big { background: #a9d0e4; box-shadow: inset 4px 0 0 #10302c; }
+button.jf-side:focus-visible { outline: 4px dashed #10302c; outline-offset: -26px; }
+.jf-side b { position: relative; z-index: 2; font: 900 clamp(22px, 4.4vmin, 40px)/1.3 var(--font-serif); }
+.jf-hand { --r: 9deg; position: relative; z-index: 2; display: block; width: clamp(150px, 42vmin, 400px); transform: rotate(var(--r)); transition: transform 200ms var(--ease-spring); }
+.is-big .jf-hand { --r: -9deg; width: clamp(176px, 52vmin, 490px); }
+.bh { display: block; width: 100%; height: auto; overflow: visible; }
+.bh.is-flip { transform: scaleX(-1); }
+.bh-l path { fill: none; stroke: #10302c; stroke-width: 3.4; stroke-linecap: round; opacity: 0.55; }
+.jf-wave { position: absolute; z-index: 1; top: 46%; left: 50%; width: 60vmin; height: 60vmin; margin: -30vmin; border-radius: 50%; background: rgba(255, 253, 248, 0.6); opacity: 0; transform: scale(0.3); transition: transform 420ms var(--ease-spring), opacity 200ms; }
+.jf-side.is-down .jf-wave { opacity: 1; transform: scale(1.12); }
+.jf-side.is-down .jf-hand { transform: rotate(var(--r)) scale(1.1); }
+.jf-side.is-call .jf-hand { animation: jf-call 340ms ease-in-out infinite alternate; }
+@keyframes jf-call { from { transform: rotate(calc(var(--r) - 9deg)); } to { transform: rotate(calc(var(--r) + 9deg)) scale(1.05); } }
+.jf-say {
+  position: absolute;
+  z-index: 4;
+  top: max(24px, 5vh);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100% - 120px);
+  margin: 0;
+  padding: 14px 34px 16px;
+  border: 5px solid #10302c;
+  border-radius: 28px;
+  background: #fffdf8;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.jf-say[hidden], .jf-note[hidden] { display: none; }
+.jf-say strong { font: 900 clamp(28px, 5vmin, 46px)/1.3 var(--font-serif); }
+.jf-say span { font-size: 18px; font-weight: 700; }
+.jf-say small { display: block; font-size: 15px; font-weight: 500; }
+button.jf-x {
+  position: absolute;
+  z-index: 7;
+  top: max(18px, env(safe-area-inset-top));
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 4px solid #10302c;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #10302c;
+  box-shadow: none;
+}
+.jf-x .icon { width: 28px; height: 28px; stroke-width: 2.6; }
+/* 啪！紅色的爆炸在手的後面，字在上面 */
+.jf-boom, .jf-word { position: absolute; top: 50%; left: 50%; pointer-events: none; opacity: 0; }
+.jf-boom { z-index: 3; width: min(112vmin, 980px); margin: calc(min(112vmin, 980px) / -2); }
+.jf-boom svg, .jf-word svg { display: block; width: 100%; overflow: visible; }
+.jf-boom path { fill: #e4483b; stroke: #10302c; stroke-width: 2.6; stroke-linejoin: round; }
+.jf-word { z-index: 8; top: 23%; width: min(64vmin, 520px); margin: calc(min(64vmin, 520px) * -0.28) calc(min(64vmin, 520px) / -2); }
+.jf-word text { fill: #fffdf8; stroke: #10302c; stroke-width: 6.5; stroke-linejoin: round; paint-order: stroke; font: 900 50px/1 var(--font-serif); text-anchor: middle; }
+.jf .jy-paper { z-index: 5; }
+/* 兩隻手從兩邊合到中間 */
+.jf { --go: calc(25vw - 7vmin); }
+.jf.is-hit .is-kid .jf-hand { transform: translateX(var(--go)) rotate(14deg) scale(1.08); transition: transform 130ms cubic-bezier(0.6, 0, 1, 0.6); }
+.jf.is-hit .is-big .jf-hand { transform: translateX(calc(var(--go) * -1)) rotate(-14deg) scale(1.02); transition: transform 130ms cubic-bezier(0.6, 0, 1, 0.6); }
+.jf.is-hit .jf-side { overflow: visible; }
+.jf.is-hit .jf-side b { opacity: 0; }
+.jf.is-hit .jf-wave { opacity: 0; }
+.jf.is-hit .jf-hand { z-index: 6; }
+.jf.is-hit .jf-side { z-index: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .jf { animation: jf-in 260ms ease-out; }
+  .jf .jf-hand .bh { animation: jf-up 620ms var(--ease-spring) backwards; }
+  .jf .is-big .bh { animation-delay: 90ms; }
+  .jf.is-hit .jf-boom { animation: jf-boom 1300ms cubic-bezier(0.2, 1.4, 0.4, 1) 100ms both; }
+  .jf.is-hit .jf-word { animation: jf-word 1250ms cubic-bezier(0.2, 1.4, 0.4, 1) 130ms both; }
+  .jf.is-hit:not(.is-note) .jf-sides { animation: jf-shake 420ms linear 110ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf.is-hit:not(.is-note) :is(.jf-boom, .jf-word) { opacity: 1; }
+  .jf-side.is-call .jf-hand { animation: none; }
+}
+@keyframes jf-in { from { opacity: 0; } }
+@keyframes jf-up { from { transform: translateY(70vh) rotate(30deg); } }
+@keyframes jf-boom { 0% { opacity: 0; transform: scale(0.2) rotate(-24deg); } 22% { opacity: 1; transform: scale(1.16) rotate(5deg); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes jf-word { 0% { opacity: 0; transform: scale(0.3) rotate(-30deg); } 20% { opacity: 1; transform: scale(1.2) rotate(-4deg); } 55%, 82% { opacity: 1; transform: rotate(-8deg); } 100% { opacity: 0; transform: translateY(-20px) rotate(-8deg); } }
+@keyframes jf-shake { 0%, 100% { transform: none; } 12% { transform: translate(-14px, 9px); } 26% { transform: translate(12px, -10px); } 42% { transform: translate(-9px, -6px); } 58% { transform: translate(7px, 6px); } 76% { transform: translate(-4px, 3px); } }
+/* 擊掌以後：今天值得高興的事、大人可以說什麼、問什麼 */
+.jf.is-note .is-kid .jf-hand { transform: translate(var(--go), var(--lift)) rotate(14deg) scale(0.44); transition: transform 520ms var(--ease-spring); }
+.jf.is-note .is-big .jf-hand { transform: translate(calc(var(--go) * -1), var(--lift)) rotate(-14deg) scale(0.42); transition: transform 520ms var(--ease-spring); }
+.jf { --lift: -35vh; }
+.jf-note { position: absolute; z-index: 6; inset: 0; display: grid; align-items: end; justify-items: center; padding: 24px 20px 0; pointer-events: none; }
+.jf-paper { width: min(820px, 100%); max-height: 72svh; overflow: auto; padding: 34px clamp(22px, 5vw, 54px) max(28px, env(safe-area-inset-bottom)); border: 5px solid #10302c; border-bottom: 0; border-radius: 36px 36px 0 0; background: #fffdf8; pointer-events: auto; }
+.jf-paper h2 { margin: 0 0 12px; font: 900 clamp(28px, 4.4vmin, 38px)/1.3 var(--font-serif); text-align: center; }
+.jf-paper h2:focus { outline: none; }
+.jf-list { display: grid; gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; }
+.jf-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 16px; font-size: 20px; font-weight: 700; line-height: 1.5; text-align: center; }
+.jf-list li b { font: 700 32px/1.25 var(--font-serif); }
+.jf-list li b:not([lang]) { font-weight: 900; font-size: 24px; }
+.jf-talk { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 24px; }
+.jf-talk p { display: grid; align-content: start; gap: 6px; margin: 0; padding: 16px 20px 18px; border: 3px solid #10302c; border-radius: 20px; background: #dcecc4; }
+.jf-talk p + p { background: #cfe4ee; }
+.jf-talk b { font-size: 16px; }
+.jf-talk q { font: 700 20px/1.55 var(--font-serif); quotes: "「" "」"; }
+.jf-paper .jy-hi { width: 24px; height: 26px; }
+@media (prefers-reduced-motion: no-preference) { .jf-paper { animation: jf-paper 560ms var(--ease-spring) backwards; } }
+@keyframes jf-paper { from { transform: translateY(100%); } }
+@media (orientation: portrait) {
+  .jf { --lift: 0px; --go: calc(25vh - 6vmin); }
+  .jf-sides { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  button.jf-side.is-big { order: -1; box-shadow: inset 0 -4px 0 #10302c; }
+  button.jf-side.is-kid { box-shadow: inset 0 4px 0 #10302c; }
+  .jf-say { top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 40px); padding: 10px 24px 12px; }
+  .jf-hand { width: min(42vmin, 27vh); }
+  .is-big .jf-hand { width: min(50vmin, 31vh); }
+  button.jf-side.is-kid { padding-top: 56px; }
+  button.jf-side.is-big { padding-bottom: 56px; }
+  .jf.is-hit .is-kid .jf-hand { transform: translateY(calc(var(--go) * -1)) rotate(8deg) scale(1.08); }
+  .jf.is-hit .is-big .jf-hand { transform: translateY(var(--go)) rotate(-12deg) scale(1.02); }
+  .jf.is-note .is-kid .jf-hand { transform: translate(-6vw, calc(-62vh)) rotate(12deg) scale(0.42); }
+  .jf.is-note .is-big .jf-hand { transform: translate(6vw, -12vh) rotate(-12deg) scale(0.4); }
+}
+@media (max-width: 699px) {
+  .jf-talk { grid-template-columns: 1fr; gap: 10px; }
+  .jf-talk q { font-size: 18px; }
+  .jf-paper { padding-top: 24px; }
+  .jf-list li { font-size: 18px; }
+  .jf-list li b { font-size: 27px; }
+}
+@media (max-height: 520px) {
+  .jf-paper { max-height: 84svh; }
+  .jf-say { top: 12px; padding: 6px 24px 8px; }
+  .jf-side b { display: none; }
+}
+
+/* 大圖版：做完了，旁邊多一隻手 */
+.tt-round.is-fam .jy-hi { width: 46px; height: 50px; }
+button.tt-round.is-fam { background: #f3b5a4; }
+.tt-show > .jy-over { animation: tt-cheer 900ms var(--ease-spring) both; }
+
+/* 試用清單上的小樣本 */
+.ts-joy .cheer { --jy: 190px; flex-direction: column; gap: 0; margin: 0; text-align: center; }
+.ts-joy .ch-art { margin: 0; }
+.ts-joy .ch-text { min-height: 72px; justify-content: center; }
+.ts-joy .ch-say { font-size: 25px; }
+.ts-joy .ts-btn .jy-hi { width: 26px; height: 28px; margin-right: 8px; vertical-align: -7px; }
+
+/* ---------- 數學的小挑戰：說說從左下角探頭出來 ---------- */
+.jy-peek { position: absolute; z-index: 4; bottom: 0; left: max(18px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 36px); padding: 10px 30px 12px 8px; border: 4px solid #10302c; border-bottom: 0; border-radius: 28px 28px 0 0; background: #dcecc4; color: #10302c; pointer-events: none; }
+.jy-peek-art { flex: none; width: 176px; margin: -54px 0 -14px; }
+.jy-peek p { margin: 0; }
+.jy-peek strong { display: block; font: 900 clamp(22px, 2.6vw, 30px)/1.35 var(--font-serif); text-wrap: balance; }
+.jy-peek p span { font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .jy-peek { animation: jy-peek 420ms var(--ease-spring); }
+  .jy-peek.is-out { transform: translateY(130%); transition: transform 420ms cubic-bezier(0.6, 0, 0.8, 0.4); }
+}
+@keyframes jy-peek { from { transform: translateY(120%); } }
+/* 一組做完了：成績從下面升上來 */
+.ml-done { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; margin: 0 auto; width: min(860px, 100%); padding: 0 0 max(14px, env(safe-area-inset-bottom)); border: 4px solid #10302c; border-bottom: 0; border-radius: 28px 28px 0 0; background: #fbe08a; color: #10302c; }
+.ml-done .jy-glad { margin: 0; padding: 26px 84px 12px 22px; border: 0; background: none; }
+.ml-done > p { margin: 0; padding: 0 30px 6px 220px; font-size: 16px; font-weight: 700; }
+button.ml-done-x { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 50px; height: 50px; min-height: 0; margin: 0; padding: 0; border: 3px solid #10302c; border-radius: 50%; background: #fffdf8; color: #10302c; box-shadow: none; }
+.ml-done-x .icon { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: no-preference) { .ml-done { animation: jy-peek 460ms var(--ease-spring); } }
+@media (max-width: 699px) {
+  .jy-peek { right: 10px; left: 10px; max-width: none; padding: 8px 16px 10px 4px; }
+  .jy-peek-art { width: 128px; margin: -44px 0 -10px; }
+  .ml-done .jy-glad { padding: 20px 20px 10px; }
+  .ml-done .jy-glad-art { margin-top: -54px; }
+  .ml-done > p { padding: 0 20px 6px; }
+}
+
+/* ---------- 課程：蓋好章，說說在旁邊替他高興 ---------- */
+body:not([data-mode="parent"]) .done-card { border: 4px solid var(--ink); border-radius: 26px; box-shadow: none; }
+body:not([data-mode="parent"]) .done-card.fresh { background: #fbe08a; }
+.done-buddy .jy { width: 176px; margin: -26px -10px -4px -6px; }
+.done-card .jy-fam-go { order: 1; }
+.jy-fam-go .jy-hi { width: 26px; height: 28px; }
+.cd-buddy .jy { width: 190px; }
+@media (min-width: 761px) {
+  .done-card:has(.jy-fam-go) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 24px; }
+  .done-card:has(.jy-fam-go) > .done-text { grid-column: 2 / -1; }
+  .done-card > .jy-fam-go { grid-column: 2; justify-self: end; margin: 0; }
+  .done-card > .jy-fam-go ~ button.big { grid-column: 3; margin: 0; }
+}
+@media (max-width: 760px) { .done-buddy .jy { width: 148px; } .done-card .jy-fam-go { width: 100%; justify-content: center; } }
