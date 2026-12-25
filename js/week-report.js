@@ -162,7 +162,7 @@
     if (L.Stories) {
       const b = L.Stories.week(s, sid, now),
         rec = L.Stories.record(s, sid).b;
-      if (b.n) out.stories = { n: b.n, books: b.books.map((x) => ({ title: x.t, grade: x.g, r: rec[x.id][1], n: 3, ends: rec[x.id][2] === 3 ? 2 : 1 })) };
+      if (b.n) out.stories = { n: b.n, books: b.books.map((x) => ({ title: x.t, grade: x.g, r: rec[x.id][1], n: 3, ends: rec[x.id][2] === 3 ? 2 : 1, ...(x.w ? { w: 1, talk: x.talk } : {}) })) };
     }
     // 出門任務（2026-12-23 起）：這週交回來幾個，寫了什麼（照片在這台裝置上，另外放）
     if (L.Field) {
@@ -261,7 +261,7 @@
         `・大圖版：${[["聽英文", tt.hear, "輪"], ["描寫", tt.write, "個"], ["動腦", tt.think, "次"], ["看", tt.see, "個"]].filter((x) => x[1]).map((x) => `${x[0]} ${x[1]} ${x[2]}`).join("、")}${tt.met ? `；這週新認識 ${tt.fresh} 個英文字，一共 ${tt.met} 個` : ""}${tt.hard.length ? `；還常聽錯：${tt.hard.map((x) => `${x.word}（${x.zh}）`).join("、")}` : ""}`,
       );
     const sb = rep.stories;
-    if (sb) lines.push(`・立體故事書：讀了 ${sb.n} 次（${sb.books.map((x) => `《${x.title}》問題答對 ${x.r}/${x.n}，看過 ${x.ends} 個結局`).join("；")}）`);
+    if (sb) lines.push(`・故事書：讀了 ${sb.n} 次（${sb.books.map((x) => `${x.w ? "世說新語" : ""}《${x.title}》問題答對 ${x.r}/${x.n}${x.w ? "" : `，看過 ${x.ends} 個結局`}`).join("；")}）`);
     const fd = rep.field;
     if (fd) lines.push(`・出門任務：做了 ${fd.n} 個（${fd.items.map((x) => `${x.title}${x.text ? `：「${x.text}」` : ""}`).join("；")}）`);
     const wr = rep.write;

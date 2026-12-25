@@ -188,7 +188,7 @@
       items: [
         { sample: "course", name: "課程", line: "一次讀懂一個概念，再用自己的話說。", demos: [{ t: "神秘的天空", d: "已經讀完第一個概念，接著讀", go: "learn/course-trial-sky" }, { t: "土地的利用與變遷", d: "還沒開始，先選學習方式", go: "learn/course-trial-land" }] },
         { sample: "film", name: "電影課", line: "用動畫看懂一門課，遇到問題會停下來等你。", demos: [{ t: "神秘的天空", d: "太陽、行星和北極星", go: "film/sky" }, { t: "土地的利用與變遷", d: "臺灣的地形和開墾", go: "film/land" }] },
-        { sample: "story", name: "立體故事書", line: "打開來，紙片自己站起來。走到一半，換你決定接下來怎麼做。", demos: [{ t: "小蝸牛的傘", d: "一年級，兩個結局", go: "story/g1-umbrella" }, { t: "螢火蟲便利商店", d: "三年級，晚上的紙片會發光", go: "story/g3-firefly" }] },
+        { sample: "story", name: "立體故事書", line: "打開來，紙片自己站起來。走到一半，換你決定接下來怎麼做。旁邊還有一個書架，放《世說新語》。", demos: [{ t: "小蝸牛的傘", d: "一年級，兩個結局", go: "story/g1-umbrella" }, { t: "望梅止渴", d: "《世說新語》的故事，讀完看原文", go: "story/g1-plum" }] },
         { sample: "school", name: "國小教室", line: "一到六年級的國語、英語、生活、自然、社會。讀完，換你教說說。", demos: [{ t: "磁鐵的力量", d: "三年級自然", go: "unit/n3-magnet" }, { t: "種子長大了", d: "一年級生活，標上注音", go: "unit/l1-seed" }] },
         { sample: "daily", name: "每日新字", line: "每天學 3 個新字，每個字寫一句話。", demos: [{ t: "今天的新字", d: "從 Food 和點心兩個領域挑", go: "daily/today", who: KID }, { t: "大人的新字", d: "從 AI 和 Business 挑", go: "daily/today", who: ADULT }] },
         { sample: "clock", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },

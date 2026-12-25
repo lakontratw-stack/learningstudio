@@ -192,10 +192,10 @@
         st ? L.Daily.learner(state, st.id) : null,
       ];
     // 首頁、集章本這一類只是看的畫面：這個人的紀錄有變就換成新的（別台裝置剛做完的也會出現）
-    if (st && L.Merge && HUBS.has(path)) view.kid = L.Merge.STORES.map((k) => L.Merge.readStore(state, k, st.id) || null);
+    if (st && L.Merge && HUBS.has(path.replace(/^(story\/shishuo)\/\d+$/, "$1"))) view.kid = L.Merge.STORES.map((k) => L.Merge.readStore(state, k, st.id) || null);
     return JSON.stringify(view);
   }
-  const HUBS = new Set(["home", "student", "stamps", "play", "brain", "story", "field", "unit", "write", "math", "vocab", "daily", "daily/map"]);
+  const HUBS = new Set(["home", "student", "stamps", "play", "brain", "story", "story/shishuo", "field", "unit", "write", "math", "vocab", "daily", "daily/map"]);
   // 輸入框裡的文字屬於哪位學生、哪一節；換了就不把文字搬過去。
   function inputContext() {
     const path = L.Router.current(),
@@ -375,7 +375,62 @@
   const totOn = (st) => Boolean(st && L.Tots && L.TotsUI && L.TotsUI.page && !L.Profiles.isAdult(st) && L.Tots.isOn(state, st.id));
   function whoSetHTML(st) {
     const row = (attr, on, title, line) => `<button type="button" class="who-switch" role="switch" aria-checked="${on}" ${attr}><span><b>${title}</b><small>${line}</small></span><i aria-hidden="true"></i></button>`;
-    return `<div class="who-set">${st && L.Tots && L.TotsUI && L.TotsUI.page && !L.Profiles.isAdult(st) ? row("data-tot", totOn(st), "大圖版", `${E(st.name)}還不識字也能自己玩`) : ""}${L.Sfx ? row("data-sfx", L.Sfx.on(), "音效", "答對、蓋章的聲音") : ""}</div>`;
+    return `<div class="who-set">${st && L.Tots && L.TotsUI && L.TotsUI.page && !L.Profiles.isAdult(st) ? row("data-tot", totOn(st), "大圖版", `${E(st.name)}還不識字也能自己玩`) : ""}${L.Sfx ? row("data-sfx", L.Sfx.on(), "音效", "答對、蓋章的聲音") : ""}${st && L.Look ? row("data-look", L.Look.get(st.id) === "3d", "立體畫面", "說說、按鈕和獎牌變成立體的") : ""}</div>`;
+  }
+  // 平面、立體（js/look.js）：每個人自己選，記在這台裝置，跟學習紀錄沒有關係
+  function pickLook(st, v) {
+    const root = document.documentElement;
+    return L.Look.set(st.id, v).then((ok) => {
+      if (!ok) return notice("立體的圖還沒下載好，連上網路以後再試一次。", true);
+      if (L.TownUI && L.TownUI.relook) L.TownUI.relook(main); // 小鎮和「今天」的頭圖：整條街也跟著換
+      if (!motion()) return;
+      root.classList.remove("lk-pop");
+      void root.offsetWidth;
+      root.classList.add("lk-pop");
+      setTimeout(() => root.classList.remove("lk-pop"), 700);
+    });
+  }
+  // 還沒選過的人：打開「今天」，下面浮上來兩張小圖讓他自己挑。挑過就不再出現
+  const LOOK_LATER = L.Storage.KEY + ":look-later:";
+  let lookLater = false; // 這次打開按了「之後再選」
+  function lookOfferHTML(st) {
+    if (!L.Look || !L.Joy || lookLater || L.Look.get(st.id)) return "";
+    const pick = (v, name) => `<button type="button" class="lk-pick is-${v}" data-look-pick="${v}"><span class="lk-demo" aria-hidden="true"><span class="lk-face">${v === "flat" ? L.Look.sample("flat", () => L.Joy.figure("hat")) : ""}</span><i>a</i><i>b</i><i>c</i></span><b>${name}</b></button>`;
+    return `<section class="lk-offer" aria-labelledby="lk-offer-t"><div><h2 id="lk-offer-t">畫面要哪一種？</h2><p>之後想換，點右上角的名字</p></div><div class="lk-picks" role="group" aria-labelledby="lk-offer-t">${pick("flat", "平面")}${pick("3d", "立體")}</div><button type="button" class="lk-later" aria-label="之後再選">${icon("x")}</button></section>`;
+  }
+  function bindLookOffer(st) {
+    const box = main.querySelector(".lk-offer");
+    if (!box) return;
+    // 立體的示範圖要先載入（安裝時就存好了）；載不到就只留平面，不讓他選一個看不到的
+    L.Look.load().then((ok) => {
+      if (!box.isConnected) return;
+      if (!ok) return box.remove();
+      box.querySelector(".lk-pick.is-3d .lk-face").innerHTML = L.Look.sample("3d", () => L.Joy.figure("hat"));
+      box.classList.add("is-ready");
+    });
+    // 先不選：這次先收起來，下次打開再問；按過兩次就不再問了（名字的選單裡一直都能換）
+    box.querySelector(".lk-later").onclick = () => {
+      box.remove();
+      lookLater = true;
+      const n = Number(deviceGet(LOOK_LATER + st.id)) || 0;
+      if (n >= 1) L.Look.set(st.id, "flat");
+      deviceSet(LOOK_LATER + st.id, n >= 1 ? null : "1");
+    };
+    box.querySelectorAll("[data-look-pick]").forEach(
+      (b) =>
+        (b.onclick = safe(() => {
+          const v = b.dataset.lookPick;
+          pickLook(st, v);
+          deviceSet(LOOK_LATER + st.id, null);
+          box.remove();
+          const h = main.querySelector("h1");
+          if (h) {
+            h.setAttribute("tabindex", "-1");
+            h.focus({ preventScroll: true });
+          }
+          notice(v === "3d" ? "換成立體了。想換回來，點右上角的名字。" : "維持平面。想試試立體，點右上角的名字。");
+        })),
+    );
   }
   // 「今天」的頭圖：孩子是整條小鎮，大人只有廣場（樹、書塔、地磚照自己的紀錄）
   const townHeroHTML = (st, hello, start = null) => (L.TownUI && L.TownUI.hero ? L.TownUI.hero({ ...townDeps(st), adult: L.Profiles.isAdult(st), start }, hello) : "");
@@ -399,6 +454,15 @@
     const tot = root.querySelector("[data-tot]"),
       snd = root.querySelector("[data-sfx]");
     if (tot) tot.onclick = safe(() => setTot(currentStudent(), !totOn(currentStudent())));
+    const look = root.querySelector("[data-look]");
+    if (look)
+      look.onclick = () => {
+        const next = look.getAttribute("aria-checked") !== "true";
+        look.setAttribute("aria-checked", String(next));
+        pickLook(currentStudent(), next ? "3d" : "flat").then(() => look.isConnected && look.setAttribute("aria-checked", String(L.Look.on())));
+        const offer = main.querySelector(".lk-offer");
+        if (offer) offer.remove();
+      };
     if (snd)
       snd.onclick = () => {
         L.Sfx.set(!L.Sfx.on());
@@ -1463,10 +1527,11 @@
       `<p class="today-date">${E(date)}</p><h1 class="display greet">${hello}，<span class="who-name">${E(st.name)}</span></h1>${state.students.length > 1 ? `<button type="button" class="th-who" data-open-who aria-label="不是${E(st.name)}？換人" title="換人">${icon("refresh")}</button>` : ""}<p class="lead">${lead}</p>`,
       start,
     );
-    main.innerHTML = `<section class="today-page${late ? " night" : ""}${town ? " has-town" : ""}">${town || `<div class="today-hero"><div class="today-hello">${helloHTML}</div><div class="today-buddy" aria-hidden="true">${Art.mascot(late ? "sleep" : "hello")}</div></div>`}${steps.length ? `<div class="today-layout"><section class="plan" aria-labelledby="plan-title"><h2 class="plan-title" id="plan-title">${late ? "睡前的計畫" : route.done ? "今天走完了" : "今天的路"}</h2><ol class="plan-list">${plan}</ol></section><aside class="today-side" aria-label="我的學習">${cards.slice(0, beside).join("")}</aside></div>` : ""}${totOfferHTML(st)}${shortcutsHTML}${cards.length > beside ? `<section class="today-more" aria-label="${beside ? "還有" : "我的學習"}">${cards.slice(beside).join("")}</section>` : ""}</section>`;
+    main.innerHTML = `<section class="today-page${late ? " night" : ""}${town ? " has-town" : ""}">${town || `<div class="today-hero"><div class="today-hello">${helloHTML}</div><div class="today-buddy" aria-hidden="true">${Art.mascot(late ? "sleep" : "hello")}</div></div>`}${steps.length ? `<div class="today-layout"><section class="plan" aria-labelledby="plan-title"><h2 class="plan-title" id="plan-title">${late ? "睡前的計畫" : route.done ? "今天走完了" : "今天的路"}</h2><ol class="plan-list">${plan}</ol></section><aside class="today-side" aria-label="我的學習">${cards.slice(0, beside).join("")}</aside></div>` : ""}${totOfferHTML(st)}${shortcutsHTML}${cards.length > beside ? `<section class="today-more" aria-label="${beside ? "還有" : "我的學習"}">${cards.slice(beside).join("")}</section>` : ""}${late ? "" : lookOfferHTML(st)}</section>`;
     button("today-due", () => startMixed(rev.words, { night: bedtime }));
     bindToday(main);
     if (promotedNew) button("today-new", () => startVocab({ mode: "set", setId: promotedNew.id }));
+    bindLookOffer(st);
     button("tot-yes", () => setTot(st, true));
     button("tot-no", () => {
       deviceSet(TOT_NO + st.id, "1");
@@ -9486,7 +9551,9 @@
     const w = L.Write ? Object.keys(L.Write.of(state, st.id).c).length : 0;
     const today = g0 && L.Write && L.WriteUI ? L.Write.today(state, st.id, now, 6, kidGrade(st.id, "write")) : null;
     const rec = L.Stories ? L.Stories.record(state, st.id).b : {};
-    const tales = L.Stories ? L.Stories.done(state, st.id).length : 0;
+    const read = L.Stories ? L.Stories.done(state, st.id).map((id) => L.Stories.get(id)) : [],
+      lore = read.filter((s) => s.w).length,
+      tales = read.length - lore;
     const field = L.FieldUI && L.FieldUI.page ? L.Field.today(state, st.id, storyDeps(st).grade, now)[0] : null;
     const pages = L.Field ? L.Field.list(state, st.id).length : 0;
     const town = L.TownUI && L.TownUI.scene ? L.TownUI.scene(townDeps(st)) : null;
@@ -9498,8 +9565,8 @@
       word: today && today.chars.length ? today.chars[0] : "永",
       wrote: w ? `寫過 ${w} 個字` : "注音和國字，照著筆順寫",
       books: L.Stories ? L.Stories.all.map((s) => (rec[s.id] ? s.c.bg : "")) : [],
-      book: L.StoryUI && L.StoryUI.card ? L.StoryUI.mini(L.StoryUI.card(storyDeps(st)).next) : "",
-      read: tales ? `讀過 ${tales} 本，每本有兩個結局` : "18 本，紙片會自己站起來",
+      book: L.StoryUI && L.StoryUI.card ? L.StoryUI.mini(L.StoryUI.card(storyDeps(st), true).next) : "",
+      read: lore ? `${tales ? `讀過 ${tales} 本，` : ""}世說新語 ${lore} 則` : tales ? `讀過 ${tales} 本，每本有兩個結局` : L.Stories && L.Stories.old.length ? `${L.Stories.all.length} 本立體書，${L.Stories.old.length} 則世說新語` : "",
       town: town && town.art,
       built: town && town.n ? `蓋好 ${town.n} 樣東西` : "每讀完一個單元，多一樣東西",
       pic: field && field.pic,
@@ -9620,7 +9687,9 @@
       bindWho(main);
       return;
     }
+    const roll = /^shishuo(?:\/(\d{1,2}))?$/.exec(id || ""); // 世說新語的書架，後面可以接第幾卷
     if (id && L.Stories.get(id)) L.StoryUI.read(main, storyDeps(st), id);
+    else if (roll) L.StoryUI.oldShelf(main, storyDeps(st), Number(roll[1] || 0));
     else L.StoryUI.shelf(main, storyDeps(st));
   }
   // ---------- 出門任務和觀察本（js/field.js、js/field-ui.js） ----------
@@ -9661,10 +9730,10 @@
   function pairCards(st) {
     if (!L.StoryUI || !L.StoryUI.card || !L.FieldUI || L.Profiles.isAdult(st)) return [];
     const deps = storyDeps(st),
-      { next, seen } = L.StoryUI.card(deps),
+      { next, seen } = L.StoryUI.card(deps, true),
       x = L.Field.today(state, st.id, deps.grade, new Date())[0];
     return [
-      `<a class="td-story" href="#story/${next.id}" style="--bg:${L.StoryUI.tint(next)}"><span class="td-text"><small>${seen ? "還有一個結局沒看過" : "立體故事書"}</small><b>${E(next.t)}</b><span>${E(next.by)}</span></span>${L.StoryUI.mini(next)}</a>`,
+      `<a class="td-story" href="#story/${next.id}" style="--bg:${L.StoryUI.tint(next)}"><span class="td-text"><small>${next.w ? "世說新語" : seen ? "還有一個結局沒看過" : "立體故事書"}</small><b>${E(next.t)}</b><span>${E(next.by)}</span></span>${L.StoryUI.mini(next)}</a>`,
       x ? `<a class="td-field is-${x.at}" href="#field/${x.id}"><span class="td-text"><small>放下平板的任務，${L.Field.AT[x.at]}</small><b>${E(x.t)}</b><span>${E(x.go[0])}</span></span>${L.KidPics.svg(x.pic, { ink: 1.5 })}</a>` : "",
     ].filter(Boolean);
   }
@@ -13334,7 +13403,7 @@
         : "";
       // 立體故事書：讀了哪幾本（2026-12-23 起）
       const books = sb
-        ? `<div class="kr-math kr-books"><h4>立體故事書</h4><ul>${sb.books.map((x) => `<li><span class="kr-unit"><b>${E(x.title)}</b><small>${GRADE_NAME[x.grade]}，看過 ${x.ends} 個結局</small></span>${x.r ? `${mathDots({ r: x.r, n: x.n }, "最好")}<span class="kr-n">${x.r} / ${x.n}</span>` : ""}</li>`).join("")}</ul><p class="kr-tip">可以問${E(k.name)}：「如果是你，你會怎麼選？為什麼？」比問他書裡寫了什麼更有意思。</p></div>`
+        ? `<div class="kr-math kr-books"><h4>故事書</h4><ul>${sb.books.map((x) => `<li><span class="kr-unit"><b>${E(x.title)}</b><small>${x.w ? "世說新語" : `${GRADE_NAME[x.grade]}，看過 ${x.ends} 個結局`}</small></span>${x.r ? `${mathDots({ r: x.r, n: x.n }, "最好")}<span class="kr-n">${x.r} / ${x.n}</span>` : ""}</li>`).join("")}</ul><p class="kr-tip">可以問${E(k.name)}：「如果是你，你會怎麼選？為什麼？」比問他書裡寫了什麼更有意思。</p>${sb.books.filter((x) => x.talk).slice(-1).map((x) => `<p class="kr-tip">《${E(x.title)}》最後留了一題給全家聊，沒有標準答案：「${E(x.talk)}」</p>`).join("")}</div>`
         : "";
       // 出門任務：這週的觀察本（照片只在這台裝置上）
       const walk = fd
@@ -14253,7 +14322,7 @@
     const top = path.split("/")[0];
     document.body.dataset.theme = "day";
     document.body.dataset.mode =
-      path === "vocab/practice" || path === "daily/today" || /^exam\/[^/]+\/quiz$/.test(path) || path.startsWith("film/") || path.startsWith("math/") || path.startsWith("write/") || path.startsWith("story/") || path === "field/book"
+      path === "vocab/practice" || path === "daily/today" || /^exam\/[^/]+\/quiz$/.test(path) || path.startsWith("film/") || path.startsWith("math/") || path.startsWith("write/") || (path.startsWith("story/") && !/^story\/shishuo(?:\/|$)/.test(path)) || path === "field/book"
         ? "focus"
         : isParentRoute(path) && !Lock.required()
           ? "parent"
@@ -14334,6 +14403,7 @@
     updateStudentChip();
     updateParentLink();
     Art.setWear(currentWear());
+    if (L.Look) L.Look.use((currentStudent() || {}).id); // 平面或立體：每個人自己選的
     renderedUnlocked = false;
     const routePath = L.Router.current();
     if (routePath !== "pics") document.onpaste = null;
@@ -14526,6 +14596,9 @@
     if (L.Read && L.Read.init)
       L.Read.init({ main, icon, notice, get: deviceGet, set: deviceSet, KEY: L.Storage.KEY + ":read", student: () => (state ? currentStudent() : null), young: youngPage });
     // 計算紙（js/scratch.js）、用說的回答（js/dictate.js）
+    // 平面或立體（js/look.js）：記在這台裝置，每個人各記各的
+    if (L.Look) L.Look.setup({ get: deviceGet, set: deviceSet, key: L.Storage.KEY + ":look:" });
+    if (L.Weather) L.Weather.setup({ get: deviceGet, set: deviceSet, key: L.Storage.KEY + ":weather", quiet: () => TRIAL }); // 試用的時候不連出去查
     if (L.Scratch && L.Read && L.Read.padButton) L.Scratch.init({ icon, button: L.Read.padButton(), path: () => L.Router.current() });
     if (L.Dictate && L.Dictate.init) L.Dictate.init({ main, icon });
     // 中文詞不拆成兩行（js/typeset.js）
@@ -14758,8 +14831,17 @@
         notice("家長專區已經自動上鎖。");
       }
     }, 15000);
-    L.Router.start(render);
-    document.body.classList.remove("is-boot"); // 第一頁畫好了
+    const begin = () => {
+      if (!document.body.classList.contains("is-boot")) return;
+      L.Router.start(render);
+      document.body.classList.remove("is-boot"); // 第一頁畫好了
+    };
+    // 選了立體的人：圖先載好再畫第一頁（最多等 0.8 秒），才不會先閃一下平面的
+    const me = currentStudent();
+    if (L.Look && me && L.Look.get(me.id) === "3d") {
+      L.Look.load().then(begin, begin);
+      setTimeout(begin, 800);
+    } else begin();
     // 自動同步：以前登入過就接著同步。沒有打開的家庭，什麼都不會載入、也不會連出去
     if (L.Cloud && !TRIAL) {
       L.Cloud.on(cloudChanged);

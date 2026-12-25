@@ -137,7 +137,7 @@
     },
     // 立體故事書：點一下打開，紙片站起來；再點一下換一本
     story(el) {
-      const ids = ["g1-umbrella", "g2-bus", "g3-cookiebox", "g4-market"];
+      const ids = ["g1-umbrella", "g2-bus", "g3-cookiebox", "g5-three"];
       let i = 0;
       el.innerHTML = `<div class="ts-book"><button type="button" aria-label="打開這本書"><span></span>${DOT}</button><p class="ts-why" role="status"></p></div>`;
       const b = el.querySelector("button"),
@@ -246,7 +246,7 @@
         g1.innerHTML = L.TownArt.ART[id](o);
         g1.classList.add("is-empty");
         b.classList.remove("is-up");
-        say.textContent = `${w.name}還是鉛筆線。點一下，學會「${L.Units.get(id).t}」`;
+        say.textContent = `${w.name}還沒上色。點一下，學會「${L.Units.get(id).t}」`;
       };
       b.onclick = () => {
         if (b.classList.contains("is-up")) {

@@ -301,6 +301,57 @@ main.enter > .tn {
   visibility: hidden;
 }
 
+/* ---------- 立體的畫面（js/town-3d.js） ----------
+   is-solid：這個人選了立體，正在準備；is-live：畫出來了。底下的 SVG 看不見，可是還是真的按鈕 */
+.tn-gl {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 var(--mapbar);
+  display: block;
+  width: 100%;
+  height: calc(100% - var(--mapbar));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.tn.is-warm .tn-gl { transition: none; }
+.tn.is-live .tn-gl { opacity: 1; }
+.tn.is-solid :is(.tn-train, .tn-buddy, .tn-place),
+.tn.is-live :is(.tn-far, .tn-sun) {
+  visibility: hidden;
+}
+.tn.is-solid .tn-place :is(.tn-unit, .tn-thing, .tn-friend),
+.tn.is-solid .tn-place :is(.tn-unit, .tn-thing, .tn-friend) > .hit {
+  visibility: visible;
+}
+.tn.is-solid .tn-place :is(.tn-unit, .tn-thing, .tn-friend) > :not(.hit) {
+  visibility: hidden;
+}
+.tn.is-solid .tn-place .hit {
+  stroke: none !important;
+}
+.tn-plot .tn-gl {
+  inset: 0;
+  height: 100%;
+}
+.t3-thing {
+  display: block;
+  min-height: 120px;
+}
+.t3-thing img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tn-ring {
+  position: absolute;
+  z-index: 2;
+  border: 5px dashed var(--coral);
+  border-radius: 18px;
+  pointer-events: none;
+}
+.tn-ring[hidden] { display: none; }
+
 /* ---------- 3 上面的牌子、下面的地圖、左右 ---------- */
 .tn-head {
   position: absolute;

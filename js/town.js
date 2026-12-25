@@ -195,7 +195,9 @@
     const k = ((now.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1;
     return k < 0 ? k + 1 : k;
   };
+  // 天亮、天黑照孩子住的縣市今天的日出日落（js/weather.js）；沒有載入的時候照時鐘
   const sky = (now) => {
+    if (L.Weather) return L.Weather.phase(now);
     const h = now.getHours() + now.getMinutes() / 60;
     return h < 5.5 || h >= 18.25 ? "night" : h < 7 ? "dawn" : h < 16.75 ? "day" : "dusk";
   };

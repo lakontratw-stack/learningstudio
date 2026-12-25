@@ -407,7 +407,7 @@
   }
 
   // 哪些頁面有「念給我聽」：讀和練習的頁面。電影課、放著聽有自己的聲音；家長的頁面不放
-  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|story$|field$|stamps$|vocab$|vocab\/practice$|vocab\/test\/|daily|play|try$)/;
+  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|story$|story\/shishuo(?:\/\d+)?$|field$|stamps$|vocab$|vocab\/practice$|vocab\/test\/|daily|play|try$)/;
   function place(path, mode) {
     if (!dock) return;
     const st = deps.student();

@@ -15,6 +15,7 @@
   // 點到什麼，出什麼聲音
   const TAP = { 小熊心: "heart", 小熊: "wood", "long-drum": "drum", 公車: "horn", 老電話: "bell", 收音機: "chalk", 彈珠罐: "coin", 彈珠: "coin", 等攤: "coin", 餅乾盒: "wood", 石牆: "wood", 石頭: "wood", 菜宅: "wood", 阿羅: "motor", 新機: "motor", 漁船: "horn", 小七: "star", 天線: "star", 控制臺: "star", camera: "camera", "alarm-clock": "chime", 紙袋: "chime", scissors: "chalk", droplet: "bubble", whale: "bubble", 青蛙: "bubble", 大雨雲: "rain", 噴嚏: "steam", 象: "horn", 象圍巾: "horn", 火車圍: "train", 腳踏車: "coin", 騎車: "coin", 棒子: "wood", door: "wood", window: "wood", 日曆: "flip", 信: "flip", 藏寶圖: "flip", 筆記本: "flip", 校史: "flip", 謝卡: "flip" };
   const wait = (ms) => new Promise((q) => setTimeout(q, ms));
+  const n0 = (v) => Math.round(v * 10) / 10;
   const still = () => Boolean(g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const sfx = (n, k) => L.Sfx && L.Sfx.play(n, k);
   const el = (html) => {
@@ -63,8 +64,24 @@
     const z = Math.min(rows.length > 2 ? 62 : 78, 455 / (Math.max(...rows.map((x) => x.length)) * 0.6));
     return rows.map((row, r) => `<text class="en" x="250" y="${(rows.length > 2 ? 72 : rows.length > 1 ? 92 : 122) + r * z * 1.06}" font-size="${z.toFixed(0)}" transform="rotate(${r % 2 ? 2.4 : -2.4} 250 100)">${esc(row)}</text>`).join("");
   }
+  // 世說新語的封面：一本線裝書。左邊是線，右上角是一條書籤紙，直直的寫著書名
+  function faceOld(s) {
+    const c = s.c,
+      n = s.t.length,
+      z = Math.min(56, 312 / n),
+      h = n * z * 1.1 + 34,
+      x = 418;
+    const cloth = Array.from({ length: 23 }, (_, i) => `<path d="M${-540 + i * 50} 540L${i * 50} 0M${i * 50} 540L${-540 + i * 50} 0" stroke="#fff" stroke-width="2" opacity=".07"/>`).join("");
+    const sew = [42, 194, 346, 498].map((y) => `<path d="M0 ${y}H40" stroke="#f6ecd2" stroke-width="5"/>`).join("") + '<path d="M40 -4V544" stroke="#f6ecd2" stroke-width="5"/><path d="M0 30L40 42M0 510L40 498" stroke="#f6ecd2" stroke-width="5"/>';
+    const title = [...s.t].map((ch, i) => `<text x="${x}" y="${(44 + z * 0.84 + i * z * 1.1).toFixed(1)}" font-size="${z.toFixed(0)}">${esc(ch)}</text>`).join("");
+    return `<rect width="500" height="540" fill="${c.bg}"/>${cloth}<path d="M40 0H500V540H40Z" fill="none"/><ellipse cx="200" cy="300" rx="148" ry="196" fill="#fff6dc" opacity=".16"/>${sew}<g class="tn-it">${c.items.map(([k, a, b, q]) => A.put(k, a + 8, b, q)).join("")}</g><rect x="${x - 43}" y="26" width="86" height="${h.toFixed(0)}" fill="#fff8e6" stroke="${INK}" stroke-width="4"/><rect x="${x - 35}" y="34" width="70" height="${(h - 16).toFixed(0)}" fill="none" stroke="#cf4a34" stroke-width="2.500"/><g class="ct" fill="${INK}">${title}</g><g transform="translate(${x} ${(h + 60).toFixed(0)})"><rect x="-25" y="-21" width="50" height="50" rx="6" fill="#cf4a34" stroke="${INK}" stroke-width="3"/><g class="ct" fill="#fff8e6">${[...s.ch].map((ch, i) => `<text x="0" y="${(1 + i * 21).toFixed(0)}" font-size="20">${ch}</text>`).join("")}</g></g>`;
+  }
   function face(s) {
     if (memo.has(s.id)) return memo.get(s.id);
+    if (s.w) {
+      memo.set(s.id, faceOld(s));
+      return memo.get(s.id);
+    }
     const c = s.c,
       cut = TT[s.id] || s.cut || 0,
       lines = cut ? [s.t.slice(0, cut), s.t.slice(cut)] : [s.t],
@@ -119,9 +136,9 @@
     const rec = S.record(d.state(), d.sid).b;
     const g0 = pick || shown || d.grade || 1;
     shown = g0;
-    const got = S.done(d.state(), d.sid).length,
+    const got = S.done(d.state(), d.sid).filter((id) => !S.get(id).w).length,
       n = S.endings(d.state(), d.sid);
-    main.innerHTML = `<section class="sy-shelf" style="--n:${g0}"><header class="sy-head"><div><h1 class="display">立體故事書</h1><p class="lead">打開來，紙片會自己站起來。故事走到一半，換你決定接下來怎麼做，所以每一本都有兩個結局</p><p class="sy-sum"><b>${got}</b><span>本讀過了</span><b>${n}</b><span>個結局</span></p></div>${(({ next, seen }) => `<a class="sy-today" href="#story/${next.id}">${mini(next)}<span class="sy-today-t"><small>${seen ? "還有一個結局沒看過" : "接著讀這一本"}</small><b>${d.E(next.t)}</b></span></a>`)(card(deps))}</header>
+    main.innerHTML = `<section class="sy-shelf" style="--n:${g0}"><header class="sy-head"><div>${L.StoryUI.racks ? L.StoryUI.racks(false) : ""}<h1 class="display">立體故事書</h1><p class="lead">打開來，紙片會自己站起來。故事走到一半，換你決定接下來怎麼做，所以每一本都有兩個結局</p><p class="sy-sum"><b>${got}</b><span>本讀過了</span><b>${n}</b><span>個結局</span></p></div>${(({ next, seen }) => `<a class="sy-today" href="#story/${next.id}">${mini(next)}<span class="sy-today-t"><small>${seen ? "還有一個結局沒看過" : "接著讀這一本"}</small><b>${d.E(next.t)}</b></span></a>`)(card(deps))}</header>
       <div class="sy-tabs" role="tablist" aria-label="哪一個年級的故事">${[1, 2, 3, 4, 5, 6].map((k) => `<button type="button" role="tab" id="sy-t${k}" aria-controls="sy-row" aria-selected="${k === g0}" tabindex="${k === g0 ? 0 : -1}" data-g="${k}">${NUM[k]}年級</button>`).join("")}</div>
       <div class="sy-row" id="sy-row" role="tabpanel" aria-labelledby="sy-t${g0}"></div>
       <div class="sy-case" aria-label="全部的書"><h2>整個書櫃</h2><div class="sy-spines">${S.all.map((s) => `<a href="#story/${s.id}" class="${rec[s.id] ? "is-read" : ""}" style="--bg:${s.c.bg};--fg:${s.c.ink ? INK : s.c.fg};--h:${(0.82 + rnd(s.t.length + s.g * 3 + s.id.length) * 0.18).toFixed(2)}" title="${s.t}"><span>${s.t}</span></a>`).join("")}</div></div></section>`;
@@ -147,12 +164,16 @@
       };
     });
   }
-  // 課程頁、今天頁的小卡：一本攤開一點點的書
-  function card(deps) {
+  // 課程頁、今天頁的小卡：一本攤開一點點的書。both：世說新語也算，一天輪一種
+  function card(deps, both) {
     d = deps;
     const rec = S.record(d.state(), d.sid).b,
+      day = new Date().getDate(),
       mine = S.by(d.grade || 1),
-      next = mine.find((s) => !rec[s.id]) || mine.find((s) => rec[s.id][2] !== 3) || mine[new Date().getDate() % mine.length];
+      book = mine.find((s) => !rec[s.id]) || mine.find((s) => rec[s.id][2] !== 3),
+      // 世說新語：一卷一卷往下讀，先挑這個年級讀得懂的
+      lore = both && [0, 1, 6].map((up) => S.old.find((s) => s.g <= (d.grade || 1) + up && !rec[s.id])).find(Boolean),
+      next = (day % 2 ? lore || book : book || lore) || mine[day % mine.length];
     return { next, seen: Boolean(rec[next.id]) };
   }
 
@@ -164,19 +185,19 @@
   }
 
   // ---------- 平面的場景（不能畫立體的時候） ----------
-  const GROUND = { grass: ["#cfe8f2", "#cfe3a8", "#9fcb85"], meadow: ["#cfe8f2", "#cfe3a8", "#9fcb85"], rain: ["#b9cad2", "#a9c397", "#84a889"], night: ["#1f4159", "#53826d", "#2f5f5c"], starry: ["#1f4159", "#53826d", "#2f5f5c"], storm: ["#26384a", "#3f5f58", "#2f4f4c"], sea: ["#cfe8f2", "#8fcbe6", "#4a97c6"], seaside: ["#cbdadd", "#ecdcb2", "#6d9db8"], dock: ["#cfe8f2", "#c98a4b", "#4a97c6"], dockdusk: ["#f3b98c", "#b56a35", "#7d5a7c"], sky: ["#b9dff0", "#eef7fa", "#ffffff"], space: ["#161c3d", "#b9b7af", "#8d8b83"], snow: ["#c6d8e4", "#f6fafb", "#e2ecf2"], farm: ["#cfe8f2", "#d9b27a", "#9fcb85"], farmrain: ["#b9cad2", "#a68a66", "#84a889"], farmdusk: ["#f3b98c", "#cf9a5e", "#94708a"], track: ["#cfe8f2", "#d8705a", "#b9d98f"], dusktrack: ["#f3b98c", "#c4563c", "#94708a"], market: ["#1d2f45", "#565b6b", "#3f4a68"], room: ["#f6dcc0", "#e0b47c", "#c98a4b"], room2: ["#d5e6dc", "#e0b47c", "#a96f38"], roomnight: ["#77769c", "#a9805c", "#6b5a6e"], roomtorch: ["#d9cfd0", "#7a6255", "#6b5a6e"], class: ["#e8efdc", "#e6c79a", "#a96f38"], shop: ["#c99a68", "#b98a58", "#7a4a24"], hall: ["#f3e6cc", "#c97a5a", "#b2664a"], control: ["#33505f", "#6f8794", "#22343f"], yard: ["#cfe8f2", "#d9b27a", "#b9d98f"], street: ["#cfe8f2", "#8f9594", "#f3d9b0"], oldstreet: ["#cfe8f2", "#c97a5a", "#e3a27e"] };
-  const MOOD = { rain: "rain", farmrain: "rain", snow: "rain", night: "night", starry: "night", storm: "night", roomnight: "night", roomtorch: "night", market: "night", space: "night", control: "night", dockdusk: "dusk", farmdusk: "dusk", dusktrack: "dusk", dusk: "dusk" };
+  const GROUND = { grass: ["#cfe8f2", "#cfe3a8", "#9fcb85"], meadow: ["#cfe8f2", "#cfe3a8", "#9fcb85"], rain: ["#b9cad2", "#a9c397", "#84a889"], night: ["#1f4159", "#53826d", "#2f5f5c"], starry: ["#1f4159", "#53826d", "#2f5f5c"], storm: ["#26384a", "#3f5f58", "#2f4f4c"], sea: ["#cfe8f2", "#8fcbe6", "#4a97c6"], seaside: ["#cbdadd", "#ecdcb2", "#6d9db8"], dock: ["#cfe8f2", "#c98a4b", "#4a97c6"], dockdusk: ["#f3b98c", "#b56a35", "#7d5a7c"], sky: ["#b9dff0", "#eef7fa", "#ffffff"], space: ["#161c3d", "#b9b7af", "#8d8b83"], snow: ["#c6d8e4", "#f6fafb", "#e2ecf2"], farm: ["#cfe8f2", "#d9b27a", "#9fcb85"], farmrain: ["#b9cad2", "#a68a66", "#84a889"], farmdusk: ["#f3b98c", "#cf9a5e", "#94708a"], track: ["#cfe8f2", "#d8705a", "#b9d98f"], dusktrack: ["#f3b98c", "#c4563c", "#94708a"], market: ["#1d2f45", "#565b6b", "#3f4a68"], room: ["#f6dcc0", "#e0b47c", "#c98a4b"], room2: ["#d5e6dc", "#e0b47c", "#a96f38"], roomnight: ["#77769c", "#a9805c", "#6b5a6e"], roomtorch: ["#d9cfd0", "#7a6255", "#6b5a6e"], class: ["#e8efdc", "#e6c79a", "#a96f38"], shop: ["#c99a68", "#b98a58", "#7a4a24"], hall: ["#f3e6cc", "#c97a5a", "#b2664a"], control: ["#33505f", "#6f8794", "#22343f"], yard: ["#cfe8f2", "#d9b27a", "#b9d98f"], street: ["#cfe8f2", "#8f9594", "#f3d9b0"], oldstreet: ["#cfe8f2", "#c97a5a", "#e3a27e"], guroad: ["#e6ecd4", "#cfe3a8", "#7fae72"], gumount: ["#e6ecd4", "#cfe3a8", "#6ea596"], gudry: ["#fbe3ac", "#e8c98f", "#d3965a"], guhall: ["#efe0bb", "#dcbf7d", "#a5482f"], guhallsnow: ["#e9dfc6", "#d9c08a", "#a5482f"], guhut: ["#e2cfa4", "#cfae7a", "#8a5f42"], guhutmat: ["#e2cfa4", "#efe3ae", "#8a5f42"], guhutcut: ["#e2cfa4", "#efe3ae", "#8a5f42"], guyard: ["#e6ecd4", "#ddd2b6", "#f3ead3"], gustreet: ["#cfe8f2", "#ddd2b6", "#f3ead3"], guyardsnow: ["#cddbe4", "#f6fafb", "#dbe7ee"], gufield: ["#e6ecd4", "#d9b98b", "#9cc184"], guriver: ["#e6ecd4", "#7fbfd6", "#9cc184"], gushore: ["#e6ecd4", "#c0d78c", "#7fbfd6", 42], gushoredusk: ["#f3b98c", "#cfae73", "#c98f8a", 42], gustorm: ["#b9cad2", "#68b0d6", "#4a97c6"], gusnownight: ["#34587c", "#dbe8f3", "#a9c3d6"], gusnowriver: ["#34587c", "#2f5578", "#e4eef6"], gusnowdawn: ["#d3e0e7", "#ffffff", "#e9f1f6"], gusnowsteps: ["#d3e0e7", "#ffffff", "#e9f1f6"], guhallb: ["#e3e8d3", "#b8926a", "#b9c48f"], guhallc: ["#eadfe6", "#b8926a", "#cbb59a"], guhalld: ["#f3e6cb", "#b8926a", "#d6c48e"], guhallnight: ["#5a5140", "#6b5334", "#8a7648"], gupalace: ["#f3d98f", "#b8926a", "#c04a38"], guhutnight: ["#574c3a", "#6b5334", "#8a7046"], guyardb: ["#dcebe0", "#cfe0a8", "#b4cd88"], guyardrain: ["#b9c6cc", "#b6bdb6", "#9ca6a2"], gustreetb: ["#e6efe2", "#e2cda4", "#cfb88c"], gunight: ["#22405f", "#8fa3b0", "#768b9b"], gunightriver: ["#22405f", "#5d7f6a", "#2c5377", 42], gugarden: ["#dcebe0", "#cfe3a8", "#86c6d4", 30], gugardennight: ["#22405f", "#5d7f6a", "#2c5377", 30], gudusk: ["#f3b98c", "#dcbf86", "#cfae73"], gusea: ["#dcebe0", "#8fcbe6", "#5aa7cf"] };
+  const MOOD = { rain: "rain", farmrain: "rain", snow: "rain", night: "night", starry: "night", storm: "night", roomnight: "night", roomtorch: "night", market: "night", space: "night", control: "night", dockdusk: "dusk", farmdusk: "dusk", dusktrack: "dusk", dusk: "dusk", guyardsnow: "rain", gusnowdawn: "rain", gusnowsteps: "rain", gustorm: "rain", gusnownight: "night", gusnowriver: "night", guhallnight: "night", guhutnight: "night", gunight: "night", gunightriver: "night", gugardennight: "night", gudusk: "dusk", gushoredusk: "dusk", guyardrain: "rain" };
   // 平面的時候，照片也是一張拍立得
   const shot = (url, cx, by, h) => `<g transform="translate(${cx - h * 0.55} ${by - h})"><rect width="${h * 1.1}" height="${h}" fill="${PAPER}" stroke="${INK}" stroke-width="5"/><image href="${url}" x="${h * 0.06}" y="${h * 0.06}" width="${h * 0.98}" height="${h * 0.76}" preserveAspectRatio="xMidYMid slice"/></g>`;
   const moodOf = (p) => ({ dark: "night", lamp: "night", duskback: "dusk" })[(p[3] || {}).light] || MOOD[p[0]] || "day";
   function flat(p, pic) {
-    const [a, b, c] = GROUND[p[0]] || GROUND.grass;
+    const [a, b, c, dn = 0] = GROUND[p[0]] || GROUND.grass; // dn：岸邊的水要露出來多一點
     const items = p[2]
       .slice()
       .sort((x, y) => x[2] - y[2])
       .map(([n, x, z, h, o = {}]) => (pic && pic(n) ? shot(pic(n), 500 + x * 150, 440 + z * 62, h * 150) : A.put(n, 500 + x * 150 * (0.94 + z * 0.07), 432 + z * 62 - (o.y || 0) * 142, h * 150 * (1 + z * 0.05))))
       .join("");
-    return `<svg class="sy-flat" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="8" y="8" width="984" height="544" rx="18" fill="${a}"/><path d="M8 372Q250 330 500 356T992 348V534Q992 552 974 552H26Q8 552 8 534Z" fill="${c}"/><path d="M8 398Q260 372 500 392T992 386V534Q992 552 974 552H26Q8 552 8 534Z" fill="${b}"/><g class="tn-it">${items}</g><rect x="8" y="8" width="984" height="544" rx="18" fill="none" stroke="${PAPER}" stroke-width="14"/><path d="M500 8V552" stroke="${INK}" stroke-width="3" opacity=".14"/></svg>`;
+    return `<svg class="sy-flat" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="8" y="8" width="984" height="544" rx="18" fill="${a}"/><path d="M8 372Q250 330 500 356T992 348V534Q992 552 974 552H26Q8 552 8 534Z" fill="${c}"/><path d="M8 ${398 + dn}Q260 ${372 + dn} 500 ${392 + dn}T992 ${386 + dn}V534Q992 552 974 552H26Q8 552 8 534Z" fill="${b}"/><g class="tn-it">${items}</g><rect x="8" y="8" width="984" height="544" rx="18" fill="none" stroke="${PAPER}" stroke-width="14"/><path d="M500 8V552" stroke="${INK}" stroke-width="3" opacity=".14"/></svg>`;
   }
 
   // ---------- 立體的部分：要看書才載入 ----------
@@ -194,7 +215,7 @@
     return lib;
   }
   const weak = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
-  const AMB = { rain: "rain", farmrain: "rain", storm: "storm", night: "night", starry: "night", sea: "sea", dock: "sea", dockdusk: "sea", seaside: "wind", snow: "wind" };
+  const AMB = { rain: "rain", farmrain: "rain", storm: "storm", night: "night", starry: "night", sea: "sea", dock: "sea", dockdusk: "sea", seaside: "wind", snow: "wind", gudry: "wind", guyardsnow: "wind", gusnownight: "wind", gusnowriver: "wind", gusnowdawn: "wind", gusnowsteps: "wind", gustorm: "storm", guyardrain: "rain", gunight: "night", gunightriver: "night", gugardennight: "night", gudusk: "wind", gusea: "sea" };
 
   // ---------- 看書 ----------
   function leave() {
@@ -224,17 +245,33 @@
   function read(main, deps, id) {
     const s = S.get(id);
     if (!s) return void (location.hash = "#story");
-    open(main, deps, s);
+    if (S.ready(s) || !s.w) return void open(main, deps, s);
+    // 世說新語：這一卷的故事還沒到，等一下（存在這台裝置上，通常一眨眼就到）
+    leave();
+    d = deps;
+    const back = deps.tot ? "#tot/see/books" : `#story/shishuo/${s.vol}`;
+    main.innerHTML = `<section class="sy-wait"><header class="sy-top"><div class="sy-name"><a class="sy-btn sy-x" href="${back}" aria-label="回書架">${I.x}</a></div></header><div class="sy-wait-in">${cover(s)}<p role="status"></p></div></section>`;
+    const box = main.querySelector(".sy-wait"),
+      say = (t) => box.isConnected && (box.querySelector("p").textContent = t);
+    const slow = setTimeout(() => say("正在翻開……"), 500);
+    S.need(s).then((ok) => {
+      clearTimeout(slow);
+      if (!box.isConnected) return;
+      if (ok) return void open(main, deps, s);
+      say("");
+      box.querySelector("p").innerHTML = `這一卷還沒有存到這台裝置，現在又連不上網路。<span><button type="button" class="button">再試一次</button><a class="button secondary" href="${back}">回書架</a></span>`;
+      box.querySelector("button").onclick = () => read(main, deps, id);
+    });
   }
   // s 沒有 o（兩條路）的時候是「自己做的書」：一頁一頁看完就好（觀察本）
   function open(main, deps, s) {
     leave();
     d = deps;
-    const home = s.home || (d.tot ? "#tot/see/books" : "#story"),
+    const home = s.home || (d.tot ? "#tot/see/books" : s.w ? `#story/shishuo/${s.vol}` : "#story"),
       art = d.art || A.get;
     const E = d.E;
     const v = (live = { t0: Date.now(), s, i: -1, way: null, dead: false, book: null, flat: false, max: 0, score: 0, tries: 0, turn: 0, auto: readPref(), busy: false });
-    main.innerHTML = `<section class="sy" data-mood="day" data-g="${s.g}" data-at="cover"><div class="sy-stage"><canvas class="sy-gl"></canvas><div class="sy-pic"></div><p class="sy-pop" hidden></p></div>
+    main.innerHTML = `<section class="sy${s.w ? " is-old" : ""}" data-mood="day" data-g="${s.g}" data-at="cover"><div class="sy-stage"><canvas class="sy-gl"></canvas><div class="sy-pic"></div><p class="sy-pop" hidden></p></div>
       <header class="sy-top"><div class="sy-name"><a class="sy-btn sy-x" href="${home}" aria-label="${s.o ? "回書架" : "回觀察本"}">${I.x}</a><h1 class="sy-title" tabindex="-1">${E(s.t)}</h1></div><div class="sy-tools"><button type="button" class="sy-btn sy-auto" aria-pressed="${v.auto}">${I.say}<span>念給我聽</span></button><button type="button" class="sy-btn sy-zy" aria-label="注音" aria-pressed="${zyNow()}">${I.zy}</button></div></header>
       <button type="button" class="sy-turn sy-prev" aria-label="上一頁" hidden>${I.prev}</button><button type="button" class="sy-turn sy-next" aria-label="下一頁" hidden>${I.next}</button>
       <div class="sy-desk"><div class="sy-words" aria-live="polite"></div><div class="sy-map" aria-hidden="true"></div></div></section>`;
@@ -242,7 +279,8 @@
       $ = (q) => root.querySelector(q);
     // 英文小書：全部用英文念，慢慢說的按鈕在右上角，點紙片也是聽英文
     const en = Boolean(s.en),
-      tell = (t, o) => (en ? d.en(t, o) : d.zh(t, o));
+      zh = (t, o) => d.zh(s.w ? S.sound(t) : t, o),
+      tell = (t, o) => (en ? d.en(t, o) : zh(t, o));
     if (en) {
       v.auto = true;
       root.classList.add("is-abc");
@@ -262,7 +300,7 @@
     const list = () => {
       const w = v.way;
       if (!s.o) return [...s.a.map((p) => ({ k: "page", p })), { k: "last", p: s.a[s.a.length - 1] }];
-      return [...s.a.map((p) => ({ k: "page", p })), { k: "ask", p: s.a[s.a.length - 1] }, ...(w === null ? [] : [...s.o[w][2].map((p) => ({ k: "page", p })), ...s.z.map((p) => ({ k: "page", p })), ...(d.tot ? [] : s.quiz.map((q, n) => ({ k: "quiz", n, p: s.z[s.z.length - 1] }))), { k: "end", p: s.z[s.z.length - 1] }])];
+      return [...s.a.map((p) => ({ k: "page", p })), { k: "ask", p: s.a[s.a.length - 1] }, ...(w === null ? [] : [...s.o[w][2].map((p) => ({ k: "page", p })), ...s.z.map((p) => ({ k: "page", p })), ...(s.w && !d.tot ? [{ k: "old", p: s.z[s.z.length - 1] }] : []), ...(d.tot ? [] : s.quiz.map((q, n) => ({ k: "quiz", n, p: s.z[s.z.length - 1] }))), { k: "end", p: s.z[s.z.length - 1] }])];
     };
     v.list = list;
 
@@ -284,15 +322,16 @@
       if (meta) meta.setAttribute("content", { day: "#f3ecdc", rain: "#dbe4e2", dusk: "#f3d3ba", night: "#132838" }[m]);
     };
     // 念：一句一句，念到哪一句，那一句就亮起來
-    async function speak(from = 0, slow = false) {
+    async function speak(from = 0, slow = false, most = 99) {
       const my = ++v.turn,
-        lines = [...v.words.querySelectorAll("[data-say]")];
+        lines = [...v.words.querySelectorAll("[data-say]")].slice(0, from + most);
       const clear = () => lines.forEach((x) => x.classList.remove("is-on"));
       root.classList.add("is-saying");
       for (let i = from; i < lines.length; i++) {
         if (my !== v.turn || v.dead) return;
         clear();
         lines[i].classList.add("is-on");
+        if (v.online) v.online(lines[i]);
         if (lines[i].scrollIntoView && lines[i].parentNode.scrollHeight > lines[i].parentNode.clientHeight + 4) lines[i].scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
         const ok = await tell(lines[i].dataset.say, en ? { slow } : { rate: s.g <= 2 ? 0.86 : 0.96 });
         if (my !== v.turn || v.dead) return;
@@ -345,6 +384,12 @@
       $(".sy-map").innerHTML = `<svg viewBox="0 0 ${w} 34" width="${Math.round(w * 1.35)}" height="46">${o}</svg>`;
     }
 
+    // 小圖照自己的大小放進框框
+    const fit = (x) => {
+      const b = x.getBBox(),
+        k = Math.max(b.width, b.height) + 12;
+      if (b.width) x.setAttribute("viewBox", `${n0(b.x + b.width / 2 - k / 2)} ${n0(b.y + b.height / 2 - k / 2)} ${n0(k)} ${n0(k)}`);
+    };
     // ---------- 一步一步 ----------
     const scene = (p) => p._sc || (p._sc = { at: p[0], items: p[2], ...(p[3] || {}) });
     async function show(p, dir) {
@@ -374,14 +419,18 @@
       $(".sy-pop").hidden = true;
       $(".sy-prev").hidden = i === 0 || x.k === "quiz" || x.k === "end";
       root.classList.toggle("is-mine", !s.o && !en);
-      $(".sy-next").hidden = x.k !== "page";
+      $(".sy-next").hidden = x.k !== "page" && x.k !== "old";
+      v.online = null;
       v.words.scrollTop = 0;
       if (x.k === "page") pageView(x);
       else if (x.k === "ask") askView();
       else if (x.k === "quiz") quizView(x.n);
       else if (x.k === "last") lastView();
+      else if (x.k === "old") oldView();
+      else if (s.w && !d.tot) endOld();
       else endView();
       map();
+      Promise.resolve().then(snug); // 注音標好以後才量
       if (v.book) v.book.push.to = x.k === "page" ? 0 : x.k === "ask" ? 0.7 : 0;
       const at = i;
       await show(x.p, dir);
@@ -397,13 +446,37 @@
     const talkSoon = () => {
       if (v.auto) setTimeout(() => !v.dead && v.auto && speak(), v.flat ? 260 : 620);
     };
+    // 下面還有字（要往下滑）：最下面一行淡一點，看得出來還沒完
+    const rest = () => !v.dead && v.words.classList.toggle("is-more", v.words.scrollHeight - v.words.clientHeight - v.words.scrollTop > 6);
+    // 四行字、又標了注音的時候，矮一點的平板放不下：把行距和字縮小一點點，最後一行才不會切掉一半
+    function snug() {
+      const t = !v.dead && v.words.querySelector(".sy-text");
+      if (!t) return rest();
+      const natural = () => ((t.style.fontSize = t.style.lineHeight = ""), t.style.removeProperty("--lh"));
+      natural();
+      const c = getComputedStyle(t),
+        size = parseFloat(c.fontSize),
+        line = parseFloat(c.lineHeight) / size;
+      const over = () => v.words.scrollHeight > v.words.clientHeight + 1;
+      // 低年級的字本來就大，矮的視窗可以再小一點（還是比高年級的大）
+      const steps = [[1, 0.92], [0.95, 0.9], [0.9, 0.88], [0.86, 0.86], [0.8, 0.86], [0.8, 0.8], [0.76, 0.78], [0.72, 0.78], [0.69, 0.78], [0.66, 0.76], [0.62, 0.74]].filter(([f]) => f >= 0.8 || size * f >= 20);
+      for (const [f, l] of steps) {
+        if (!over()) return rest();
+        t.style.fontSize = `${(size * f).toFixed(1)}px`;
+        t.style.lineHeight = (line * l).toFixed(3);
+        t.style.setProperty("--lh", (2 * l).toFixed(3)); // 標了注音的那幾行：字最小 20px（再小注音就看不清楚），只能把行距收一點
+      }
+      if (over()) natural(); // 手機上字真的很多：維持原來的大小，往下滑就好
+      rest();
+    }
     function pageView(x) {
       v.marked = new Set();
       v.words.innerHTML = `<div class="sy-text${en ? "" : " zy-on"}"${en ? ' lang="en"' : ""}>${x.p[1].map((t) => `<p class="sy-line" data-say="${E(t)}">${mark(t)}</p>`).join("")}</div>`;
       talkSoon();
     }
     function askView() {
-      v.words.innerHTML = `<div class="sy-ask"><h2 class="zy-on" data-say="${E(s.q)}">${E(s.q)}</h2><div class="sy-ways">${s.o.map((o, i) => `<button type="button" class="sy-way zy-on" data-way="${i}" data-say="${E(o[0])}"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(o[1], 0, 0, 108)}</svg><span>${E(o[0])}</span></button>`).join("")}</div></div>`;
+      v.words.innerHTML = `<div class="sy-ask">${s.w ? `<p class="sy-guess">${s.q.includes("喜歡") ? "你選選看" : "猜猜看，猜錯也沒關係"}</p>` : ""}<h2 class="zy-on" data-say="${E(s.q)}">${E(s.q)}</h2><div class="sy-ways">${s.o.map((o, i) => `<button type="button" class="sy-way zy-on" data-way="${i}" data-say="${E(o[0])}"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(o[1], 0, 0, 108)}</svg><span>${E(o[0])}</span></button>`).join("")}</div></div>`;
+      if (s.w) v.words.querySelectorAll(".sy-way svg").forEach((x) => fit(x));
       v.words.querySelectorAll(".sy-way").forEach(
         (b) =>
           (b.onclick = () => {
@@ -434,9 +507,10 @@
       if (n === 0 && !v.finished) {
         v.finished = true;
         v.result = d.finish(s.id, v.way, Math.round((Date.now() - v.t0) / 1000)) || {};
+        if (s.w && v.result.first) (L.StoryUI.fresh = L.StoryUI.fresh || []).push(s.id); // 回到書架，手卷上的這一則會上色（js/shishuo-ui.js）
       }
       v.tries = 0;
-      v.words.innerHTML = `<div class="sy-quiz"><p class="sy-count" aria-label="第 ${n + 1} 題，共 3 題">${[0, 1, 2].map((i) => `<i class="${i < n ? "is-done" : i === n ? "is-now" : ""}"></i>`).join("")}</p><h2 class="zy-on" data-say="${E(q)}">${E(q)}</h2><div class="sy-opts">${mix(n).map((k) => `<button type="button" class="sy-opt zy-on" data-k="${k}" data-say="${E(opts[k])}"><span>${E(opts[k])}</span></button>`).join("")}</div><div class="sy-why" role="status"></div></div>`;
+      v.words.innerHTML = `<div class="sy-quiz"><p class="sy-count" role="img" aria-label="第 ${n + 1} 題，共 3 題">${[0, 1, 2].map((i) => `<i class="${i < n ? "is-done" : i === n ? "is-now" : ""}"></i>`).join("")}</p><h2 class="zy-on" data-say="${E(q)}">${E(q)}</h2><div class="sy-opts">${mix(n).map((k) => `<button type="button" class="sy-opt zy-on" data-k="${k}" data-say="${E(opts[k])}"><span>${E(opts[k])}</span></button>`).join("")}</div><div class="sy-why" role="status"></div></div>`;
       const btns = [...v.words.querySelectorAll(".sy-opt")];
       btns.forEach(
         (b) =>
@@ -455,7 +529,7 @@
               go2.onclick = () => go(v.i + 1);
               go2.focus({ preventScroll: true });
               go2.scrollIntoView({ block: "nearest" });
-              if (v.auto) d.zh(why);
+              if (v.auto) zh(why);
             } else {
               v.tries++;
               b.disabled = true;
@@ -478,14 +552,104 @@
       const rec = S.record(d.state(), d.sid).b[s.id] || [1, v.score, 1 << v.way, ""],
         both = rec[2] === 3,
         r = v.result || {};
-      const say = both ? (r.both ? "兩個結局，你都看過了！" : "這本書，你已經很熟了！") : d.tot ? "讀完了！還有一個結局喔，按那張圖看看。" : "讀完了！還有一個結局，在等你喔。";
-      v.words.innerHTML = `<div class="sy-end"><h2 class="zy-on" data-say="${E(say)}">${E(say)}</h2><div class="sy-got">${d.tot ? "" : `<span class="sy-stars" role="img" aria-label="三題答對 ${v.score} 題">${[0, 1, 2].map((i) => `<svg viewBox="0 0 40 40" class="${i < v.score ? "is-got" : ""}" style="--i:${i}"><path d="M20 3l5.2 11 12 1.500-8.800 8.300 2.300 11.900L20 29.900 9.300 35.700l2.300-11.900-8.800-8.300 12-1.500Z"/></svg>`).join("")}</span>`}${s.o.map((o, i) => `<span class="sy-token${rec[2] & (1 << i) ? " is-got" : ""}"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(o[1], 0, 0, 104)}</svg><small>${rec[2] & (1 << i) ? E(o[0]) : "還沒看過"}</small></span>`).join("")}${r.stamp ? `<span class="sy-stamp">${r.stamp}</span>` : ""}</div>${d.tot ? pictureActs(`<button type="button" class="sy-big sy-other" aria-label="看另一個結局"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(s.o[1 - v.way][1], 0, 0, 104)}</svg></button>`) : `<div class="sy-acts"><button type="button" class="button sy-other">${both ? "再選一次" : "看另一個結局"}</button><button type="button" class="button secondary sy-again">從頭再讀</button><a class="button secondary" href="${home}">回書架</a></div>`}</div>`;
-      v.words.querySelector(".sy-other").onclick = () => restart(1 - v.way);
+      // 大圖版也聽世說新語（一年級的兩則）：只有一個結局，讀完就是讀完了
+      const say = s.w ? "讀完了！這是一千多年前的故事喔。" : both ? (r.both ? "兩個結局，你都看過了！" : "這本書，你已經很熟了！") : d.tot ? "讀完了！還有一個結局喔，按那張圖看看。" : "讀完了！還有一個結局，在等你喔。";
+      v.words.innerHTML = `<div class="sy-end"><h2 class="zy-on" data-say="${E(say)}">${E(say)}</h2><div class="sy-got">${d.tot ? "" : `<span class="sy-stars" role="img" aria-label="三題答對 ${v.score} 題">${[0, 1, 2].map((i) => `<svg viewBox="0 0 40 40" class="${i < v.score ? "is-got" : ""}" style="--i:${i}"><path d="M20 3l5.2 11 12 1.500-8.800 8.300 2.300 11.900L20 29.900 9.300 35.700l2.300-11.900-8.800-8.300 12-1.500Z"/></svg>`).join("")}</span>`}${(s.w ? [] : s.o).map((o, i) => `<span class="sy-token${rec[2] & (1 << i) ? " is-got" : ""}"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(o[1], 0, 0, 104)}</svg><small>${rec[2] & (1 << i) ? E(o[0]) : "還沒看過"}</small></span>`).join("")}${r.stamp ? `<span class="sy-stamp">${r.stamp}</span>` : ""}</div>${d.tot ? pictureActs(s.w ? "" : `<button type="button" class="sy-big sy-other" aria-label="看另一個結局"><svg viewBox="-60 -118 120 124" aria-hidden="true" class="tn-it">${A.put(s.o[1 - v.way][1], 0, 0, 104)}</svg></button>`) : `<div class="sy-acts"><button type="button" class="button sy-other">${both ? "再選一次" : "看另一個結局"}</button><button type="button" class="button secondary sy-again">從頭再讀</button><a class="button secondary" href="${home}">回書架</a></div>`}</div>`;
+      const other = v.words.querySelector(".sy-other");
+      if (other) other.onclick = () => restart(1 - v.way);
       v.words.querySelector(".sy-again").onclick = () => restart(null);
       sfx("done");
       if (v.book && !still()) v.book.confetti();
       v.words.querySelectorAll(".sy-stars .is-got").forEach((_, i) => setTimeout(() => !v.dead && sfx("star", i), 380 + i * 240));
       talkSoon();
+    }
+    // ---------- 世說新語：原文 ----------
+    // 一幅攤開的紙，從右邊往左邊一行一行讀。點一句，下面就說那一句是什麼意思
+    function oldView() {
+      const Z = L.Zhuyin,
+        ready = Boolean(Z && Z.ready());
+      const col = (t) => {
+        const text = S.plain(t),
+          z = ready ? Z.annotate(text) : [...text].map((c) => ({ c, z: "" }));
+        // 字{ㄈㄡˇ}：一定標這個音；字{}：一定標，讀音照平常；字{~ㄒㄧㄥˊ}：開了注音才標，讀音照寫的
+        const own = [...t.matchAll(/([^{}])(?:\{([^}]*)\})?/g)].map((m) => m[2]),
+          read = (i) => (own[i] || "").replace("~", "") || z[i].z;
+        // 標點跟著前面的字，前引號跟著後面的字：一行的開頭才不會是逗號
+        const cell = z.map((x, i) => (read(i) ? `<zy-c class="zy${own[i] === undefined || own[i][0] === "~" ? " is-soft" : ""}" data-z="${ready ? E(Z.glyph(read(i))) : ""}">${E(x.c)}</zy-c>` : `<i>${E(x.c)}</i>`));
+        return cell.map((h, i) => `${i && (/[，。、；：？！」』）》〉…—]/.test(z[i].c) || /[「『（《〈]/.test(z[i - 1].c)) ? "" : `${i ? "</u>" : ""}<u>`}${h}`).join("") + "</u>";
+      };
+      v.words.innerHTML = `<div class="sy-olden"><div class="sy-scroll"><div class="sy-sheet" role="group" aria-label="原文${s.part ? "，節錄" : ""}，從右邊往左邊讀"><p class="sy-label"><b>原文</b>《世說新語》〈${s.ch}〉${s.part ? "節錄" : ""}</p>${s.old.map(([t], i) => `<p class="sy-col" role="button" tabindex="0" data-i="${i}" data-say="${E(t)}" aria-label="${E(S.plain(t))}">${col(t)}</p>`).join("")}</div><button type="button" class="sy-more" aria-label="往左邊，還有" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>還有</span></button></div><div class="sy-now" role="status"><p class="zy-on"></p></div></div>`;
+      const cols = [...v.words.querySelectorAll(".sy-col")],
+        now = v.words.querySelector(".sy-now"),
+        sheet = v.words.querySelector(".sy-sheet"),
+        more = v.words.querySelector(".sy-more"),
+        slide = (left) => sheet.scrollBy({ left, behavior: still() ? "auto" : "smooth" });
+      const mean = (b) => {
+        cols.forEach((x) => x.classList.toggle("is-picked", x === b));
+        // 念到的、點到的這一句要整句看得到
+        const at = b.getBoundingClientRect(),
+          box = sheet.getBoundingClientRect();
+        if (at.left < box.left + 14 || at.right > box.right - 8) slide(at.right - box.right + 13);
+        now.innerHTML = `<p class="zy-on">${E(s.old[Number(b.dataset.i)][1])}</p>`;
+      };
+      v.online = mean;
+      cols.forEach((b, i) => {
+        const pick = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          sfx("pop");
+          mean(b);
+          speak(i, false, 1);
+        };
+        b.onclick = pick;
+        b.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && pick(e);
+      });
+      sheet.scrollLeft = 0; // 直排從右邊開始：0 就是最右邊，往左是負的
+      mean(cols[0]);
+      const edge = () => (more.hidden = sheet.scrollWidth - sheet.clientWidth + sheet.scrollLeft < 16);
+      edge();
+      sheet.addEventListener("scroll", edge, { passive: true });
+      more.onclick = (e) => (e.stopPropagation(), sfx("pop"), slide(-sheet.clientWidth * 0.72));
+      talkSoon();
+    }
+    // 帶走的詞：解釋裡寫了「這裡念作ㄒㄧㄢˋ」的，那個字就標這個音
+    // （一個字的詞直接寫「念作…」；兩個字以上的寫「聽」念作…）
+    const own = (w, m) => {
+      const Z = L.Zhuyin,
+        one = [...w].length === 1 && /念作([\u3105-\u3129ˊˇˋ˙]+)/.exec(m);
+      const told = new Map(one ? [[w, one[1]]] : [...m.matchAll(/「([\u3400-\u9fff])」念作([\u3105-\u3129ˊˇˋ˙]+)/g)].map((x) => [x[1], x[2]]));
+      if (!told.size || !Z || !Z.ready() || ![...w].some((c) => told.has(c))) return E(w);
+      return Z.annotate(w).map((x) => (x.z ? `<zy-c class="zy" data-z="${E(Z.glyph(told.get(x.c) || x.z))}">${E(x.c)}</zy-c>` : E(x.c))).join("");
+    };
+    // ---------- 世說新語：讀完了 ----------
+    function endOld() {
+      d.score(s.id, v.score);
+      const r = v.result || {},
+        times = (S.record(d.state(), d.sid).b[s.id] || [1])[0],
+        say = times > 1 ? `讀完了！這一則，你讀過 ${times} 次了。` : "讀完了！";
+      const seen = S.record(d.state(), d.sid).b,
+        i0 = S.old.indexOf(s),
+        next = [...S.old.slice(i0 + 1), ...S.old.slice(0, i0)].find((x) => !seen[x.id]);
+      v.words.innerHTML = `<div class="sy-end sy-finis"><h2 class="zy-on" data-say="${E(say)}">${E(say)}</h2><div class="sy-got"><span class="sy-stars" role="img" aria-label="三題答對 ${v.score} 題">${[0, 1, 2].map((i) => `<svg viewBox="0 0 40 40" class="${i < v.score ? "is-got" : ""}" style="--i:${i}"><path d="M20 3l5.2 11 12 1.500-8.800 8.300 2.300 11.900L20 29.900 9.300 35.700l2.300-11.900-8.800-8.300 12-1.500Z"/></svg>`).join("")}</span>${r.stamp ? `<span class="sy-stamp">${r.stamp}</span>` : ""}</div>
+        <section class="sy-talk"><h3>全家聊一聊</h3><p class="zy-on" data-say="${E(s.talk)}">${E(s.talk)}</p><small>沒有標準答案，每個人都說說看</small></section>
+        <section class="sy-take"><h3>帶走兩個詞</h3><div class="sy-pair">${s.take.map(([w, m]) => `<button type="button" class="sy-word zy-on" data-say="${E(`${w}。${m}`)}"><b>${own(w, m)}</b><span>${E(m)}</span></button>`).join("")}</div></section>
+        ${s.more ? `<section class="sy-lore"><h3><small>多知道一點</small>${E(s.more[0])}</h3><p class="zy-on" data-say="${E(s.more[1])}">${E(s.more[1])}</p></section>` : ""}
+        ${s.fact ? `<section class="sy-fact"><h3>真的嗎？</h3><p class="zy-on">${E(s.fact)}</p></section>` : ""}
+        <p class="sy-paper zy-on"><svg viewBox="-60 -70 120 74" aria-hidden="true"><path d="M0 -8Q-26 -24 -54 -12V-58Q-26 -70 0 -52Q26 -70 54 -58V-12Q26 -24 0 -8ZM0 -52V-8M-42 -46Q-26 -50 -12 -42M-42 -34Q-26 -38 -12 -30M42 -46Q26 -50 12 -42M42 -34Q26 -38 12 -30"/></svg><span>家裡有紙本的《世說新語》嗎？把它翻開，找一找這一則，念給家人聽</span></p>
+        <div class="sy-acts">${next ? `<a class="button" href="#story/${next.id}">下一則：${E(next.t)}</a>` : ""}<button type="button" class="button secondary sy-again">再讀一次</button><a class="button secondary" href="${home}">回書架</a></div></div>`;
+      v.words.querySelector(".sy-again").onclick = () => restart(null);
+      v.words.querySelectorAll(".sy-word").forEach((b) => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          hush();
+          sfx("pop");
+          zh(b.dataset.say);
+        };
+      });
+      sfx("done");
+      if (v.book && !still()) v.book.confetti();
+      v.words.querySelectorAll(".sy-stars .is-got").forEach((_, i) => setTimeout(() => !v.dead && sfx("star", i), 380 + i * 240));
+      if (v.auto) setTimeout(() => !v.dead && v.auto && speak(0, false, 2), v.flat ? 260 : 620);
     }
     // 大圖版：按鈕都是圖
     const pictureActs = (first = "") => `<div class="sy-acts is-big">${first}<button type="button" class="sy-big sy-again" aria-label="從頭再看一次">${d.icon("refresh")}</button><a class="sy-big" href="${home}" aria-label="回去選別本">${d.icon("back")}</a></div>`;
@@ -510,13 +674,13 @@
     }
     const next = () => {
       const x = list()[v.i];
-      if (!x || x.k !== "page") return;
+      if (!x || (x.k !== "page" && x.k !== "old")) return;
       sfx(v.book ? "page" : "flip");
       // 從問題翻回去看故事的：看完回到那一題
       go(v.i + 1);
     };
     const prev = () => {
-      if (v.i > 0 && ["page", "ask", "last"].includes(list()[v.i].k)) (sfx(v.book ? "page" : "flip"), go(v.i - 1, -1));
+      if (v.i > 0 && ["page", "ask", "last", "old"].includes(list()[v.i].k)) (sfx(v.book ? "page" : "flip"), go(v.i - 1, -1));
     };
 
     // ---------- 按鈕、鍵盤、手指 ----------
@@ -529,15 +693,17 @@
       if (v.auto) speak();
       else hush();
     };
+    v.words.addEventListener("scroll", rest, { passive: true });
     $(".sy-zy").onclick = () => {
       if (!L.Zhuyin || !L.Zhuyin.ready() || !L.Read.setPref) return;
       L.Read.setPref({ zy: !zyNow() });
       L.Read.applyZy();
       syncZy();
+      Promise.resolve().then(snug);
     };
     $(".sy-map").onclick = (e) => {
       const c = e.target.closest("circle[data-i]");
-      if (c && Number(c.dataset.i) <= v.max && ["page", "ask", "last"].includes(list()[v.i].k)) go(Number(c.dataset.i), Number(c.dataset.i) > v.i ? 1 : -1);
+      if (c && Number(c.dataset.i) <= v.max && ["page", "ask", "last", "old"].includes(list()[v.i].k)) go(Number(c.dataset.i), Number(c.dataset.i) > v.i ? 1 : -1);
     };
     const explain = (w) => {
       const h = (s.hard || []).find((x) => x[0] === w);
@@ -549,7 +715,7 @@
       const box = el(`<p class="sy-mean zy-on" role="status"><b>${w}</b>${E(h[1])}</p>`);
       t.closest(".sy-line").after(box);
       box.scrollIntoView({ block: "nearest" });
-      d.zh(`${w}。${h[1]}`);
+      zh(`${w}。${h[1]}`);
       sfx("pop");
     };
     v.words.addEventListener("click", (e) => {
@@ -662,8 +828,8 @@
         // 大圖版：念書名，大大的箭頭就是翻開
         v.words.innerHTML = `<div class="sy-hello"><button type="button" class="sy-big is-go sy-open" aria-label="翻開">${d.icon("arrow")}</button></div>`;
         if (en) d.en(s.t);
-        else d.zh(`${s.t}。${s.by}`);
-      } else v.words.innerHTML = `<div class="sy-hello"><p class="zy-on">${E(s.by)}</p><p class="sy-info">${s.o ? `${NUM[s.g]}年級　大約 ${S.minutes(s)} 分鐘　兩個結局` : E(s.info || "")}</p><button type="button" class="button big sy-open">翻開</button></div>`;
+        else zh(`${s.t}。${s.by}`);
+      } else v.words.innerHTML = `<div class="sy-hello"><p class="zy-on">${E(s.by)}</p><p class="sy-info">${s.w ? `《世說新語》〈${s.ch}〉　大約 ${S.minutes(s)} 分鐘` : s.o ? `${NUM[s.g]}年級　大約 ${S.minutes(s)} 分鐘　兩個結局` : E(s.info || "")}</p><button type="button" class="button big sy-open">翻開</button></div>`;
       let start = null;
       const pressed = new Promise((q) => (start = q));
       v.words.querySelector(".sy-open").onclick = () => start();
@@ -677,7 +843,7 @@
           book.size(stage.clientWidth, stage.clientHeight);
           book.cover(s.c.bg, await coverCanvas(s));
           if (v.dead) return;
-          v.watch = new ResizeObserver(() => v.book && v.book.size(stage.clientWidth, stage.clientHeight));
+          v.watch = new ResizeObserver(() => (v.book && v.book.size(stage.clientWidth, stage.clientHeight), snug()));
           v.watch.observe(stage);
           root.classList.add("is-3d");
           book.prepare(scene(s.a[0]));
@@ -688,7 +854,7 @@
         }
       }
       if (v.flat) $(".sy-pic").innerHTML = `<div class="sy-still">${cover(s)}</div>`;
-      if (v.auto && !en) d.zh(`${s.t}。${s.by}`);
+      if (v.auto && !en) zh(`${s.t}。${s.by}`);
       await pressed;
       if (v.dead) return;
       hush();

@@ -26,6 +26,7 @@
     return x.content.firstElementChild;
   };
   const n1 = (v) => Math.round(v * 10) / 10;
+  const WX = () => (L.WeatherUI && L.WeatherUI.chip && L.Weather ? L.WeatherUI : null); // 天氣（js/weather-ui.js）
   // 固定的亂數：同一個東西每次都在同一個地方
   const rnd = (a) => {
     const x = Math.sin(a * 127.1 + 311.7) * 43758.5453;
@@ -265,8 +266,8 @@
     root.innerHTML =
       `<section class="tn sky-${phase}${phase === "night" ? " is-night" : ""}" aria-label="${d.E(d.name)}的小鎮"><svg class="tn-defs" width="0" height="0" aria-hidden="true"><defs>${DEFS}</defs></svg>` +
       `<div class="tn-sky">${farHTML(Math.round(total * 0.36 + 2600))}${lightHTML(now, st)}</div>` +
-      `<div class="tn-view" tabindex="-1"><div class="tn-world">${places.map((q) => placeHTML(q, st, o)).join("")}${trainHTML(st.extras.cars)}<div class="tn-buddy" aria-hidden="true"><i>${L.Art.mascot("hello")}</i></div></div></div>` +
-      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的小鎮</h1><p class="tn-count"></p></div>${L.TownSky && L.TownSky.flyButton ? L.TownSky.flyButton() : ""}</header>` +
+      `<div class="tn-view" tabindex="-1"><div class="tn-world">${places.map((q) => placeHTML(q, st, o)).join("")}${trainHTML(st.extras.cars)}<div class="tn-buddy" aria-hidden="true"><i>${L.Art.mascot("hello")}</i>${WX() ? `<svg class="tn-umbs" viewBox="-4 -10 150 130">${WX().UMB}</svg>` : ""}</div></div></div>` +
+      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的小鎮</h1><p class="tn-count"></p></div>${L.TownSky && L.TownSky.flyButton ? L.TownSky.flyButton() : ""}${WX() ? WX().chip({ tot: d.tot }) : ""}</header>` +
       `<button type="button" class="tn-go is-left" aria-label="往左走">${d.icon("back")}</button><button type="button" class="tn-go is-right" aria-label="往右走">${d.icon("arrow")}</button>` +
       `<nav class="tn-map" aria-label="小鎮的每一區">${places.map((q) => `<button type="button" data-to="${q.id}"><b>${q.g ? "一二三四五六"[q.g - 1] : d.icon("home")}</b><small>${q.g ? `<i></i>` : "廣場"}</small></button>`).join("")}</nav>` +
       `<div class="tn-panel" role="dialog" aria-label="說說" aria-live="polite" hidden></div>${landed ? L.TownSky.wipeHTML(true) : ""}</section>`;
@@ -280,16 +281,127 @@
     let k = 1; // 一單位是幾個像素
     const node = (id) => world.querySelector(`[data-u="${id}"]`);
 
+    // ---------- 立體的畫面（js/town-3d.js） ----------
+    // 選了立體、這台裝置也畫得出來才有。上面那些 SVG 還在：看不見，可是還是真的按鈕
+    const wide = () => view.clientWidth >= 700;
+    const G =
+      L.Town3D && L.Town3D.can()
+        ? L.Town3D.stage(box, view, {
+            st: () => st,
+            places,
+            tot: d.tot,
+            wear: L.Town3D.wear(),
+            orb: wide() ? { span: [0.32, 0.87, 0.78, 0.92], size: 1 } : { span: [0.2, 0.82, 0.76, 0.85], size: 0.72 },
+            thunder: () => sfx("thunder"),
+            sky: (w) => hush(w),
+            enter: (T, B) => {
+              B.set(mood);
+              B.stand(at, T.lib.depth(footing), true);
+            },
+            after: () => ringAt(),
+          })
+        : null;
+    const solid = () => (G ? G.T : null); // 現在畫的是立體的才有
+    // 平面的小鎮：天空的顏色、雨、雪也跟著天氣（立體的畫不出來時也是用這個）
+    let F = null;
+    const flatWx = () => {
+      if (F || !WX()) return;
+      F = WX().flat(box, {
+        page: true,
+        thunder: () => sfx("thunder"),
+        sky: (w) => hush(w),
+        light: (date, night, w) => {
+          const x = root.querySelector(".tn-sun"),
+            y = el(lightHTML(date, st)),
+            q = w.side * 0.5 + 0.5;
+          y.style.cssText = `right:auto;left:${n1(wide() ? 34 + q * 50 : 10 + q * 66)}%;top:${n1((wide() ? 3 : 13) + (1 - Math.sin(q * Math.PI)) * 9)}%`;
+          y.onclick = x.onclick;
+          x.replaceWith(y);
+          clear();
+        },
+      });
+    };
+    // 背景的聲音：下雨、打雷、晚上的蟲（小小聲，音效關掉就沒有）
+    const hush = (w) => L.Sfx && L.Sfx.loop && L.Sfx.loop(w.storm > 0.3 ? "storm" : w.rain > 0.28 ? "rain" : w.phase === "night" && w.cloud < 0.5 && !w.rain ? "night" : w.wind > 0.55 ? "wind" : "");
+    const aim = () => G && G.look((view.scrollLeft + view.clientWidth / 2) / k, k, view.clientWidth, view.clientHeight, up);
+    // 說話的框、天氣蓋住下面的時候，街往上讓：平面的用 CSS 推（--lift），立體的是鏡頭往下看
+    let up = 0,
+      upTo = 0;
+    function raise(v) {
+      box.style.setProperty("--lift", v + "px");
+      if (!G || v === upTo) return;
+      upTo = v;
+      const a = up,
+        t0 = performance.now();
+      const step = (t) => {
+        if (upTo !== v || !on()) return;
+        const u = still() ? 1 : Math.max(0, Math.min(1, (t - t0) / 420));
+        up = a + (v - a) * (1 - Math.pow(1 - u, 3));
+        aim();
+        if (u < 1) requestAnimationFrame(step);
+      };
+      step(t0 + (still() ? 999 : 0));
+    }
+    // 一個 SVG 的按鈕 ↔ 立體的那一樣
+    const keyOf = (x) => (!x ? "" : x.dataset.u || (x.dataset.x ? "x-" + x.dataset.x : x.dataset.f ? "f:" + x.dataset.f : ""));
+    const nodeOf = (id) => (id.startsWith("x-") ? world.querySelector(`[data-x="${id.slice(2)}"]`) : id.startsWith("f:") ? world.querySelector(`[data-f="${id.slice(2)}"]`) : node(id));
+    // 滑鼠、手指點在哪一樣上面
+    const under = (q) => {
+      const T = solid(),
+        o = T.canvas.getBoundingClientRect();
+      return T.hit(q.clientX - o.left, q.clientY - o.top);
+    };
+    // 用鍵盤走的人：框住現在這一樣
+    const ring = el('<i class="tn-ring" aria-hidden="true" hidden></i>');
+    let ringed = "";
+    function ringAt() {
+      const T = ringed && solid(),
+        q = T && T.where(ringed);
+      ring.hidden = !q;
+      if (q) ring.style.cssText = `left:${n1(q.x - 10)}px;top:${n1(q.y - 10)}px;width:${n1(q.w + 20)}px;height:${n1(q.h + 20)}px`;
+    }
+    if (G) {
+      view.before(ring);
+      world.addEventListener("focusin", (q) => ((ringed = q.target.matches(":focus-visible") ? keyOf(q.target) : ""), G.wake()));
+      world.addEventListener("focusout", () => ((ringed = ""), G.wake()));
+      let over = 0;
+      view.addEventListener("pointermove", (q) => {
+        if (q.pointerType !== "mouse" || over || grab || !solid()) return;
+        over = setTimeout(() => {
+          over = 0;
+          if (!solid() || grab) return;
+          const h = under(q);
+          world.style.cursor = h ? "pointer" : "";
+          if (panel.hidden) (solid().pickOn(h && !/^x-(tiles|flowers|sun)$/.test(h.id) ? h.id : null), G.wake(60));
+        }, 60);
+      });
+    }
+
+    let at = 0,
+      footing = 832,
+      mood = "hello"; // 說說站在哪裡、什麼表情
+
     // ---------- 鏡頭 ----------
     const size = () => {
       k = world.clientHeight / H;
       box.style.setProperty("--k", k);
+      aim();
     };
     let tick = 0;
+    // 平面的：星座走到月亮那裡就先不畫（月亮前面不會有星星）
+    const clear = () => {
+      const s = world.querySelector(".tn-stars"),
+        m = root.querySelector(".tn-sun.is-moon");
+      if (!s) return;
+      const a = s.getBoundingClientRect(),
+        b = m && m.getBoundingClientRect();
+      s.style.visibility = b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top ? "hidden" : "";
+    };
     const scrolled = () => {
       tick = 0;
       const x = view.scrollLeft;
-      far.style.transform = `translate3d(${n1(-x * 0.36)}px,0,0)`;
+      aim();
+      if (!solid()) (far.style.transform = `translate3d(${n1(-x * 0.36)}px,0,0)`), clear();
       const mid = (x + view.clientWidth / 2) / k;
       const here = places.find((q) => mid >= q.x0 && mid < q.x0 + q.width) || places[0];
       map.forEach((b) => b.setAttribute("aria-current", String(b.dataset.to === here.id)));
@@ -297,7 +409,7 @@
       box.classList.toggle("at-end", x > view.scrollWidth - view.clientWidth - 8);
     };
     view.addEventListener("scroll", () => { if (!tick) tick = requestAnimationFrame(scrolled); }, { passive: true });
-    const seen = new ResizeObserver(() => { const mid = (view.scrollLeft + view.clientWidth / 2) / k; size(); view.scrollLeft = mid * k - view.clientWidth / 2; scrolled(); });
+    const seen = new ResizeObserver(() => { const mid = (view.scrollLeft + view.clientWidth / 2) / k; size(); view.scrollLeft = mid * k - view.clientWidth / 2; scrolled(); if (solid()) orbRoom(); });
     size();
     seen.observe(view);
     const look2 = (x, ms = 700) =>
@@ -342,10 +454,9 @@
     map.forEach((b) => (b.onclick = () => { shut(); sfx("tap"); const q = places.find((v) => v.id === b.dataset.to); look2(q.x0 + Math.min(q.width / 2, view.clientWidth / k / 2 - 20 + 0)); }));
 
     // ---------- 說說 ----------
-    let at = 0;
-    let footing = 832;
     function stand(x, y = 832, quick) {
       footing = y;
+      if (solid()) (solid().guide().stand(x, solid().lib.depth(y), quick || still()), G.wake(1800));
       buddy.style.left = n1(x * k) + "px";
       buddy.style.bottom = n1((H - y) * k) + "px";
       buddy.classList.toggle("is-back", x < at);
@@ -356,12 +467,28 @@
       }
       at = x;
     }
-    const face = (how) => (buddy.firstElementChild.innerHTML = L.Art.mascot(how));
+    const face = (how) => {
+      mood = how;
+      buddy.firstElementChild.innerHTML = L.Art.mascot(how);
+      if (solid()) (solid().guide().set(how), G.wake(700));
+    };
     const redo = () => stand(at, footing, true);
-    const beside = (id, quick) => {
+    // 卡片開在右邊的時候，那樣東西要走到卡片左邊那一塊的中間，才不會被蓋住一半：要多走幾單位（開在下面的是 0）
+    const room = () => {
+      if (d.tot) return 0;
+      const was = panel.hidden;
+      panel.hidden = false;
+      const left = panel.offsetLeft;
+      panel.hidden = was;
+      return left > box.clientWidth * 0.4 ? (view.clientWidth - left) / 2 / k : 0;
+    };
+    // card：等一下會打開一張卡片
+    const beside = (id, quick, card) => {
       const X = gx(id),
-        w = D.WHERE.get(id);
-      stand(X - 132 < 70 ? X + 132 : X - 132, w.y > 505 && w.y < 832 ? w.y + 20 : 832, quick);
+        w = D.WHERE.get(id),
+        // 立體的有前後：站在後面那一排，會被前面那一排擋住臉，所以站在最前面。卡片開在下面會蓋住前面，才站到後面去
+        back = w.y > 505 && w.y < 832 && (!G || (card && !room()));
+      stand(X - 132 < 70 ? X + 132 : X - 132, back ? w.y + 20 : 832, quick);
     };
     new ResizeObserver(redo).observe(view);
 
@@ -383,8 +510,11 @@
     function shut() {
       panel.hidden = true;
       box.classList.remove("has-panel");
+      raise(0);
       if (shown) shown.classList.remove("is-pick");
       shown = null;
+      if (solid()) (solid().pickOn(null), G.wake());
+      if (G && footing < 832) stand(at); // 卡片關了，回到最前面
       d.quiet();
     }
     // y：東西的腳底（沒給就不用讓）。窄的畫面上，街往上推到剛好看得到那樣東西
@@ -392,12 +522,13 @@
       if (shown) shown.classList.remove("is-pick");
       shown = mark || null;
       if (shown) shown.classList.add("is-pick");
+      if (solid()) (solid().pickOn(keyOf(shown) || null), G.wake());
       panel.innerHTML = `<button type="button" class="tn-x" aria-label="關起來">${d.icon("x")}</button><div class="tn-say zy-on zy-btn">${html}</div>`;
       panel.hidden = false;
       const lift = () => {
         const low = y && panel.offsetLeft < box.clientWidth * 0.4;
         const need = low ? view.clientHeight - world.clientHeight + y * k + 18 - panel.offsetTop : 0;
-        box.style.setProperty("--lift", Math.max(0, Math.min(need, world.clientHeight * 0.62)) + "px");
+        raise(Math.max(0, Math.min(need, world.clientHeight * 0.62)));
       };
       lift();
       requestAnimationFrame(() => !panel.hidden && lift()); // 標上注音以後會高一點
@@ -420,6 +551,7 @@
       x.classList.remove("is-go");
       void x.getBoundingClientRect();
       x.classList.add("is-go");
+      if (solid() && !still()) (solid().play(id), G.wake(3600));
       sfx(D.WHERE.get(id).sound);
       clearTimeout(x._t);
       x._t = setTimeout(() => x.classList.remove("is-go"), 3200);
@@ -431,8 +563,8 @@
         u = L.Units.get(id),
         x = node(id),
         rec = L.Units.of(d.state(), d.sid).u[id];
-      look2(gx(id));
-      beside(id);
+      look2(gx(id) + room());
+      beside(id, false, !d.tot);
       play(id);
       face("hello");
       if (d.tot) return void speak(lineOf(id));
@@ -505,14 +637,20 @@
       x.replaceWith(y);
       hit(y);
       if (shown === x) ((shown = y), y.classList.add("is-pick"));
+      if (solid()) {
+        const on1 = st.built.has(id) && !st.hold.has(id);
+        solid().refresh(id, { on: on1, sleepy: on1 && st.sleepy.has(id), flowers: on1 ? st.flowers(id) : 0 });
+        solid().wish(st.wish);
+        G.wake();
+      }
       return y;
     }
     // 還沒蓋的：說說問這個單元的問題
     function vacant(id) {
       const u = L.Units.get(id),
         x = node(id);
-      look2(gx(id));
-      beside(id);
+      look2(gx(id) + room());
+      beside(id, false, !d.tot);
       face("curious");
       sfx("tap");
       if (d.tot) return void d.zh("這裡還沒有顏色。等你長大一點，學會了再來教我。");
@@ -536,12 +674,13 @@
       void y.getBoundingClientRect();
       y.classList.add("is-go");
       setTimeout(() => y.classList.remove("is-go"), 3000);
+      if (solid() && !still()) (solid().play("x-" + key), G.wake(3400));
       sfx({ house: "wood", tower: "flip", tree: "pop", tiles: "tap", flags: "flip", kites: "flip", train: "train", flowers: "pop" }[key] || "tap");
       const [text, link] = SAY[key](x);
       // 走過去看（花和地磚鋪在整個廣場，不用走）
       const spot = { house: 236, tower: 612, flags: 610, tree: 1110, train: 1448, kites: 1660 }[key];
       if (spot && !(key === "train" && !x.cars.length && riding)) {
-        look2(spot);
+        look2(spot + room());
         stand(spot < 400 ? spot + 290 : spot - 190, box.clientWidth < 1000 ? 724 : 832);
       }
       if (d.tot) return void d.zh(text);
@@ -550,14 +689,15 @@
     }
     async function friend(id, y) {
       const w = L.Tots.word(id);
-      if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.firstElementChild, 1.2);
+      if (solid()) (solid().jelly("f:" + id, 1.4), G.wake(900));
+      else if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.firstElementChild, 1.2);
       sfx("pop");
       const [, line] = L.Tots.meet(w);
       await d.en(w.en);
       if (on() && line !== w.en) d.en(line);
     }
 
-    const lightUp = () => world.querySelectorAll(".tn-lamp").forEach((x) => (x.outerHTML = lampHTML(Number(/translate\(([-\d.]+)/.exec(x.getAttribute("transform"))[1]), true)));
+    const lightUp = () => (solid() && solid().lamps(true), world.querySelectorAll(".tn-lamp").forEach((x) => (x.outerHTML = lampHTML(Number(/translate\(([-\d.]+)/.exec(x.getAttribute("transform"))[1]), true))));
     // 腳下的地變綠、河裡海裡有水、整區越來越綠
     function paintGround(id) {
       const w = D.WHERE.get(id),
@@ -594,7 +734,11 @@
       const y = tmp.firstElementChild;
       before.after(y);
       paintGround(id);
-      if (!still()) {
+      if (solid()) {
+        solid().wish(st.wish);
+        G.wake(2600);
+        await Promise.race([solid().grow(id, still() ? 0 : quick ? 0.66 : 1.5), wait(quick ? 1400 : 2600)]); // 換到別的分頁，畫面會停：不要一直等
+      } else if (!still()) {
         const b = before.getBBox(),
           cid = "tnc" + Math.random().toString(36).slice(2, 7);
         const clip = document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
@@ -627,7 +771,8 @@
       before.remove();
       if (!on()) return;
       hit(y);
-      if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.querySelector(".art"), quick ? 0.5 : 0.9);
+      if (solid()) (solid().jelly(id, quick ? 0.6 : 1), G.wake(900));
+      else if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.querySelector(".art"), quick ? 0.5 : 0.9);
       if (id === "n4-circuit") lightUp();
       counts();
     }
@@ -643,6 +788,7 @@
         for (const id of old) {
           redraw(id);
           paintGround(id);
+          if (solid()) solid().grow(id, 0);
         }
         if (old.includes("n4-circuit")) lightUp();
         ids = ids.slice(-8);
@@ -660,7 +806,8 @@
           d.mutate((s) => W.settle(s, d.sid, [id], now)); // 看過一樣記一樣，看到一半離開也不會重來
           face("cheer");
           sfx("done");
-          if (L.TotsUI && L.TotsUI.burst) L.TotsUI.burst(node(id), 18);
+          if (solid()) solid().burst(id, 22);
+          else if (L.TotsUI && L.TotsUI.burst) L.TotsUI.burst(node(id), 18);
           play(id);
           const rec = L.Units.of(d.state(), d.sid).u[id];
           await speak(`${D.WHERE.get(id).name}蓋好了！`);
@@ -682,7 +829,7 @@
         if (!on()) return;
         // 太多了（第一次就懂很多字）：前面的一個一個來，後面的一起搬進來
         if (i === 40) {
-          world.querySelectorAll(".tn-friend.is-soon").forEach((q) => q.classList.remove("is-soon"));
+          world.querySelectorAll(".tn-friend.is-soon").forEach((q) => (q.classList.remove("is-soon"), solid() && solid().arrive(q.dataset.f)));
           sfx("done");
           break;
         }
@@ -691,9 +838,11 @@
         if (!on() || !y) return;
         y.classList.remove("is-soon");
         sfx("pop");
-        if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.firstElementChild, 1.3);
+        if (solid()) (solid().arrive(w.id), G.wake(900));
+        else if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(y.firstElementChild, 1.3);
         if (slow) {
-          if (L.TotsUI && L.TotsUI.burst) L.TotsUI.burst(y, 12);
+          if (solid()) solid().burst("f:" + w.id, 14);
+          else if (L.TotsUI && L.TotsUI.burst) L.TotsUI.burst(y, 12);
           await d.en(w.en);
           await wait(160);
         } else await wait(70);
@@ -753,6 +902,15 @@
       if (riding || still()) return;
       riding = true;
       sfx("train");
+      if (solid()) {
+        const cars = st.extras.cars.slice(0, 9).map((x) => Array.from(x.title).slice(0, 4).join("")),
+          sec = Math.max(7, (view.clientWidth / k + cars.length * 150) / 300);
+        solid().train(cars, sec);
+        G.wake(sec * 1000);
+        await wait(sec * 1000 + 300);
+        riding = false;
+        return;
+      }
       const w = tr.getBoundingClientRect().width;
       const a = view.scrollLeft - w,
         b = view.scrollLeft + view.clientWidth + 40;
@@ -775,37 +933,98 @@
       x.prepend(q);
     }
     // 天上的太陽和月亮：大圖版點了會念
-    root.querySelector(".tn-sun").onclick = () => {
+    const orbSay = (root.querySelector(".tn-sun").onclick = () => {
       const w = L.Tots && L.Tots.word(phase === "night" ? "sky/moon" : "sky/sun");
       if (!w || !(d.tot || st.extras.friends.length)) return;
       sfx("pop");
       if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(root.querySelector(".tn-sun > g"), 1);
       d.en(w.en);
-    };
+    });
     world.querySelectorAll(".tn-unit,.tn-friend,.tn-thing:not([data-x='tiles'])").forEach(hit);
     const act = (q) => {
-      const x = q.target.closest("[data-u],[data-x],[data-f]");
+      let x = q.target.closest("[data-u],[data-x],[data-f]"),
+        leaf = q.target.closest("[data-w]");
+      if (solid() && q.type === "click" && (q.clientX || q.clientY)) {
+        const h = under(q);
+        if (h && h.id === "x-sun") return void orbSay();
+        x = h && nodeOf(h.id);
+        leaf = h && h.leaf !== undefined ? { dataset: { w: String(h.leaf) } } : null;
+      }
       if (!x) return shut();
       if (box.classList.contains("is-busy")) return;
+      if (sheet) sheet.shut();
       if (x.dataset.f) return friend(x.dataset.f, x);
-      if (x.dataset.x) return thing(x.dataset.x, q.target.closest("[data-w]"));
+      if (x.dataset.x) return thing(x.dataset.x, leaf);
       const id = x.dataset.u;
       if (st.built.has(id) && !hold.has(id)) visit(id);
       else vacant(id);
     };
     world.addEventListener("click", (q) => !moved && act(q));
     world.addEventListener("keydown", (q) => (q.key === "Enter" || q.key === " ") && (q.preventDefault(), act(q)));
-    const esc = (q) => q.key === "Escape" && !panel.hidden && shut();
+    const esc = (q) => q.key === "Escape" && (sheet ? sheet.shut() : !panel.hidden && shut());
     document.addEventListener("keydown", esc);
     live = {
+      here: () => (map.find((b) => b.getAttribute("aria-current") === "true") || map[0]).dataset.to,
       stop() {
         seen.disconnect();
         g.removeEventListener("pointermove", drag);
         g.removeEventListener("pointerup", drop);
         document.removeEventListener("keydown", esc);
+        if (G) G.stop();
+        if (F) F.stop();
+        if (sheet) sheet.shut();
+        chipOff();
+        if (L.Sfx && L.Sfx.loop) L.Sfx.loop("");
         live = null;
       },
     };
+
+    // ---------- 今天的天氣 ----------
+    let sheet = null;
+    const chipOff = WX() ? WX().chipOn(box) : () => {};
+    // 太陽、月亮走的那一段天空：不要躲在左上角的牌子後面
+    const orbRoom = () => {
+      const T = L.Town3D && L.Town3D.T,
+        h = root.querySelector(".tn-head"),
+        w = view.clientWidth;
+      if (!G || !T || !w) return;
+      const r = (h.offsetLeft + h.offsetWidth) / w,
+        top = (h.offsetTop + h.offsetHeight) / Math.max(1, view.clientHeight);
+      T.orbSpan = r < 0.66 ? [Math.max(0.3, r + 0.07), 0.91, 0.8, 0.92] : [0.16, 0.86, 0.88 - top - 0.03, 0.93 - top];
+      if (T.wx) T.light();
+    };
+    function openWx() {
+      if (sheet || !WX()) return;
+      shut();
+      sheet = WX().open(box, {
+        icon: d.icon,
+        zh: d.zh,
+        hold: (date) => (solid() ? G.hold(date) : F && F.hold(date)),
+        close: () => {
+          sheet = null;
+          box.classList.remove("has-wx", "has-panel");
+          raise(0);
+          const c = box.querySelector("[data-wx-chip]");
+          if (c) c.focus({ preventScroll: true });
+        },
+      });
+      box.classList.add("has-wx");
+      // 窄的畫面：街往上讓，看得到小鎮跟著變
+      const low = sheet.el.offsetWidth > box.clientWidth * 0.8;
+      if (low) {
+        raise(Math.max(0, Math.min(sheet.el.offsetHeight - 14, world.clientHeight * 0.62)));
+        box.classList.add("has-panel");
+      }
+      sheet.el.querySelector(".tn-x").focus({ preventScroll: true });
+    }
+    const wxChip = box.querySelector("[data-wx-chip]");
+    if (wxChip)
+      wxChip.onclick = () => {
+        sfx("tap");
+        if (d.tot) return void d.zh(WX().spoken());
+        if (sheet) sheet.shut();
+        else openWx();
+      };
 
     // 起飛：穿過雲，從天空看整個小鎮
     const sky = root.querySelector("[data-sky]");
@@ -834,7 +1053,16 @@
     else if (wish) beside(wish, true);
     else stand(start, 832, true);
     scrolled();
+    if (G) {
+      G.start();
+      G.ready.then((ok) => (ok ? on() && orbRoom() : on() && flatWx()));
+    } else flatWx();
+    const wantWx = focus === "weather";
+    if (wantWx) focus = "";
     (async () => {
+      // 立體的要先出來，再開始演（太久就先演平面的）
+      if (G) await Promise.race([G.ready, wait(2600)]);
+      if (!on()) return;
       if (landed) {
         await L.TownSky.openClouds(box);
         if (!on()) return;
@@ -871,6 +1099,7 @@
         if (!on()) return;
       }
       if (st.extras.cars.length) ride();
+      if (wantWx) return void openWx();
       if (focus && !fresh.length && D.WHERE.has(focus)) return void (st.built.has(focus) ? visit(focus) : vacant(focus));
       if (zone && !fresh.length) return;
       if (!d.tot && !d.grade && !focus) return void askGrade();
@@ -917,6 +1146,7 @@
       WEST = (g.innerWidth || 0) > 2000 ? 1040 : 620, // 廣場的左邊再往外畫一小段草地：招呼的字放在那裡的天空，房子和樹才不會擠在字後面
       lo = Math.max(-WEST, X - 2600),
       hi = Math.min(total, X + ((g.innerWidth || 0) > 2000 ? 2700 : 1900));
+    heroNow = { st, places, tot: false, pose: fresh.length ? "cheer" : id ? "curious" : "hello" };
     // 遠山和雲：畫得比街寬，左右各多一點，動一動滑鼠才有遠近
     let far = "";
     for (let i = 0; i < Math.ceil((hi - lo + 1200) / 330); i++) {
@@ -928,7 +1158,9 @@
     let sky = "";
     for (let i = 0; i < Math.ceil((hi - lo + 800) / 520); i++) sky += `<path class="cl" transform="translate(${n1(lo - 300 + i * 520 + rnd(i + 7) * 240)} ${n1(-70 + rnd(i + 17) * 290)}) scale(${n1(0.8 + rnd(i + 27) * 0.75)})" d="M0 60a30 30 0 0 1 6 -59a44 44 0 0 1 82 -14a34 34 0 0 1 52 28a24 24 0 0 1 -4 45Z"/>`;
     for (let i = 0; i < Math.ceil((hi - lo) / 46); i++) sky += `<circle class="st" cx="${n1(lo + rnd(i + 3) * (hi - lo))}" cy="${n1(rnd(i + 5) * 560 - 230)}" r="${n1(1.8 + rnd(i + 9) * 2.8)}"/>`;
-    const guide = L.Art.mascot(fresh.length ? "cheer" : id ? "curious" : "hello").replace("<svg ", `<svg x="${n1(gx - 84)}" y="${n1(gy - 146)}" width="168" height="146" `);
+    const guide = L.Art.mascot(fresh.length ? "cheer" : id ? "curious" : "hello").replace("<svg ", `<svg x="${n1(gx - 84)}" y="${n1(gy - 146)}" width="168" height="146" `) + (WX() ? `<svg x="${n1(gx - 84)}" y="${n1(gy - 146)}" width="168" height="146" viewBox="-4 -10 150 130" overflow="visible">${WX().UMB}</svg>` : "");
+    // 日期旁邊的天氣：點了走進小鎮，看今天一整天
+    if (WX()) hello = hello.replace(/<p class="today-date">[^<]*<\/p>/, (x) => `<div class="th-top">${x}${WX().chip({ href: "#town/weather" })}</div>`);
     const street = places
       .filter((q) => q.x0 < hi && q.x0 + q.width > lo)
       .map((q) => `<g transform="translate(${q.x0} 0)">${placeInner(q, st, o).html}</g>`)
@@ -953,7 +1185,7 @@
             ? [`有 ${zz} 樣東西想睡覺了。`, "去叫醒它們", "town"]
             : ["這一區都蓋好了！", "從天空看看", "town/sky"];
     return (
-      `<section class="tn th sky-${phase}${phase === "night" ? " is-night" : ""}" data-x="${n1(X)}" data-gx="${n1(gx)}" data-gy="${n1(gy)}" data-lo="${n1(lo)}" data-hi="${n1(hi)}"${id ? " data-plot" : ""}><svg class="tn-defs" width="0" height="0" aria-hidden="true"><defs>${DEFS}</defs></svg>` +
+      `<section class="tn th sky-${phase}${phase === "night" ? " is-night" : ""}" data-x="${n1(X)}" data-gx="${n1(gx)}" data-gy="${n1(gy)}" data-wy="${n1(w.y)}" data-lo="${n1(lo)}" data-hi="${n1(hi)}"${id ? " data-plot" : ""}><svg class="tn-defs" width="0" height="0" aria-hidden="true"><defs>${DEFS}</defs></svg>` +
       `<div class="th-light">${lightHTML(now, st)}</div>` +
       `<svg class="th-world tn-place" aria-hidden="true"><g class="th-sky">${sky}</g><g class="th-far">${far}</g><g class="th-street">${west}${east}${street}<g class="th-train">${st.extras.cars.length ? trainInner(st.extras.cars) : ""}</g><g class="th-guide">${guide}</g></g></svg>` +
       `<div class="th-hello">${hello}</div>` +
@@ -965,6 +1197,7 @@
       `</section>`
     );
   }
+  let heroNow = null; // 立體的頭圖要用的：{ st, places, pose }
   // 火車放進頭圖裡：和街上的一樣，畫在天際線的鐵軌上
   function trainInner(cars) {
     const list = cars.slice(0, 9),
@@ -991,6 +1224,50 @@
     const clouds = Array.from(sky.querySelectorAll(".cl")).map((x) => [x, Number(x.getAttribute("transform").match(/-?[\d.]+/)[0])]),
       hello = box.querySelector(".th-hello");
     let view = { x: 0, y: 0, k: 1 };
+    // 立體的畫面：和小鎮頁同一個畫布、同一條街
+    const H3 = heroNow,
+      foot3 = 832; // 立體的說說站在最前面，才不會被前面那一排擋住臉
+    let G = null,
+      push = 0, // 滑鼠帶著鏡頭左右走一點點
+      look = 0,
+      veil = null;
+    const aim = () => G && view.k && G.look(view.x + box.clientWidth / 2 / view.k + push, view.k, box.clientWidth, box.clientHeight);
+    const cover = () => G && G.T && (G.T.veil(veil), G.wake());
+    if (L.Town3D && L.Town3D.can() && H3)
+      G = L.Town3D.stage(box, world, {
+        st: () => H3.st,
+        places: H3.places,
+        tot: H3.tot,
+        wear: L.Town3D.wear(),
+        orb: { span: [0.6, 0.86, 0.85, 0.96], size: 1 },
+        sky: () => (look = performance.now() + 200),
+        // 畫面暗的時候（傍晚、打雷），招呼的字換成淺的：量字後面真的有多亮
+        after: () => {
+          const t = performance.now();
+          if (t < look || !L.Town3D.T) return;
+          look = t + 5000;
+          const y = L.Town3D.T.bright(hello.offsetLeft, hello.offsetTop, hello.offsetLeft + hello.offsetWidth, hello.offsetTop + hello.offsetHeight),
+            dim = box.classList.contains("is-dim");
+          if (dim ? y > 0.25 : y < 0.21) box.classList.toggle("is-dim", !dim);
+        },
+        enter: (T, B) => {
+          look = 0;
+          B.set(H3.pose);
+          B.stand(gx, T.lib.depth(foot3), true);
+          orb();
+          T.veil(veil);
+        },
+      });
+    // 太陽畫在平面那一顆的位置（字和按鈕已經讓好了）
+    const orb = () => {
+      const T = G && L.Town3D.T;
+      if (!T) return;
+      const a = light.getBoundingClientRect(),
+        b = box.getBoundingClientRect();
+      T.orbFix = [(a.left + a.width / 2 - b.left) / b.width, 1 - (a.top + a.height / 2 - b.top) / b.height];
+      T.orbSize = a.width / 119;
+      if (T.wx) T.light();
+    };
     const fit = () => {
       const w = box.clientWidth,
         h = box.clientHeight,
@@ -1002,6 +1279,10 @@
         x = Math.max(lo, Math.min(hi - vw, (side > 0 ? gx + 60 : X) - vw * (phone ? 0.825 : w < 1100 ? 0.79 : 0.73)));
       view = { x, y: 900 - vh, k };
       world.setAttribute("viewBox", `${n1(x)} ${n1(900 - vh)} ${n1(vw)} ${n1(vh)}`);
+      // 立體的有遠近：越後面的越往中間靠
+      const at3 = G && L.Town3D.spot({ cx: x + vw / 2, k, w, h }, gx, foot3, 0),
+        px3 = G && L.Town3D.spot({ cx: x + vw / 2, k, w, h }, X, Math.max(520, num("wy")), 0);
+      aim();
       // 招呼的字後面不放雲
       const edge = x + (hello.offsetLeft + hello.offsetWidth) / k;
       for (const [c0, cx] of clouds) c0.style.display = cx < edge && !phone ? "none" : "";
@@ -1025,6 +1306,8 @@
       box.style.setProperty("--hl", n1(hl < 1e4 ? Math.max(0, hl) : 0) + "px");
       box.style.setProperty("--hx", n1(hx) + "px");
       box.style.setProperty("--hy", n1(hello.offsetTop + hello.offsetHeight + 26) + "px");
+      veil = hx > 0 && !phone ? { l: hl < 1e4 ? Math.max(0, hl) - 20 : 0, r: hx, b: hello.offsetTop + hello.offsetHeight + 26, soft: 74 } : null;
+      cover();
       // 煙囪剛好在字的後面：整根不畫，不要剩下半截
       const chim = box.querySelector(".tn-chim");
       if (chim) {
@@ -1033,10 +1316,10 @@
         if (!phone && q.width && q.left - o.left < hx && q.top - o.top < hello.offsetTop + hello.offsetHeight + 26) chim.style.display = "none";
       }
       // 說的話：框的尾巴指著說說
-      const px = (gx - x) * k,
-        py = h - (900 - (gy - 146)) * k,
+      const px = at3 ? at3.x : (gx - x) * k,
+        py = at3 ? at3.y - 150 * k * at3.s : h - (900 - (gy - 146)) * k,
         from = hello.offsetLeft + hello.offsetWidth + 20, // 招呼的字到這裡
-        plot = "plot" in box.dataset && side < 0 && !phone ? (X - x) * k - 84 : 0; // 那塊地從這裡開始
+        plot = "plot" in box.dataset && side < 0 && !phone ? (px3 ? px3.x : (X - x) * k) - 84 : 0; // 那塊地從這裡開始
       // 泡泡放在招呼和那塊地中間；放不下就到另一邊
       say.style.maxWidth = plot - from > 250 ? n1(Math.min(400, plot - from)) + "px" : "";
       const bw = say.offsetWidth,
@@ -1044,7 +1327,10 @@
       let left = phone ? px - bw * 0.5 : plot ? Math.min(px - bw * 0.62, plot - bw) : px - bw * (side < 0 ? 0.88 : 0.12);
       if (!phone && left < from - 2 && top < hello.offsetTop + hello.offsetHeight) left = plot - bw >= from - 2 ? plot - bw : px - bw * 0.12;
       left = Math.max(16, Math.min(w - bw - 16, left));
-      say.style.setProperty("--tail", n1(Math.max(34, Math.min(bw - 34, px - left))) + "px");
+      const tail = Math.max(34, Math.min(bw - 34, px - left)),
+        far2 = px - left - tail; // 尾巴到了框的邊邊還差多少：往說說那邊斜過去
+      say.style.setProperty("--tail", n1(tail) + "px");
+      say.style.setProperty("--lean", (Math.abs(far2) < 4 ? -10 : n1(Math.max(-46, Math.min(46, (Math.atan2(far2, 24) * 180) / Math.PI)))) + "deg");
       if (phone) {
         say.style.left = say.style.top = "";
       } else {
@@ -1072,14 +1358,41 @@
           }
         }
       }
+      orb();
+      // 平面的：月亮前面不會有星星
+      if (night && !(G && G.T)) {
+        const m = light.getBoundingClientRect();
+        for (const e of sky.querySelectorAll(".st")) {
+          const q = e.getBoundingClientRect();
+          e.style.visibility = q.right > m.left && q.left < m.right && q.bottom > m.top && q.top < m.bottom ? "hidden" : "";
+        }
+      }
     };
     fit();
+    let F = null;
+    const flatWx = () => {
+      if (F || !WX()) return;
+      box.classList.remove("is-dim");
+      F = WX().flat(box, { sky: (w) => box.classList.toggle("is-dim", w.kind === "storm") });
+    };
+    const chipOff = WX() ? WX().chipOn(box) : () => {};
+    if (!G) flatWx();
+    if (G) {
+      G.start();
+      G.ready.then((ok) => {
+        if (!ok && box.isConnected) flatWx();
+        if (!ok || !G.T) return;
+        fit();
+        const cars = H3.st.extras.cars.slice(0, 9).map((q) => Array.from(q.title).slice(0, 4).join(""));
+        if (cars.length && !still()) (G.T.train(cars, 11 + (190 + cars.length * 150) * 0.002), G.wake(16e3));
+      });
+    }
     const seen = new ResizeObserver(fit);
     seen.observe(box);
     if (hello.querySelector(".greet")) seen.observe(hello.querySelector(".greet")); // 字型到了，名字會變寬
     const zy = new MutationObserver(() => fit()); // 標上注音以後，框會變高
     zy.observe(say, { childList: true, subtree: true });
-    const off = [() => seen.disconnect(), () => zy.disconnect()];
+    const off = [() => seen.disconnect(), () => zy.disconnect(), () => G && G.stop(), () => F && F.stop(), chipOff, () => L.Town3D && L.Town3D.T && (L.Town3D.T.orbFix = null)];
     const listen = (x, k, f, q) => (x.addEventListener(k, f, q), off.push(() => x.removeEventListener(k, f, q)));
     if (!still()) {
       let tick = 0,
@@ -1087,6 +1400,10 @@
         my = 0;
       const move = () => {
         tick = 0;
+        if (G && G.T) {
+          push = mx * 26;
+          return aim();
+        }
         far.style.transform = `translate(${n1(mx * -26)}px,${n1(my * -8)}px)`;
         sky.style.transform = `translate(${n1(mx * -54)}px,${n1(my * -16)}px)`;
       };
@@ -1110,9 +1427,12 @@
     // 點街上的東西：走過去看
     listen(box, "click", (e) => {
       if (e.target.closest("a,button")) return;
-      const x = e.target.closest("[data-u]");
+      const x = e.target.closest("[data-u]"),
+        o = box.getBoundingClientRect(),
+        h = G && G.T ? G.T.hit(e.clientX - o.left, e.clientY - o.top) : null,
+        id = h ? (D.WHERE.has(h.id) ? h.id : "") : x ? x.dataset.u : "";
       sfx("pop");
-      d.go(x ? `town/${x.dataset.u}` : "town");
+      d.go(id ? `town/${id}` : "town");
     });
     return () => off.forEach((f) => f());
   }
@@ -1190,6 +1510,11 @@
     seen.observe(plan);
     return () => seen.disconnect();
   }
+  // 剛剛換了平面／立體：街上馬上換成那一種
+  function relook(root) {
+    if (live && live.here) return page(root, d, live.here());
+    if (offHome && root.querySelector(".th")) liveHome(root);
+  }
   function liveHome(root) {
     if (offHome) offHome();
     const a = heroOn(root),
@@ -1214,15 +1539,75 @@
     // 框比圖寬的時候，兩邊繼續是山和地（viewBox 外面也畫）
     const hills = range(10).map((i) => `<path class="m${i % 2}" d="M${n1(x - 1000 + i * 260)} ${n1(w.y - 60)}q130 ${n1(-130 - rnd(i + w.x) * 80)} 260 ${n1(-110 - rnd(i + 4) * 60)}t270 170Z"/>`).join("");
     const guide = L.Art.mascot("cheer").replace("<svg ", `<svg x="${n1(x + 14)}" y="${high ? top + vh - 172 : w.y - 118}" width="164" height="142" `);
+    if (L.Town3D && L.Town3D.can()) setTimeout(() => plotOn(st, id));
     return `<a class="tn tn-plot sky-${phase}${phase === "night" ? " is-night" : ""}" href="#town" aria-label="去小鎮看「${d.E(w.name)}」蓋起來"><svg class="tn-place" viewBox="${n1(x)} ${n1(top)} ${vw} ${vh}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>${DEFS}</defs>${high ? "" : hills}${high ? "" : `<rect class="tn-land" x="${n1(x - 1000)}" y="${w.y - 96}" width="${vw + 2000}" height="200"/><path class="tn-line" d="M${n1(x - 1000)} ${w.y - 96}h${vw + 2000}"/>`}${itemHTML(id, w, o, st).replace(/ role="button" tabindex="0" aria-label="[^"]*"/, "")}${guide}</svg></a>`;
   }
+  // 立體的：真的把那一塊街搬過來，說說在旁邊跳
+  function plotOn(st, id) {
+    const box = document.querySelector(".tn-plot");
+    if (!box || !L.Town3D.can()) return;
+    const w = D.WHERE.get(id),
+      places = layout(st.extras),
+      X = places.find((q) => q.id === w.place.id).x0 + w.x,
+      back = w.y <= 505, // 彩虹、熱氣球在後面：退遠一點，看得到全部
+      foot = back ? 862 : Math.max(w.y + 64, 742),
+      vh = back ? 730 : 480,
+      gy = back ? 838 : foot - 22;
+    const G = L.Town3D.stage(box, null, {
+      st: () => st,
+      places,
+      tot: false,
+      wear: L.Town3D.wear(),
+      orb: { span: [0.62, 0.86, 0.8, 0.88], size: 0.6 },
+      enter: (T, B) => {
+        B.set("cheer");
+        B.stand(X - 168, T.lib.depth(gy), true);
+      },
+    });
+    const fit = () => {
+      const h = box.clientHeight,
+        k = h / vh;
+      if (h) G.look(X - 30, k, box.clientWidth, h, (foot - 900) * k);
+    };
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(box);
+    G.start();
+    G.ready.then(async (ok) => {
+      if (!ok) return seen.disconnect();
+      for (let i = 0; i < 4 && box.isConnected && G.T && !still(); i++) (G.T.guide().hop(), G.wake(900), await wait(760));
+    });
+    offHome = () => (seen.disconnect(), G.stop());
+  }
+  // 小照片：先畫平面的，立體的拍好了再換上去
+  function dressUp() {
+    document.querySelectorAll("[data-t3]:not(.is-3d)").forEach((x) => {
+      const [kind, a, b, on] = x.dataset.t3.split("|");
+      const job =
+        kind === "thing"
+          ? L.Town3D.photo(`thing:${a}:${b}`, [{ key: "u:" + a, x: 0, y: 806, keep: 0, on: b === "1" }], { fit: 1.08, px: 520 })
+          : L.Town3D.photo(`scene:${a}:${b}:${on}:${L.Town3D.wear()}`, [{ id: "a", key: "u:" + a, x: 108, y: 806, s: 0.82, keep: 0, on: on === "1" }, { id: "b", key: "u:" + b, x: 318, y: 806, s: 0.82, keep: 0, on: false }], { vb: [0, 550, 420, 300], px: 840, buddy: { x: 222, y: 846, s: 0.62, pose: "proud", wear: L.Town3D.wear() } });
+      job.then((u) => {
+        if (!x.isConnected) return;
+        if (!u) return kind === "thing" && d && (x.outerHTML = flatThing(a)); // 拍不出來：放回平面的
+        if (kind === "thing") x.innerHTML = `<img src="${u}" alt="">`;
+        else (x.setAttribute("href", u), x.previousElementSibling.remove());
+        x.classList.add("is-3d");
+      });
+    });
+  }
+  const solidSoon = () => L.Town3D && L.Town3D.can() && setTimeout(dressUp);
   // 小鎮上的一樣東西，單獨一張圖（「今天」的計畫用）
+  function flatThing(id) {
+    const w = D.WHERE.get(id),
+      now = new Date();
+    return `<svg class="tn tn-thing1" viewBox="${n1(w.x - 150)} ${w.y - 252} 300 276" aria-hidden="true"><defs>${DEFS}</defs>${itemHTML(id, w, { now, moon: W.moon(now), built: () => false }, look(now)).replace(/ role="button" tabindex="0" aria-label="[^"]*"/, "")}</svg>`;
+  }
   function thing(deps, id) {
     d = deps;
-    const w = D.WHERE.get(id);
-    if (!w) return "";
-    const now = new Date();
-    return `<svg class="tn tn-thing1" viewBox="${n1(w.x - 150)} ${w.y - 252} 300 276" aria-hidden="true"><defs>${DEFS}</defs>${itemHTML(id, w, { now, moon: W.moon(now), built: () => false }, look(now)).replace(/ role="button" tabindex="0" aria-label="[^"]*"/, "")}</svg>`;
+    if (!D.WHERE.get(id)) return "";
+    if (solidSoon()) return `<span class="t3-thing" data-t3="thing|${id}|${W.built(d.state(), d.sid).includes(id) ? 1 : 0}"></span>`;
+    return flatThing(id);
   }
   // 課程頁的入口：左邊上了色、右邊還是鉛筆線
   // 上一次蓋好的，和說說下一個想蓋的（420 × 300，地面在 206）
@@ -1234,10 +1619,13 @@
       wish = d.grade ? W.wish(s, d.sid, d.grade, now) : null,
       o = { now, moon: W.moon(now), built: () => true };
     const one = (id, x, on) => `<g class="tn-item${on ? "" : " is-empty"}" transform="translate(${x} 256) scale(0.82)">${A.ART[id](o)}</g>`;
-    const last = built[built.length - 1];
+    const last = built[built.length - 1],
+      A0 = last || "n4-light",
+      B0 = wish && wish !== last ? wish : "n5-star",
+      t3 = solidSoon();
     return {
       n: built.length,
-      art: `<rect width="420" height="300" fill="#d8ebf4" stroke="none"/><path d="M-40 214q90 -130 190 -90t200 -20t170 110Z" fill="#bad4c9" stroke="none"/><rect y="206" width="420" height="94" fill="#f6f0de" stroke="none"/>${last ? '<ellipse cx="106" cy="252" rx="150" ry="36" fill="#cde3b3" stroke="none"/>' : ""}<path d="M0 206H420" stroke="#b9b29a" stroke-width="4"/>${one(last || "n4-light", 108, Boolean(last))}${one(wish && wish !== last ? wish : "n5-star", 318, false)}${L.Art.mascot("proud").replace("<svg ", '<svg x="172" y="206" width="104" height="90" ')}`,
+      art: `<rect width="420" height="300" fill="#d8ebf4" stroke="none"/><path d="M-40 214q90 -130 190 -90t200 -20t170 110Z" fill="#bad4c9" stroke="none"/><rect y="206" width="420" height="94" fill="#f6f0de" stroke="none"/>${last ? '<ellipse cx="106" cy="252" rx="150" ry="36" fill="#cde3b3" stroke="none"/>' : ""}<path d="M0 206H420" stroke="#b9b29a" stroke-width="4"/><g>${one(A0, 108, Boolean(last))}${one(B0, 318, false)}${L.Art.mascot("proud").replace("<svg ", '<svg x="172" y="206" width="104" height="90" ')}</g>${t3 ? `<image data-t3="scene|${A0}|${B0}|${last ? 1 : 0}" width="420" height="300"/>` : ""}`,
     };
   }
   // 第一次打開：小鎮的一角，左邊學會了、右邊還是鉛筆線（不看任何人的紀錄）
@@ -1248,5 +1636,5 @@
   }
   // 給「從天空看」（js/town-sky.js）用的零件
   const parts = (deps) => ((d = deps), { look, plazaThings, lampHTML, trainHTML, BOOKS, HUES, SAY });
-  L.TownUI = { page, stop, hero, live: liveHome, plot, thing, scene, demo, parts };
+  L.TownUI = { page, stop, hero, live: liveHome, relook, plot, thing, scene, demo, parts };
 })(typeof window !== "undefined" ? window : globalThis);

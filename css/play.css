@@ -1585,9 +1585,10 @@ body[data-mode="tot"]:has(.tt.is-play) .topbar {
 .tt-shelf.is-book {
   --rows: 2;
   --gap: clamp(10px, 1.6vw, 20px);
-  grid-template-columns: repeat(3, auto);
+  --side: clamp(14px, 2.4vw, 32px);
+  grid-template-columns: repeat(4, auto);
   justify-content: center;
-  gap: var(--gap) clamp(14px, 3vw, 40px);
+  gap: var(--gap) var(--side);
 }
 .is-books .tt-body,
 .is-films .tt-body {
@@ -1595,13 +1596,66 @@ body[data-mode="tot"]:has(.tt.is-play) .topbar {
 }
 .tt-tile.is-cover {
   display: block;
-  height: min(calc((var(--room) - (var(--rows) - 1) * var(--gap)) / var(--rows)), 420px, calc((100vw - 90px) / (6 / var(--rows)) * 1.08));
+  height: min(calc((var(--room) - var(--less, 0px) - (var(--rows) - 1) * var(--gap)) / var(--rows)), 420px, calc((100vw - var(--out, 110px) - (8 / var(--rows) - 1) * var(--side)) / (8 / var(--rows)) * 1.08));
   min-height: 150px;
   aspect-ratio: 500 / 540;
   padding: 0;
   overflow: hidden;
   border-radius: 8px 20px 20px 8px;
   box-shadow: inset 12px 0 0 rgb(16 48 44 / 0.22);
+}
+/* 書很多的時候：一頁八本，兩邊是翻頁的大箭頭 */
+.tt.is-paged {
+  --turn: 78px;
+  --out: 272px;
+}
+.tt.is-paged .tt-shelf { --side: clamp(10px, 1.7vw, 24px); }
+.tt.is-paged .tt-body {
+  grid-template: minmax(0, 1fr) / var(--turn) minmax(0, 1fr) var(--turn);
+  align-items: center;
+  column-gap: 8px;
+}
+.tt.is-paged .tt-shelf {
+  grid-area: 1 / 2;
+  touch-action: pan-y;
+}
+.tt-leaf {
+  width: var(--turn);
+  height: var(--turn);
+}
+.tt-leaf svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tt-leaf.is-back { grid-area: 1 / 1; }
+.tt-leaf.is-fwd { grid-area: 1 / 3; }
+.tt .tt-leaf.is-fwd,
+.tt .tt-leaf.is-fwd:hover:not(:disabled) {
+  background: var(--coral);
+  color: #fff;
+}
+.tt-leaf:disabled { visibility: hidden; }
+@media (max-width: 560px) {
+  .tt.is-paged {
+    --turn: 66px;
+    --less: 78px;
+    --out: 90px;
+  }
+  .tt.is-paged .tt-body {
+    grid-template: auto auto / 1fr 1fr;
+    row-gap: 12px;
+  }
+  .tt.is-paged .tt-shelf { grid-area: 1 / 1 / 2 / 3; }
+  .tt-leaf.is-back { grid-area: 2 / 1; }
+  .tt-leaf.is-fwd {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
 }
 .tt-tile.is-cover > svg {
   display: block;
@@ -1774,7 +1828,7 @@ body[data-mode="tot"]:has(.tt.is-play) .topbar {
 }
 @media (orientation: portrait) {
   .tt-shelf.is-book {
-    --rows: 3;
+    --rows: 4;
     grid-template-columns: repeat(2, auto);
   }
 }

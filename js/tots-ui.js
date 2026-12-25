@@ -1018,14 +1018,56 @@
     }
     hello();
   }
-  // 立體故事書：一、二年級的六本，全部用念的
+  // 立體故事書：一、二年級的六本，加上世說新語裡最簡單的十六則，全部用念的。一頁八本，兩邊的大箭頭翻頁（用手指滑也可以）
+  let bookPage = 0;
   function books(root, deps) {
     d = deps;
-    const tell = () => d.zh("選一本，我念給你聽。");
-    const f = frame(root, "see", { back: "tot/see", cls: "is-play is-books", say: tell });
+    const tell = () => d.zh("選一本，我念給你聽。"),
+      all = [...L.Stories.by(1), ...L.Stories.by(2), ...L.Stories.old.filter((s) => s.g === 1)],
+      pages = Math.ceil(all.length / 8);
+    const f = frame(root, "see", { back: "tot/see", cls: `is-play is-books${pages > 1 ? " is-paged" : ""}`, say: tell, mid: pages > 1 ? bar(pages) : "" });
     const rec = L.Stories.record(d.state(), d.sid).b;
-    f.body.innerHTML = `<div class="tt-shelf is-book">${[...L.Stories.by(1), ...L.Stories.by(2)].map((s) => `<a class="tt-tile is-cover${rec[s.id] ? " is-read" : ""}" href="#story/${s.id}" data-go="story/${s.id}" aria-label="${d.E(s.t)}">${L.StoryUI.cover(s)}</a>`).join("")}</div>`;
-    bindOpen(f.body);
+    const leaf = (way, name, icon) => (pages > 1 ? `<button type="button" class="tt-round tt-leaf is-${way}" aria-label="${name}">${icon}</button>` : "");
+    f.body.innerHTML = `${leaf("back", "前面幾本", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>')}<div class="tt-shelf is-book"></div>${leaf("fwd", "還有幾本", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>')}`;
+    const shelf = f.body.querySelector(".tt-shelf"),
+      marks = [...root.querySelectorAll(".tt-bar i")],
+      [back, fwd] = ["back", "fwd"].map((k) => f.body.querySelector(`.is-${k}`));
+    const show = () => {
+      shelf.innerHTML = all
+        .slice(bookPage * 8, bookPage * 8 + 8)
+        .map((s) => `<a class="tt-tile is-cover${rec[s.id] ? " is-read" : ""}" href="#story/${s.id}" data-go="story/${s.id}" aria-label="${d.E(s.t)}">${L.StoryUI.cover(s)}</a>`)
+        .join("");
+      bindOpen(shelf);
+      marks.forEach((x, i) => x.classList.toggle("is-on", i === bookPage));
+      if (back) ((back.disabled = !bookPage), (fwd.disabled = bookPage === pages - 1));
+    };
+    const turn = (by) => {
+      const to = bookPage + by;
+      if (to < 0 || to >= pages) return;
+      const it = by > 0 ? fwd : back,
+        held = document.activeElement === it;
+      bookPage = to;
+      sfx("flip");
+      show();
+      if (held && it.disabled) (by > 0 ? back : fwd).focus({ preventScroll: true });
+      if (!still() && shelf.animate) shelf.animate([{ transform: `translateX(${by * 70}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)" });
+      d.quiet();
+      d.zh(by > 0 ? "這裡還有。" : "選一本，我念給你聽。");
+    };
+    bookPage = Math.min(bookPage, pages - 1);
+    show();
+    if (back) {
+      back.onclick = () => turn(-1);
+      fwd.onclick = () => turn(1);
+      let x0 = 0,
+        y0 = 0;
+      shelf.addEventListener("touchstart", (e) => ((x0 = e.touches[0].clientX), (y0 = e.touches[0].clientY)), { passive: true });
+      shelf.addEventListener("touchend", (e) => {
+        const x = e.changedTouches[0].clientX - x0,
+          y = e.changedTouches[0].clientY - y0;
+        if (Math.abs(x) > 56 && Math.abs(x) > Math.abs(y) * 1.6) turn(x < 0 ? 1 : -1);
+      });
+    }
     tell();
   }
   function films(root, deps) {

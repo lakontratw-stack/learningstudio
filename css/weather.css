@@ -1,0 +1,512 @@
+/* 小鎮的天氣（2026-12-25，js/weather-ui.js） */
+
+/* ---------- 1 小牌子 ---------- */
+.wx-ic {
+  display: block;
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.wx-ic :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wx-ic.is-3d {
+  transform: scale(1.16);
+}
+:is(a, button).wx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 2px 17px 2px 9px;
+  border: 3.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  :is(a, button).wx-chip:hover {
+    background: #fff4cf;
+    color: var(--ink);
+  }
+}
+.th-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0 0 6px;
+}
+.th-hello .th-top .today-date {
+  margin: 0;
+}
+@media (max-width: 460px) {
+  .tn-head .wx-chip {
+    min-height: 50px;
+    padding: 2px 13px 2px 7px;
+    border-width: 3px;
+    font-size: 16px;
+  }
+}
+
+/* ---------- 2 「今天的天氣」 ---------- */
+.wx {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: calc(var(--mapbar) + 12px);
+  left: 12px;
+  max-width: 640px;
+  max-height: calc(100% - var(--mapbar) - 24px);
+  margin: 0 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wx { animation: tn-say 320ms var(--ease-spring); }
+}
+@media (min-width: 1000px) {
+  .wx {
+    right: 26px;
+    left: auto;
+    width: 500px;
+    margin: 0;
+  }
+}
+.wx-in {
+  padding: 18px 22px 16px;
+}
+.wx .tn-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  float: none;
+  margin: 0;
+}
+.wx-now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding-right: 46px;
+}
+.wx-now .wx-ic {
+  width: 68px;
+  height: 68px;
+}
+.wx h2 {
+  margin: 0;
+  font: 700 27px / 1.35 var(--font-serif);
+}
+.wx-tip {
+  margin: 2px 0 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.wx-day {
+  margin-top: 14px;
+}
+.wx-read {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0;
+}
+.wx-read output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.wx-read b {
+  font-weight: 700;
+}
+button.wx-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--marker);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+button.wx-play:hover {
+  background: #ffdc74;
+  color: var(--ink);
+}
+.wx-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wx-plot {
+  position: relative;
+  margin: 6px -4px 0;
+}
+.wx-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wx-night { fill: #e6ebf0; }
+.wx-bar { fill: #2f7fb8; }
+.wx-temp {
+  fill: none;
+  stroke: #d2522e;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wx-dot {
+  fill: #d2522e;
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+.wx :is(.wx-num, .wx-cap, .wx-tick) {
+  fill: var(--ink);
+  font: 700 16px / 1 var(--font-sans);
+  text-anchor: middle;
+}
+.wx :is(.wx-cap, .wx-tick) {
+  fill: #55645e;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wx :is(.wx-cap, .is-start) { text-anchor: start; }
+.wx .is-end { text-anchor: end; }
+.wx-axis {
+  fill: none;
+  stroke: #b9b29a;
+  stroke-width: 2;
+}
+.wx-nowline {
+  fill: none;
+  stroke: #a39d86;
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.wx-line {
+  position: absolute;
+  top: 4px;
+  bottom: 24px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+/* 把手：蓋在整張圖上，哪裡都可以拉 */
+.wx .wx-plot input[type="range"] {
+  position: absolute;
+  inset: 0 2px 18px;
+  width: calc(100% - 4px);
+  height: calc(100% - 18px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ew-resize;
+  outline: none;
+  touch-action: pan-y;
+}
+.wx-plot input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+.wx-plot input::-moz-range-track {
+  height: 100%;
+  background: none;
+}
+.wx-plot input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 32px;
+  height: 100%;
+  border: 0;
+  background: radial-gradient(circle at 50% calc(100% - 16px), #f7c93c 9.5px, var(--ink) 10px 13.5px, transparent 14px);
+}
+.wx-plot input::-moz-range-thumb {
+  width: 32px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle at 50% calc(100% - 16px), #f7c93c 9.5px, var(--ink) 10px 13.5px, transparent 14px);
+}
+.wx .wx-plot input[type="range"]:focus-visible {
+  outline: 4px solid var(--coral);
+  outline-offset: 2px;
+}
+/* 沒有氣溫的時候：太陽今天走的路 */
+.wx-sunlit { fill: #fdf0c4; }
+.wx-sunway,
+.wx-under,
+.wx-ground {
+  fill: none;
+  stroke: #e0a11b;
+  stroke-width: 3.500;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wx-under {
+  stroke: #9aa8b0;
+  stroke-width: 2.500;
+  stroke-dasharray: 1 7;
+}
+.wx-ground {
+  stroke: var(--ink);
+  stroke-width: 2.500;
+}
+.wx-orb :is(path, circle) {
+  fill: #f7c93c;
+  stroke: var(--ink);
+  stroke-width: 2.500;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wx-orb .is-moon { display: none; }
+.wx-orb.is-down .is-sun { display: none; }
+.wx-orb.is-down .is-moon { display: block; }
+/* 直線不要蓋住太陽 */
+.wx-day.is-empty .wx-line { z-index: 0; opacity: 0.28; }
+.wx-day.is-empty .wx-num {
+  paint-order: stroke;
+  stroke: #e6ebf0;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.wx-table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wx-hand {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+}
+.wx-hand p {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.wx-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wx-kinds button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 3px 6px 3px 4px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.wx-kinds button:hover {
+  background: #fff4cf;
+  color: var(--ink);
+}
+.wx-kinds button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--marker);
+}
+.wx-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+.wx-foot label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.wx-foot select {
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 4px 34px 4px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background-color: var(--sheet);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+.wx-foot button {
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.wx-foot button:hover {
+  background: #fff4cf;
+  color: var(--ink);
+}
+.wx-foot p {
+  flex-basis: 100%;
+  margin: 0;
+  color: #55645e;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.wx-foot a {
+  color: inherit;
+}
+@media (max-width: 460px) {
+  .wx { border-width: 3.5px; border-radius: 22px; }
+  .wx-in { padding: 12px 14px 12px; }
+  .wx-now { gap: 10px; }
+  .wx-now .wx-ic { width: 54px; height: 54px; }
+  .wx h2 { font-size: 23px; }
+  .wx-tip { font-size: 17px; }
+  .wx-kinds { gap: 6px; }
+  .wx-kinds button { flex-direction: column; gap: 0; min-height: 64px; font-size: 15px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .wx { top: 8px; right: 10px; bottom: calc(var(--mapbar) + 8px); left: auto; width: min(440px, 58%); max-height: none; }
+}
+/* 開著的時候：別的字和左右的按鈕先讓開 */
+.tn.has-wx .tn-go { visibility: hidden; }
+/* 窄的畫面：只佔下面一半多，上面看得到小鎮跟著變 */
+@media (max-width: 760px) {
+  .wx { max-height: min(62%, 470px); }
+  .tn.has-wx .tn-head { visibility: hidden; }
+}
+
+/* ---------- 3 平面的小鎮 ---------- */
+.tn-fall {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 var(--mapbar);
+  width: 100%;
+  height: calc(100% - var(--mapbar));
+  pointer-events: none;
+}
+.th .tn-fall {
+  inset: 0;
+  height: 100%;
+}
+.tn.is-live .tn-fall,
+.tn.is-live .tn-lid { display: none; }
+/* 一整片雲：上面掛一排圓圓的雲 */
+.tn-lid {
+  position: absolute;
+  z-index: 0;
+  top: -26px;
+  right: -60px;
+  left: -60px;
+  display: block;
+  height: 118px;
+  background:
+    radial-gradient(circle at 66px 24px, var(--lid, #eef2f3) 61px, var(--lid2, #c8d2d6) 62px 64.5px, transparent 65.5px) 0 0 / 132px 100% repeat-x,
+    radial-gradient(circle at 108px 8px, var(--lid, #eef2f3) 88px, var(--lid2, #c8d2d6) 89px 91.5px, transparent 92.5px) 58px 0 / 216px 100% repeat-x;
+  opacity: 0;
+  transform: translateY(-120px);
+  transition: opacity 900ms ease, transform 1200ms var(--ease);
+  pointer-events: none;
+}
+.tn:is([data-wx="grey"], [data-wx="drizzle"], [data-wx="rain"], [data-wx="storm"], [data-wx="snow"]) .tn-lid {
+  opacity: 1;
+  transform: none;
+}
+.tn[data-wx="rain"] { --lid: #cbd6db; --lid2: #a5b5bd; }
+.tn[data-wx="storm"] { --lid: #9aa9b5; --lid2: #72838f; }
+.tn[data-wx="snow"] { --lid: #edf3f6; --lid2: #c4d1d9; }
+.tn.is-night[data-wx] { --lid: #3a5468; --lid2: #26404f; }
+.tn.is-night[data-wx="storm"] { --lid: #2b4153; --lid2: #1b2f3e; }
+.tn[data-wx] :is(.tn-land, .tn-green, .tn-patch, .tn-road, .tn-path, .m0, .m1, .cl) { transition: fill 900ms ease; }
+.tn[data-wx]:not(.is-night):is([data-wx="grey"], [data-wx="drizzle"]) { --skyc: #d6dfe2; --sky-top: #bccad0; --cloud: #f3f6f6; --m0: #c3d3cd; --m1: #b1c6be; }
+.tn[data-wx="rain"]:not(.is-night) { --skyc: #b7c7cf; --sky-top: #94a9b4; --cloud: #dce5e8; --m0: #aabebb; --m1: #98b0ac; --land: #e7e3d2; --green: #b3ce9b; --road: #d9d1bb; }
+.tn[data-wx="storm"]:not(.is-night) { --skyc: #94a6b2; --sky-top: #6b7f8f; --cloud: #b9c5cc; --m0: #8fa5a6; --m1: #7d9496; --land: #d8d6c8; --green: #9dbb8a; --road: #c6bfab; }
+.tn[data-wx="fog"]:not(.is-night) { --skyc: #e6ecec; --sky-top: #dbe4e6; --cloud: #ffffff; --m0: #dde6e4; --m1: #d3dfdc; --land: #f3f0e4; --green: #dbe6cd; }
+.tn[data-wx="snow"]:not(.is-night) { --skyc: #dbe6ec; --sky-top: #c3d3dc; --cloud: #ffffff; --m0: #e4edf0; --m1: #d6e2e7; --land: #fbfdfd; --green: #eef5f1; --road: #e9ecea; }
+.tn.is-night:is([data-wx="rain"], [data-wx="storm"], [data-wx="drizzle"], [data-wx="grey"]) { --skyc: #1c3140; --sky-top: #142431; }
+/* 霧：由下往上淡淡一層 */
+.tn[data-wx="fog"]:not(.is-live) .tn-lid {
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: var(--mapbar);
+  left: 0;
+  height: auto;
+  background: linear-gradient(rgba(240, 245, 244, 0.35), rgba(240, 245, 244, 0.8) 52%, rgba(240, 245, 244, 0.42));
+  opacity: 1;
+  transform: none;
+}
+.th[data-wx="fog"]:not(.is-live) .tn-lid { bottom: 0; }
+.tn.is-night[data-wx="fog"]:not(.is-live) .tn-lid { opacity: 0.3; }
+/* 雲多的時候看不到太陽和月亮 */
+.tn:not(.is-live) :is(.tn-sun) { transition: opacity 700ms ease; }
+.tn:not(.is-live):is([data-wx="grey"], [data-wx="drizzle"], [data-wx="rain"], [data-wx="storm"], [data-wx="snow"], [data-wx="fog"]) .tn-sun { opacity: 0; }
+/* 雲蓋住了，晚上也看不到星星 */
+.tn:not(.is-live):is([data-wx="grey"], [data-wx="drizzle"], [data-wx="rain"], [data-wx="storm"], [data-wx="snow"], [data-wx="fog"]) :is(.tn-stars, .tn-far .st, .th-sky .st) { opacity: 0; }
+/* 下雨：說說撐傘 */
+.tn-umb { display: none; }
+.tn:is([data-wx="drizzle"], [data-wx="rain"], [data-wx="storm"]) .tn-umb { display: inline; }
+.tn-buddy svg { overflow: visible; }
+.tn-umbs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

@@ -128,13 +128,37 @@
       '<g class="wr wr-crown"><path class="wr-a" d="M64 13 62-5l10 8 10-12 10 12 10-8-2 18Z"/><circle class="wr-b" cx="82" cy="6" r="2.8"/><circle class="wr-c" cx="70.5" cy="8" r="2"/><circle class="wr-c" cx="93.5" cy="8" r="2"/></g>',
   };
   const WEAR_ORDER = ["glasses", "shades", "bowtie", "bow", "cap", "flower", "phones", "crown"];
-  function wearSVG(w) {
+  // 立體的樣子（js/look.js）：同一個位置換成算好的圖；現在是平面、或沒有那張圖，就照舊畫平的
+  const part = (name, dx, dy) => (L.Look ? L.Look.part(name, dx, dy) : "");
+  const LENS = [[56, 45], [84, 43]].map(([x, y]) => `<ellipse class="wr-glass" cx="${x}" cy="${y}" rx="10" ry="10"/><ellipse class="wr-gleam" cx="${x - 5.2}" cy="${y - 5}" rx="1.500" ry="3.600" transform="rotate(42 ${x - 5.2} ${y - 5})"/>`).join("");
+  function wearSVG(w, paper) {
     if (!w) return "";
     const ids = new Set(Object.values(w));
-    return WEAR_ORDER.filter((id) => ids.has(id)).map((id) => WEAR_SVG[id]).join("");
+    return WEAR_ORDER.filter((id) => ids.has(id))
+      .map((id) => {
+        const img = paper ? "" : part("wear-" + id);
+        return img ? `<g class="wr wr-${id}">${id === "glasses" ? LENS : ""}${img}</g>` : WEAR_SVG[id];
+      })
+      .join("");
   }
-  // wear：這一次要穿的（沒給就是現在學習的人穿的；給 null 是什麼都不穿）
-  function mascot(pose = "hello", label = "", wear) {
+  // 記在圖上的衣服（切換平面、立體時照著重畫）：cap,glasses
+  const wearList = (w) => (w ? WEAR_ORDER.filter((id) => Object.values(w).includes(id)).join(",") : "");
+  const wearFrom = (list) => (list ? Object.fromEntries(String(list).split(",").map((id, i) => [i, id])) : null);
+  // 說說旁邊的小東西在立體的零件裡叫什麼名字
+  const MS_EXTRA = { think: ["ms-dots", "ms-dots"], cheer: ["ms-spark", "ms-spark"], sleep: ["ms-z", "ms-z"], proud: ["ms-stamp", "ms-stamp"], aha: ["ms-bulb", "ms-bulb"], hello: ["ms-wave", "ms-wave"], curious: ["ms-q", "ms-q"] };
+  function mascotSolid(pose, wear) {
+    const body = part("body");
+    if (!body) return "";
+    const lips = { think: "mouth-think", sleep: "mouth-doze", curious: "mouth-hm" }[pose] || "mouth-smile";
+    const x = MS_EXTRA[pose];
+    return `<g class="ms-body">${body}${part("cheeks")}<g class="ms-eyes">${part(pose === "sleep" ? "eyes-lid" : "eyes-open")}</g>${part(lips)}</g>${wearSVG(wear)}${x ? `<g class="${x[0]}">${part(x[1])}</g>` : ""}`;
+  }
+  // 圖的裡面（切換平面、立體時只換裡面）：姿勢、衣服（cap,glasses）
+  function mascotIn(pose = "hello", worn = "") {
+    const wear = wearFrom(worn);
+    return mascotSolid(pose, wear) || mascotFlat(pose, wear);
+  }
+  function mascotFlat(pose, wear) {
     const eyes =
       pose === "sleep"
         ? '<path class="ms-lid" d="M50 46q6 5 12 0M78 44q6 5 12 0"/>'
@@ -160,12 +184,21 @@
       hello: '<path class="ms-wave" d="M126 30c5-4 9-4 12 0M124 40c6-2 10 0 12 4"/>',
       curious: '<path class="ms-q" d="M120 14a7 7 0 1 1 9 6.6c-1.4.5-2 1.4-2 3v1.6M127 31v.4"/>',
     }[pose] || "";
-    return `<svg class="mascot ms-${pose}" viewBox="-4 -10 150 130" role="img" aria-label="${label || "說說"}"${label ? "" : ' aria-hidden="true"'}><g class="ms-body"><path class="ms-shape" d="M38 12C70 6 100 6 116 14c14 8 16 44 8 58-8 14-34 18-62 18L40 108l4-20C24 86 12 76 10 58 8 34 16 16 38 12Z"/>${eyes}<ellipse class="ms-cheek" cx="47" cy="57" rx="7" ry="4"/><ellipse class="ms-cheek" cx="94" cy="55" rx="7" ry="4"/>${mouth}</g>${wearSVG(wear === undefined ? WEAR_NOW : wear)}${extra}</svg>`;
+    return `<g class="ms-body"><path class="ms-shape" d="M38 12C70 6 100 6 116 14c14 8 16 44 8 58-8 14-34 18-62 18L40 108l4-20C24 86 12 76 10 58 8 34 16 16 38 12Z"/>${eyes}<ellipse class="ms-cheek" cx="47" cy="57" rx="7" ry="4"/><ellipse class="ms-cheek" cx="94" cy="55" rx="7" ry="4"/>${mouth}</g>${wearSVG(wear, true)}${extra}`;
   }
+  // wear：這一次要穿的（沒給就是現在學習的人穿的；給 null 是什麼都不穿）
+  function mascot(pose = "hello", label = "", wear) {
+    const worn = wearList(wear === undefined ? WEAR_NOW : wear);
+    return `<svg class="mascot ms-${pose}" viewBox="-4 -10 150 130" role="img" aria-label="${label || "說說"}"${label ? "" : ' aria-hidden="true"'} data-fig="m" data-arg="${pose}|${worn}">${mascotIn(pose, worn)}</svg>`;
+  }
+
+  // 一定是平的說說：立體故事書是紙做的，他在書裡也是紙片
+  const mascotPaper = (pose = "hello", wear = WEAR_NOW) => `<svg class="mascot ms-${pose}" viewBox="-4 -10 150 130" aria-hidden="true">${mascotFlat(pose, wear)}</svg>`;
 
   // 小 AI（2026-11-24）：猜字遊戲和 AI 小旅行的小機器人。螢幕臉、天線燈泡、腮紅。
   // pose：idle（等你）、think（想一想、轉轉盤）、happy（猜對了）、oops（猜錯了）、cheer（贏了、舉手）、wave（打招呼）
-  function robot(pose = "idle", label = "") {
+  // 臉上的燈（眼睛、嘴巴）：平的、立體的都一樣，立體的多一圈光
+  function robotFace(pose) {
     const eyes = {
       idle: '<g class="rb-eyes"><rect x="44" y="44" width="9" height="14" rx="4.5"/><rect x="67" y="44" width="9" height="14" rx="4.5"/></g>',
       wave: '<g class="rb-eyes"><rect x="44" y="44" width="9" height="14" rx="4.5"/><rect x="67" y="44" width="9" height="14" rx="4.5"/></g>',
@@ -182,6 +215,19 @@
       cheer: '<path class="rb-grin" d="M51 61h18q-1 10-9 10t-9-10Z"/>',
       oops: '<path class="rb-mouth" d="M51 66q3-3.5 6 0t6 0 6 0"/>',
     }[pose] || "";
+    return { eyes, mouth };
+  }
+  function robotSolid(pose) {
+    const body = part("rb-body");
+    if (!body) return "";
+    const { eyes, mouth } = robotFace(pose);
+    const up = pose === "cheer" || pose === "wave";
+    const extra = { think: ["rb-dots", "rb-dots"], oops: ["rb-drop", "rb-drop"], cheer: ["rb-spark", "rb-spark2"], happy: ["rb-spark", "rb-spark1"] }[pose];
+    return `<g class="rb-all"><g class="rb-arm${pose === "cheer" ? " is-l" : ""}">${part(pose === "cheer" ? "rb-ul" : "rb-dl")}</g><g class="rb-arm${pose === "cheer" ? " is-r" : pose === "wave" ? " is-wave" : ""}">${part(up ? "rb-ur" : "rb-dr")}</g>${body}<g class="rb-glow">${eyes}${mouth}</g>${eyes}${mouth}<ellipse class="rb-cheek" cx="31" cy="79" rx="5" ry="3"/><ellipse class="rb-cheek" cx="89" cy="79" rx="5" ry="3"/></g>${extra ? `<g class="${extra[0]}">${part(extra[1])}</g>` : ""}`;
+  }
+  const robotIn = (pose = "idle") => robotSolid(pose) || robotFlat(pose);
+  function robotFlat(pose) {
+    const { eyes, mouth } = robotFace(pose);
     const arms =
       pose === "cheer"
         ? '<path class="rb-arm is-l" d="M34 99q-12-6-15-20"/><path class="rb-arm is-r" d="M86 99q12-6 15-20"/>'
@@ -194,8 +240,11 @@
       cheer: '<g class="rb-spark"><path d="M108 40c.6 3.8 2 5.2 5.8 5.8-3.8.6-5.2 2-5.8 5.8-.6-3.8-2-5.2-5.8-5.8 3.8-.6 5.2-2 5.8-5.8Z"/><path d="M12 38c.5 3 1.5 4 4.5 4.5-3 .5-4 1.5-4.5 4.5-.5-3-1.5-4-4.5-4.5 3-.5 4-1.5 4.5-4.5Z"/></g>',
       happy: '<g class="rb-spark"><path d="M108 40c.6 3.8 2 5.2 5.8 5.8-3.8.6-5.2 2-5.8 5.8-.6-3.8-2-5.2-5.8-5.8 3.8-.6 5.2-2 5.8-5.8Z"/></g>',
     }[pose] || "";
+    return `<g class="rb-all">${arms}<path class="rb-stem" d="M60 25V13"/><circle class="rb-bulb" cx="60" cy="9" r="5.5"/><rect class="rb-ear" x="13" y="46" width="10" height="20" rx="4"/><rect class="rb-ear" x="97" y="46" width="10" height="20" rx="4"/><rect class="rb-neck" x="52" y="84" width="16" height="9" rx="2"/><rect class="rb-body" x="34" y="91" width="52" height="25" rx="11"/><circle class="rb-light" cx="60" cy="103.5" r="4.5"/><rect class="rb-head" x="20" y="24" width="80" height="62" rx="21"/><path class="rb-shade" d="M20 64v1c0 11.6 9.4 21 21 21h38c11.6 0 21-9.4 21-21v-1c0 10-9.4 16-21 16H41c-11.6 0-21-6-21-16Z"/><rect class="rb-screen" x="30" y="34" width="60" height="40" rx="13"/>${eyes}${mouth}<ellipse class="rb-cheek" cx="31" cy="79" rx="5" ry="3"/><ellipse class="rb-cheek" cx="89" cy="79" rx="5" ry="3"/></g>${extra}`;
+  }
+  function robot(pose = "idle", label = "") {
     const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-    return `<svg class="robot rb-${pose}" viewBox="0 0 120 120" ${a11y} focusable="false"><g class="rb-all">${arms}<path class="rb-stem" d="M60 25V13"/><circle class="rb-bulb" cx="60" cy="9" r="5.5"/><rect class="rb-ear" x="13" y="46" width="10" height="20" rx="4"/><rect class="rb-ear" x="97" y="46" width="10" height="20" rx="4"/><rect class="rb-neck" x="52" y="84" width="16" height="9" rx="2"/><rect class="rb-body" x="34" y="91" width="52" height="25" rx="11"/><circle class="rb-light" cx="60" cy="103.5" r="4.5"/><rect class="rb-head" x="20" y="24" width="80" height="62" rx="21"/><path class="rb-shade" d="M20 64v1c0 11.6 9.4 21 21 21h38c11.6 0 21-9.4 21-21v-1c0 10-9.4 16-21 16H41c-11.6 0-21-6-21-16Z"/><rect class="rb-screen" x="30" y="34" width="60" height="40" rx="13"/>${eyes}${mouth}<ellipse class="rb-cheek" cx="31" cy="79" rx="5" ry="3"/><ellipse class="rb-cheek" cx="89" cy="79" rx="5" ry="3"/></g>${extra}</svg>`;
+    return `<svg class="robot rb-${pose}" viewBox="0 0 120 120" ${a11y} focusable="false" data-fig="r" data-arg="${pose}">${robotIn(pose)}</svg>`;
   }
 
   // 手繪裝飾
@@ -221,9 +270,13 @@
 
   // 老師的朱紅印章（例如「懂了」）
   // 獎牌（2026-11-27）：結果頁照成績給。kind：gold、silver、bronze；fresh 時掉下來、閃一下（動畫在 CSS）
+  function medalIn(kind = "gold") {
+    const img = part("medal-" + kind);
+    return img ? `${img}<path class="md-shine" d="M36 77q5-12 18-17"/>` : `<path class="md-strap is-l" d="M30 4h24l16 52H46Z"/><path class="md-strap is-r" d="M90 4H66L50 56h24Z"/><circle class="md-ring" cx="60" cy="90" r="40"/><circle class="md-disc" cx="60" cy="90" r="30"/><path class="md-star" d="m60 68 6.4 13 14.3 2.1-10.4 10.1 2.5 14.2L60 100.7l-12.8 6.7 2.5-14.2-10.4-10.1 14.3-2.1Z"/><path class="md-shine" d="M36 77q5-12 18-17"/>`;
+  }
   function medal(kind = "gold", label = "", fresh = true) {
     const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-    return `<svg class="medal md-${kind}${fresh ? " is-new" : ""}" viewBox="0 0 120 140" ${a11y} focusable="false"><path class="md-strap is-l" d="M30 4h24l16 52H46Z"/><path class="md-strap is-r" d="M90 4H66L50 56h24Z"/><circle class="md-ring" cx="60" cy="90" r="40"/><circle class="md-disc" cx="60" cy="90" r="30"/><path class="md-star" d="m60 68 6.4 13 14.3 2.1-10.4 10.1 2.5 14.2L60 100.7l-12.8 6.7 2.5-14.2-10.4-10.1 14.3-2.1Z"/><path class="md-shine" d="M36 77q5-12 18-17"/></svg>`;
+    return `<svg class="medal md-${kind}${fresh ? " is-new" : ""}" viewBox="0 0 120 140" ${a11y} focusable="false" data-fig="d" data-arg="${kind}">${medalIn(kind)}</svg>`;
   }
   const stamp = (text, sub = "") =>
     `<span class="stamp" aria-hidden="true"><span><b>${text}</b>${sub ? `<small>${sub}</small>` : ""}</span></span>`;
@@ -236,5 +289,5 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  L.Art = { icon, mascot, robot, doodle, logo, tone, ring, stamp, medal, setWear, wearing, wearSVG, ICONS: Object.keys(ICONS) };
+  L.Art = { icon, mascot, mascotPaper, mascotIn, robot, robotIn, medalIn, wearList, doodle, logo, tone, ring, stamp, medal, setWear, wearing, wearSVG, ICONS: Object.keys(ICONS) };
 })(typeof window !== "undefined" ? window : globalThis);

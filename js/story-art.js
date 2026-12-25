@@ -218,13 +218,13 @@
     const [l, q, x] = pose.split(",");
     if (l) o.l = l;
     if (q) o.r = q;
-    if (x === "run") o.run = 1;
-    if (x && x !== "run") o.tilt = Number(x);
+    if (x === "run" || x === "sit") o[x] = 1;
+    else if (x) o.tilt = Number(x);
     if (hold) {
       const [what, size, where] = hold.split("@");
       o.hold = [PROP[what] ? PROP[what]() : what, Number(size || 40), where === "both" ? "both" : where === "l"];
     }
-    return figure(o);
+    return (o.robe ? L.StoryArt.robe : figure)(o); // 古時候的人穿長袍（js/story-art-3.js）
   };
 
   // ---------- 動物（站著的） ----------
@@ -374,7 +374,7 @@
   // 說說自己也可以站進書裡（顏色寫死，因為貼圖裡用不到網頁的樣式）
   const BUDDY = `.ms-shape{fill:${PAPER};stroke:${INK};stroke-width:3.2;stroke-linejoin:round}.ms-eyes ellipse,.ms-o{fill:${INK}}.ms-shine{fill:#fff}.ms-lid,.ms-mouth{fill:none;stroke:${INK};stroke-width:3.2;stroke-linecap:round}.ms-cheek{fill:#f0a482;opacity:.75}.ms-dots circle{fill:#8dbcb0}.ms-spark path,.ms-bulb path{fill:#f5c84c;stroke:${INK};stroke-width:2;stroke-linejoin:round}.ms-stamp circle{fill:#d2522e}.ms-stamp path{fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}.ms-z path,.ms-wave,.ms-q{fill:none;stroke:#3a8174;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}`;
   const buddy = (pose) => {
-    const s = L.Art.mascot(pose),
+    const s = L.Art.mascotPaper(pose),
       vb = /viewBox="([-\d. ]+)"/.exec(s)[1],
       [, , w, h] = vb.split(" ").map(Number);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="${vb}"><style>${BUDDY}</style>${s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`;
@@ -396,7 +396,7 @@
   const put = (name, cx, by, h) => {
     const a = get(name);
     if (!a) return "";
-    if (a.src.svg) return `<g transform="translate(${n1(cx - h * 0.58)} ${n1(by - h)}) scale(${n1((h / 130) * 100) / 100})">${L.Art.mascot(name.split(":")[1] || "hello").replace(/^<svg[^>]*>/, '<g class="mascot">').replace(/<\/svg>$/, "</g>")}</g>`;
+    if (a.src.svg) return `<g transform="translate(${n1(cx - h * 0.58)} ${n1(by - h)}) scale(${n1((h / 130) * 100) / 100})">${L.Art.mascotPaper(name.split(":")[1] || "hello").replace(/^<svg[^>]*>/, '<g class="mascot">').replace(/<\/svg>$/, "</g>")}</g>`;
     if (a.src.kp !== undefined) return `<g class="tn">${pic(name, cx, by, h)}</g>`;
     return `<g class="tn" transform="translate(${n1(cx)} ${n1(by)}) scale(${n1((h / tall(name)) * 100) / 100})">${a.src.tn}</g>`;
   };
@@ -406,11 +406,12 @@
     const b = name.split(":");
     if (TALL[b[0]]) return TALL[b[0]][b[1]] || TALL[b[0]][""] || TALL[b[0]];
     if (b[0] === "who") {
-      const s = SIZE[(CAST[b[1]] || {}).age || "kid"];
-      return s.leg + s.tor + 62;
+      const o = CAST[b[1]] || {},
+        s = SIZE[o.age || (o.robe ? "adult" : "kid")];
+      return ((b[3] || "").endsWith(",sit") ? 15 : s.leg) + s.tor + 62;
     }
     const ys = [...(get(name).src.tn || "").matchAll(/(?:cy|y)="(-?[\d.]+)"/g)].map((q) => -Number(q[1]));
     return Math.max(120, ...ys.filter((v) => v < 330));
   };
-  L.StoryArt = { BUDDY, get, put, tall, TALL, figure, CAST, PROP, FACE, HAT, who, beast, cloudy, line, tube, G };
+  L.StoryArt = { BUDDY, get, put, tall, TALL, figure, CAST, PROP, FACE, HAIR, HAT, who, beast, cloudy, line, tube, G };
 })(typeof window !== "undefined" ? window : globalThis);

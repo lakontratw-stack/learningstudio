@@ -65,6 +65,7 @@
     // 鉛筆寫字
     pencil: () => Array.from({ length: 5 }, (_, i) => [i * 0.11, "tick", 1500 + (i % 3) * 260, 0.07]),
     chalk: () => Array.from({ length: 6 }, (_, i) => [i * 0.16, "tick", 3000 - (i % 2) * 500, 0.16]),
+    thunder: () => [[0.7, "rumble", 74, 0.34], [1.15, "rumble", 58, 0.26], [1.9, "rumble", 48, 0.16]], // 小鎮打雷：先看到光，過一下才聽到
     rain: () => Array.from({ length: 14 }, (_, i) => [i * 0.07 + (i % 3) * 0.02, "tick", 2600 - (i % 5) * 260, 0.07]),
   };
   const NAMES = Object.keys(SCORE);
@@ -154,6 +155,26 @@
       hiss(420, 1, t, 0.05, v * 0.35);
     },
     steam: (_, t, v) => hiss(520, 0.7, t, 0.16, v, 260),
+    // 遠遠的雷：低低的一陣
+    rumble(f, t, v) {
+      const s = ac.createBufferSource(),
+        b = ac.createBiquadFilter(),
+        a = ac.createGain();
+      s.buffer = noise;
+      s.loop = true;
+      b.type = "lowpass";
+      b.Q.value = 0.7;
+      b.frequency.setValueAtTime(f * 3.2, t);
+      b.frequency.exponentialRampToValueAtTime(f, t + 1.7);
+      a.gain.setValueAtTime(0.0001, t);
+      a.gain.exponentialRampToValueAtTime(v, t + 0.16);
+      a.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+      s.connect(b);
+      b.connect(a);
+      a.connect(out);
+      s.start(t, Math.random() * 0.5);
+      s.stop(t + 2);
+    },
     // 拍手：兩聲很近的短雜音，悶悶的尾巴
     clap(f, t, v) {
       hiss(f, 1.1, t, 0.022, v * 1.1);

@@ -36,6 +36,28 @@
 .th-sky .st { fill: #fdf0c0; opacity: 0; }
 .th.is-night .th-sky .st { opacity: 0.85; }
 .th.is-night .th-sky .cl { opacity: 0.6; }
+.th .tn-gl {
+  inset: 0;
+  height: 100%;
+}
+/* 小字後面有山、有雲：旁邊暈開一點，讀起來才清楚 */
+.th.is-live :is(.today-date, .lead) {
+  text-shadow: 0 0 9px rgba(255, 253, 246, 0.75), 0 0 3px rgba(255, 253, 246, 0.55);
+}
+.th.is-live:is(.is-night, .is-dim) :is(.today-date, .lead) {
+  text-shadow: 0 0 9px rgba(10, 28, 44, 0.75), 0 0 3px rgba(10, 28, 44, 0.6);
+}
+.th.is-live .th-world,
+.th.is-live .th-light {
+  visibility: hidden;
+}
+/* 立體的正在準備：先只有天空 */
+.th.is-solid:not(.is-live) .th-world {
+  opacity: 0;
+}
+.th-world {
+  transition: opacity 300ms ease;
+}
 .th-light {
   position: absolute;
   inset: 0;
@@ -97,8 +119,8 @@
 }
 .th-hello .th-who:hover { background: #f7c93c; }
 .th-hello .th-who .icon { width: 22px; height: 22px; }
-.th.is-night .th-hello,
-.th.is-night .th-hello :is(.today-date, .greet, .lead) {
+.th:is(.is-night, .is-dim) .th-hello,
+.th:is(.is-night, .is-dim) .th-hello :is(.today-date, .greet, .lead) {
   color: #fdf8ea;
 }
 /* 說說想不通的問題 */
@@ -125,10 +147,12 @@
   border: solid transparent;
   border-top-color: var(--ink);
   border-width: 22px 15px 0;
-  transform: translateX(-50%) skewX(-10deg);
+  transform: translateX(-50%) skewX(var(--lean, -10deg));
+  transform-origin: 50% 0;
 }
 .th-say::after {
   margin-top: -6px;
+  transform-origin: 50% 6px;
   border-top-color: var(--sheet);
   border-width: 18px 11px 0;
   transition: border-color 160ms;

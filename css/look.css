@@ -1,0 +1,435 @@
+/* 平面／立體（2026-12-25，js/look.js）
+   選了立體：會按的、會拿的東西有厚度（按鈕、字母格、說說、獎牌、貼紙）；要讀的字、選項、圖表、卡片維持平的紙。
+   光從左上角來。每一顆的顏色是 --sd-c（正面）、--sd-s（側面），厚度是 --sd-h。按下去會沉。
+   所有立體的規則都寫在 [data-look="3d"] 底下：沒有選立體的人，畫面一點都不會變。 */
+
+/* ---------- 0 「今天」：還沒選過的人，自己挑一種 ---------- */
+.lk-offer {
+  position: fixed;
+  z-index: 58;
+  right: 16px;
+  bottom: calc(var(--bar-h, 0px) + 20px + env(safe-area-inset-bottom));
+  left: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px clamp(16px, 2.6vw, 34px);
+  width: fit-content;
+  max-width: min(820px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 18px 18px 18px 30px;
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  background: #cfe3b4;
+  color: var(--ink);
+  box-shadow: 0 14px 30px -10px rgba(16, 48, 44, 0.45);
+}
+button.lk-later {
+  align-self: start;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  button.lk-later:hover:not(:disabled) { background: rgba(16, 48, 44, 0.1); color: var(--ink); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lk-offer { animation: lk-up 620ms var(--ease-spring) 500ms backwards; }
+}
+@keyframes lk-up { from { opacity: 0; transform: translateY(60px); } }
+.lk-offer h2 {
+  margin: 0 0 4px;
+  font: 900 clamp(25px, 2.3vw, 34px) / 1.35 var(--font-serif);
+}
+.lk-offer p {
+  margin: 0;
+  font-size: 17px;
+}
+.lk-picks {
+  display: grid;
+  grid-template-columns: repeat(2, 186px);
+  gap: 14px;
+}
+button.lk-pick {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 12px 12px;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+}
+button.lk-pick b {
+  font: 900 23px / 1.3 var(--font-serif);
+}
+@media (hover: hover) {
+  button.lk-pick:hover:not(:disabled) {
+    background: #fff4cf;
+    color: var(--ink);
+  }
+}
+.lk-demo {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 6px;
+  justify-content: center;
+}
+.lk-face {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 132px;
+  height: 108px;
+}
+.lk-demo i {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border-bottom: 5px solid var(--ink);
+  border-radius: 7px 7px 4px 4px;
+  background: #cfe3b4;
+  font: 700 22px / 1 var(--font-en);
+}
+.is-3d .lk-demo i {
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(#ebf8d6, #cfe9ae 52%, #c0de9b);
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.9), inset 0 -3px 4px rgba(80, 120, 45, 0.18), 0 5px 0 #90ba69, 0 11px 8px -3px rgba(16, 48, 44, 0.34);
+  transform: translateY(-3px);
+}
+.lk-offer:not(.is-ready) .is-3d .lk-demo { opacity: 0.4; }
+@media (max-width: 760px) {
+  .lk-offer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 14px 14px 16px 20px; }
+  .lk-offer h2 { font-size: 24px; }
+  .lk-offer p { font-size: 15px; }
+  .lk-picks { grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  button.lk-pick { padding: 8px 6px 8px; }
+  .lk-face { width: 104px; height: 85px; }
+}
+
+/* ---------- 1 說說、小機器人、獎牌（圖在 js/solid-pics.js） ---------- */
+/* 眼鏡的鏡片：淡淡的反光 */
+.wr-glass { fill: rgba(200, 226, 240, 0.16); }
+.wr-gleam { fill: rgba(255, 255, 255, 0.85); }
+/* 小機器人的眼睛、嘴巴是螢幕上的燈：外面多一圈光 */
+.rb-glow { opacity: 0.32; }
+.rb-glow :is(rect, .rb-grin) { stroke: #8fe0cc; stroke-width: 4.5; stroke-linejoin: round; }
+.rb-glow .rb-line path { stroke-width: 9; }
+.rb-glow path.rb-mouth { stroke-width: 7.5; }
+:root[data-look="3d"] .rb-wave .is-wave { transform-box: view-box; transform-origin: 86px 99px; }
+:root[data-look="3d"] .medal .md-shine { stroke-width: 3; opacity: 0.55; }
+/* 原來的動作有的從某一點轉：圖比線條大一圈，把那一點寫清楚 */
+:root[data-look="3d"] .is-new .jy-flag .flag,
+:root[data-look="3d"] .is-new .jy-horn .roll { transform-box: view-box; }
+:root[data-look="3d"] .is-new .jy-flag .flag { transform-origin: 0 14px; }
+:root[data-look="3d"] .is-new .jy-horn .roll { transform-origin: 8px 0; }
+/* 大人的手已經算成另一面，不用再翻 */
+:root[data-look="3d"] .bh.is-flip:has(image) { transform: none; }
+/* 旁邊飛出來的星星 */
+:root[data-look="3d"] .fx-sparks i {
+  clip-path: none;
+  background: var(--sd-spark, none) center / contain no-repeat !important;
+}
+:root[data-look="3d"] .fx-rise i {
+  border: 0;
+  background: radial-gradient(circle at 34% 30%, #fff 0 12%, rgba(255, 255, 255, 0.55) 26%, color-mix(in srgb, var(--k, #5d9fc0) 62%, #fff) 72%, var(--k, #5d9fc0));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lk-pop :is(svg[data-fig]) { animation: lk-pop 620ms var(--ease-spring) backwards; transform-box: border-box; transform-origin: 50% 80%; }
+}
+@keyframes lk-pop { from { transform: scale(0.82, 0.7); } 55% { transform: scale(1.06, 1.08); } }
+
+/* ---------- 2 按鈕：一顆一顆有厚度 ---------- */
+/* 顏色和厚度（寫在 :where 裡，下面哪一種要換，直接再寫一次就好） */
+:where(:root[data-look="3d"] body:not([data-mode="parent"])) :where(
+    .button:not(.quiet),
+    button:is(.big, .secondary, .danger, .speak, .icon-btn):not(.quiet),
+    .actions > button:not(.quiet),
+    .sheet-actions > button:not(.quiet),
+    button:is(.br-go, .br-check, .br-flip, .br-level, .lp-play, .lp-skip, .shadow-rec, .shadow-play, .lt-tile, .ck-tile, .br-tile, .br-chip, .br-stagebtn),
+    .stage-next > button,
+    .un-next > :is(button, a),
+    .wq-two button,
+    .mm-modes button[aria-pressed="true"],
+    .un-wk button,
+    :is(.tt-home, .tt-say, .tt-round, .tt-slow),
+    :is(.tt-opt, .tt-tile, .tt-cell, .is-tot button.br-opt),
+    a.gm-back,
+    a.tour-dot,
+    .th-say i,
+    .sk-btn,
+    .tn-b,
+    .wx-chip,
+    .wx-play,
+    .th-start,
+    .th-go,
+    .th-who,
+    button.jy-fam,
+    button.jf-x,
+    .quiz-close,
+    .student-chip,
+    .rd-dock button
+  ) {
+  --sd-c: var(--btn-bg, #f7c93c);
+  --sd-s: color-mix(in oklab, var(--sd-c) 72%, #5a3600);
+  --sd-h: 7px;
+  --sd-g: 0.55; /* 上面那道反光 */
+}
+/* 白色的：側面是暖暖的灰，不要變成咖啡色 */
+[data-look="3d"] :is(.secondary, .speak, .icon-btn, .danger, .br-level, .br-tile, .br-chip, .br-stagebtn, .wx-chip, .th-go, .th-who, .jy-fam, .jf-x, .quiz-close, .student-chip, .rd-dock button, .sk-btn[data-far], .tn-b.is-soft, .gm-back, .tour-dot, .un-wk button) { --sd-s: #cbc4b0; }
+/* 顏色不是用 --btn-bg 寫的 */
+[data-look="3d"] :is(.th-start, .sk-btn, .tn-b, .wx-play) { --sd-c: #f8cb3f; }
+[data-look="3d"] :is(.wx-chip, .wx-play) { --sd-h: 5px; }
+[data-look="3d"] :is(.wx-chip, .th-go, .th-who, .jy-fam, .jf-x, .quiz-close, .student-chip, .rd-dock button, .sk-btn[data-far], .tn-b.is-soft, .speak, .gm-back, .tour-dot, .un-wk button) { --sd-c: #fffdf8; }
+[data-look="3d"] :is(.tt-home, .tt-say, .tt-round, .tt-slow) { --sd-c: #fffdf8; --sd-s: #cbc4b0; --sd-h: 7px; }
+[data-look="3d"] .tt-leaf.is-fwd { --sd-c: #de5c3c; --sd-s: #9c3218; --sd-g: 0.34; }
+[data-look="3d"] :where(.tt-opt, .tt-tile, .tt-cell, .is-tot button.br-opt) { --sd-c: var(--c, #fffdf8); --sd-s: color-mix(in oklab, var(--sd-c) 66%, #6b5a3a); --sd-h: 10px; --sd-g: 0.42; }
+[data-look="3d"] .th-say i { --sd-c: #1c4a43; --sd-s: #0a2522; --sd-g: 0.2; }
+[data-look="3d"] .tour-dot.is-done { --sd-c: #9ccf9b; --sd-s: #5f9a5e; }
+[data-look="3d"] .tour-dot.is-now { --sd-c: #f7c93c; --sd-s: #b98412; }
+/* 滑鼠移上去換成墨色的 */
+@media (hover: hover) {
+  [data-look="3d"] .wq-two button:hover:not(:disabled),
+  [data-look="3d"] .wq-card.is-def:not(:has(.wq-two button:hover)):hover .wq-two button:first-child { --sd-c: #1c4a43; --sd-s: #0a2522; --sd-g: 0.2; }
+  [data-look="3d"] :is(.secondary, .speak, .icon-btn, .rd-dock button, .student-chip, .quiz-close, .th-who, .th-go, .gm-back, .br-level, .br-chip, .un-wk button, .jy-fam):hover { --sd-c: #fff6d6; }
+}
+/* 小的薄一點，大的厚一點 */
+[data-look="3d"] :is(.small, .speak, .icon-btn, .br-level, .br-chip, .th-who, .quiz-close, .lt-tile, .ck-tile, .tour-dot, .un-wk button, .wq-two button, .th-say i) { --sd-h: 5px; }
+[data-look="3d"] :is(.rd-dock button, .student-chip, .gm-back, .mm-modes button) { --sd-h: 4px; }
+[data-look="3d"] :is(.th-start, .br-tile) { --sd-h: 9px; }
+[data-look="3d"] :is(.button, button):is(:disabled, [aria-disabled="true"]) { --sd-h: 3px; }
+
+:root[data-look="3d"] body:not([data-mode="parent"]) :is(
+    .button:not(.quiet),
+    button:is(.big, .secondary, .danger, .speak, .icon-btn):not(.quiet),
+    .actions > button:not(.quiet),
+    .sheet-actions > button:not(.quiet),
+    button:is(.br-go, .br-check, .br-flip, .br-level, .lp-play, .lp-skip, .shadow-rec, .shadow-play, .lt-tile, .ck-tile, .br-tile, .br-chip, .br-stagebtn),
+    .stage-next > button,
+    .un-next > :is(button, a),
+    .wq-two button,
+    .mm-modes button[aria-pressed="true"],
+    .un-wk button,
+    :is(.tt-home, .tt-say, .tt-round, .tt-slow),
+    :is(.tt-opt, .tt-tile, .tt-cell, .is-tot button.br-opt),
+    a.gm-back,
+    a.tour-dot,
+    .th-say i,
+    .sk-btn,
+    .tn-b,
+    .wx-chip,
+    .wx-play,
+    .th-start,
+    .th-go,
+    .th-who,
+    button.jy-fam,
+    button.jf-x,
+    .quiz-close,
+    .student-chip,
+    .rd-dock button
+  ) {
+  border-color: transparent !important;
+  background:
+    linear-gradient(rgba(255, 255, 255, var(--sd-g)), rgba(255, 255, 255, 0) 48%, rgba(120, 70, 0, 0.09)) border-box,
+    var(--sd-c) border-box !important;
+  box-shadow:
+    inset 0 2.5px 1px rgba(255, 255, 255, calc(var(--sd-g) * 1.42)),
+    inset 0 -4px 5px rgba(110, 60, 0, 0.15),
+    0 0 0 1px color-mix(in oklab, var(--sd-s) 62%, transparent),
+    0 var(--sd-h) 0 var(--sd-s),
+    0 calc(var(--sd-h) + 1px) 0 0.5px color-mix(in oklab, var(--sd-s) 84%, #000),
+    0 calc(var(--sd-h) * 2 + 2px) 11px -4px rgba(16, 48, 44, 0.36) !important;
+  transform: translateY(calc(var(--sd-h) * -0.6));
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease), background-color 160ms;
+}
+/* 按下去：沉到底 */
+:root[data-look="3d"] body:not([data-mode="parent"]) :is(
+    .button:not(.quiet),
+    button:is(.big, .secondary, .danger, .speak, .icon-btn):not(.quiet),
+    .actions > button:not(.quiet),
+    .sheet-actions > button:not(.quiet),
+    button:is(.br-go, .br-check, .br-flip, .br-level, .lp-play, .lp-skip, .shadow-rec, .shadow-play, .lt-tile, .ck-tile, .br-tile, .br-chip, .br-stagebtn),
+    .stage-next > button,
+    .un-next > :is(button, a),
+    .wq-two button,
+    .mm-modes button[aria-pressed="true"],
+    .un-wk button,
+    :is(.tt-home, .tt-say, .tt-round, .tt-slow),
+    :is(.tt-opt, .tt-tile, .tt-cell, .is-tot button.br-opt),
+    a.gm-back,
+    a.tour-dot,
+    .th-say i,
+    .sk-btn,
+    .tn-b,
+    .wx-chip,
+    .wx-play,
+    .th-start,
+    .th-go,
+    .th-who,
+    button.jy-fam,
+    button.jf-x,
+    .quiz-close,
+    .student-chip,
+    .rd-dock button
+  ):active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 3px rgba(110, 60, 0, 0.12),
+    0 1.5px 0 var(--sd-s),
+    0 3px 5px -1px rgba(16, 48, 44, 0.4) !important;
+  transform: translateY(calc(var(--sd-h) * 0.3));
+}
+/* 選著的：按下去的樣子 */
+:root[data-look="3d"] body:not([data-mode="parent"]) :is(:is(.br-chip, .br-stagebtn, .rd-dock button, .mm-modes button)[aria-pressed="true"], .un-wk button[aria-checked="true"]) {
+  --sd-c: #f7c93c;
+  --sd-s: #b98412;
+  color: var(--ink);
+  box-shadow: inset 0 3px 5px rgba(120, 70, 0, 0.38), inset 0 -1.5px 0 rgba(255, 255, 255, 0.6), 0 1.5px 0 var(--sd-s) !important;
+  transform: translateY(1px);
+}
+
+/* ---------- 3 念給我聽、注音、計算紙：一鍵一顆 ---------- */
+:root[data-look="3d"] body:not([data-mode="parent"]) .rd-dock {
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+:root[data-look="3d"] body:not([data-mode="parent"]) .rd-dock button { border: 0; border-radius: 16px; }
+:root[data-look="3d"] body:not([data-mode="parent"]) .rd-dock.in-bar { gap: 5px; }
+:root[data-look="3d"] body:not([data-mode="parent"]) .rd-dock.in-bar button { border-radius: 13px; }
+
+/* 一排小按鈕換行的時候：兩行中間留得下側面 */
+:root[data-look="3d"] :is(.tok-try, .lt-bank, .ck-tiles) { row-gap: 14px; }
+
+/* ---------- 4 字母格：一塊一塊的積木；空的格子是凹下去的洞 ---------- */
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells i:not(.is-fixed) {
+  --sd-c: #e4dcc6;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sd-c);
+  box-shadow: inset 0 4px 6px rgba(60, 40, 0, 0.3), inset 0 -1.5px 0 rgba(255, 255, 255, 0.75);
+}
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-box:focus-within .df-cells .is-now {
+  --sd-c: #fff0bf;
+  box-shadow: inset 0 4px 6px rgba(120, 70, 0, 0.28), inset 0 -5px 0 #d63a2a;
+}
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells i:is(.is-in, .is-give, .is-miss):not(.is-fixed),
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells:is(.is-ok, .is-no) i:not(.is-fixed),
+:root[data-look="3d"] body:not([data-mode="parent"]) button.lt-slot:is(.is-full, .is-lock, .is-right, .is-shown) {
+  --sd-c: #fffdf6;
+  --sd-s: #cbc4b0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 52%, rgba(60, 70, 20, 0.08)),
+    var(--sd-c);
+  box-shadow:
+    inset 0 2.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -4px 5px rgba(60, 60, 20, 0.14),
+    0 0 0 1px color-mix(in oklab, var(--sd-s) 62%, transparent),
+    0 6px 0 var(--sd-s),
+    0 7px 0 0.5px color-mix(in oklab, var(--sd-s) 84%, #000),
+    0 14px 10px -4px rgba(16, 48, 44, 0.34);
+  transform: translateY(-4px);
+}
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells i.is-give:not(.is-fixed) { --sd-c: #fbdc7c; --sd-s: #c99a2e; }
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells.is-ok i:not(.is-fixed),
+:root[data-look="3d"] body:not([data-mode="parent"]) button.lt-slot.is-right { --sd-c: #cfe8ae; --sd-s: #8fb968; }
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells.is-no i:not(.is-fixed) { --sd-c: #f1ead8; }
+:root[data-look="3d"] body:not([data-mode="parent"]) .df-cells.is-no i.is-miss:not(.is-fixed) { --sd-c: #fbd5c9; --sd-s: #d98a74; }
+/* 字母、字塊：拿走以後留一個洞 */
+:root[data-look="3d"] body:not([data-mode="parent"]) :is(button.lt-tile, button.ck-tile):disabled {
+  border-color: transparent !important;
+  background: rgba(16, 48, 44, 0.07) !important;
+  box-shadow: inset 0 3px 5px rgba(60, 40, 0, 0.24), inset 0 -1.5px 0 rgba(255, 255, 255, 0.7) !important;
+  opacity: 0.6;
+  transform: none;
+}
+:root[data-look="3d"] body:not([data-mode="parent"]) button.lt-slot { border-color: transparent; }
+:root[data-look="3d"] body:not([data-mode="parent"]) button.lt-slot:not(.is-full, .is-lock, .is-right, .is-shown) {
+  background: #e4dcc6;
+  box-shadow: inset 0 4px 6px rgba(60, 40, 0, 0.3), inset 0 -1.5px 0 rgba(255, 255, 255, 0.75);
+}
+/* 記憶的磚：亮起來、按對、按錯 */
+:root[data-look="3d"] body:not([data-mode="parent"]) button.br-tile.is-lit { --sd-s: #c08a14; }
+:root[data-look="3d"] body:not([data-mode="parent"]) button.br-tile.is-tap { --sd-s: #5f9a5e; }
+:root[data-look="3d"] body:not([data-mode="parent"]) button.br-tile.is-miss { --sd-s: #b3543d; }
+
+/* ---------- 5 進度：一條水管，裡面是黃色的 ---------- */
+:root[data-look="3d"] body:not([data-mode="parent"], [data-theme="night"]) .quiz-progress {
+  border: 0;
+  background: linear-gradient(#dde4da, #fffef8 72%);
+  box-shadow: inset 0 4px 5px rgba(16, 48, 44, 0.32), 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+:root[data-look="3d"] body:not([data-mode="parent"], [data-theme="night"]) .quiz-progress > span {
+  border-radius: 99px;
+  background: linear-gradient(#ffe488, #f9c932 45%, #efb216);
+  box-shadow: inset 0 3px 1px rgba(255, 255, 255, 0.75), inset 0 -3px 3px rgba(190, 110, 0, 0.25), 2px 0 4px rgba(16, 48, 44, 0.25);
+}
+
+/* ---------- 6 開關：一顆會滑的鈕 ---------- */
+:root[data-look="3d"] .who-switch i {
+  border-color: transparent;
+  background: linear-gradient(#d3dacf, #eef1ea) border-box;
+  box-shadow: inset 0 3px 5px rgba(16, 48, 44, 0.34), 0 1.5px 0 rgba(255, 255, 255, 0.8);
+}
+:root[data-look="3d"] .who-switch i::after {
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(#fff, #ece6d6);
+  box-shadow: inset 0 1.5px 1px #fff, 0 2.5px 0 #bdb6a1, 0 5px 5px -1px rgba(16, 48, 44, 0.45);
+}
+:root[data-look="3d"] .who-switch[aria-checked="true"] i { background: linear-gradient(#eab01c, #ffd657) border-box; }
+
+/* ---------- 7 晚上：亮的地方收一點 ---------- */
+:root[data-look="3d"] body[data-theme="night"] :is(.mascot, .jy, .robot, .medal) image { filter: brightness(0.94); }
+
+/* ---------- 8 大圖版：圖是一塊一塊的積木 ---------- */
+[data-look="3d"] .tt-cell { --sd-h: 7px; }
+[data-look="3d"] .is-tot button.br-tile { --sd-s: color-mix(in oklab, var(--sd-c) 66%, #2c1b4d); --sd-h: 10px; }
+[data-look="3d"] .is-tot button.br-tile.is-lit { --sd-s: #b98412; }
+[data-look="3d"] .is-tot button.br-tile.is-tap { --sd-s: #5f9a5e; }
+[data-look="3d"] :is(.tt-tile.is-films, .tt-tile.is-film) { --sd-c: #24506d; --sd-s: #0f2c40; --sd-g: 0.16; }
+[data-look="3d"] :is(.tt-opt.is-yes, .tt-meet .tt-opt.is-on, .is-tot button.br-opt:is([aria-pressed="true"], .is-right)) { --sd-c: #fffdf8; --sd-s: #cbc4b0; }
+[data-look="3d"] .tt-opt.is-same { --sd-c: #cfe2c8; }
+[data-look="3d"] :is(.tt-round.is-big, .is-tot :is(.br-next, .br-check, .br-go)) { --sd-c: #f8cb3f; --sd-s: #b98412; --sd-h: 9px; }
+[data-look="3d"] .is-tot :is(.br-flip, .br-hint) { --sd-c: #fffdf8; --sd-s: #cbc4b0; }
+:root[data-look="3d"] :is(.tt-opt, .is-tot button.br-opt) {
+  transition: opacity 260ms ease, scale 260ms var(--ease), transform 110ms var(--ease), box-shadow 110ms var(--ease) !important;
+}
+/* 外面那一圈（下一個是這個、選了這個、答對的那個）：連側面一起圈 */
+[data-look="3d"] .tt-tile.is-next { --sd-r: 7px; --sd-rc: #fffdf8; }
+[data-look="3d"] :is(.tt-opt.is-hint, .tt-meet .tt-opt.is-on, .is-tot button.br-opt[aria-pressed="true"]) { --sd-r: 7px; --sd-rc: #f7c93c; }
+[data-look="3d"] .is-tot button.br-opt.is-right { --sd-r: 7px; --sd-rc: #58a657; }
+:root[data-look="3d"] body:not([data-mode="parent"]) :is(.tt-tile.is-next, .tt-opt.is-hint, .tt-meet .tt-opt.is-on, .is-tot button.br-opt:is([aria-pressed="true"], .is-right)) {
+  box-shadow:
+    inset 0 2.5px 1px rgba(255, 255, 255, calc(var(--sd-g) * 1.42)),
+    inset 0 -4px 5px rgba(110, 60, 0, 0.15),
+    0 var(--sd-h) 0 var(--sd-s),
+    0 0 0 var(--sd-r) var(--sd-rc),
+    0 var(--sd-h) 0 var(--sd-r) var(--sd-rc),
+    0 calc(var(--sd-h) * 2 + 6px) 14px 0 rgba(16, 48, 44, 0.3) !important;
+}
+/* 輕輕跳一下：從浮起來的地方跳，不是從紙上跳 */
+:root[data-look="3d"] :is(.tt-tile.is-next, .tt-opt.is-hint, .tt-round.is-big, .is-tot :is(.br-next, .br-go)) { animation-name: sd-hop; }
+@keyframes sd-hop { 50% { translate: 0 -6px; } }
+
+/* 減少動態：一樣有厚度，只是不會彈 */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="3d"] body * { transition-duration: 0ms; }
+}

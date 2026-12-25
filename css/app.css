@@ -30,6 +30,15 @@
   font-display: swap;
   unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
 }
+/* 前兩個檔沒有的字（2026-12-25：剡、歆、郗、顗這些《世說新語》的字，還有喵、哐、菇） */
+@font-face {
+  font-family: "Studio Serif";
+  src: url("../fonts/studio-serif-tc-more.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3400, U+3853, U+4AA1, U+4DBF, U+4EBB, U+4EE1, U+4F0E, U+505F, U+5249, U+5261, U+52D6, U+548D, U+54D0, U+54DE, U+5530, U+5577, U+55B5, U+55BF, U+55DD, U+5649, U+564C, U+5660, U+5693, U+56D7, U+57D5, U+5A35, U+5C87, U+5E58, U+5FC4, U+5FFB, U+600D, U+6026, U+60D4, U+6114, U+618B, U+61A8, U+624C, U+6294, U+638E, U+63BE, U+63E0, U+6427, U+64E3, U+686E, U+6877, U+6911, U+696F, U+69B1, U+6B12, U+6B46, U+6C03, U+6C0B, U+6C35, U+6CEB, U+6DDD, U+6E39, U+6F09, U+70DD, U+718F, U+724B, U+73A0, U+7460, U+7487, U+74AA, U+752F, U+7708, U+795C, U+79D5, U+7C0F, U+7C1F, U+7CB2, U+7CD7, U+7E47, U+7FE5, U+823A, U+8278, U+8279, U+82FB, U+83C7, U+8401, U+84F1, U+84F4, U+854E, U+8557, U+85A4, U+85FF, U+8640, U+871E, U+875F, U+87AF, U+8806, U+8966, U+8AE0, U+8CE8, U+8E16, U+8E27, U+8E2E, U+8E30, U+8E4D, U+8F46, U+8F64, U+8FA1, U+8FA4, U+8FB6, U+9076, U+90D7, U+93A9, U+95C7, U+97D9, U+97DE, U+9857, U+98E0, U+9A24, U+9AF2, U+9B93, U+9E8F, U+9F4E, U+9F4F;
+}
 
 /* ---------- 2 設計變數 ---------- */
 :root {

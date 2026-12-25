@@ -6,6 +6,9 @@
   // 不擋路：每一個動作都在一秒多就停下來，隨時可以按「下一題」；系統設定減少動態時，只有擺好姿勢的圖。
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+  // 立體的樣子（js/look.js）：同一個位置換成算好的圖；現在是平面、或沒有那張圖，就照舊畫平的
+  const part = (name, dx, dy) => (L.Look ? L.Look.part(name, dx, dy) : "");
+
   // ---------- 說說高興的樣子 ----------
   // 身體和平常的說說一樣（js/art.js），多了手、更多表情和手上的東西。畫面大小 212 × 174，身體在中間偏下。
   const BODY = '<path class="b" d="M38 12C70 6 100 6 116 14c14 8 16 44 8 58-8 14-34 18-62 18L40 108l4-20C24 86 12 76 10 58 8 34 16 16 38 12Z"/>';
@@ -28,16 +31,20 @@
     mitt: ["M0-7V7", 15, "M-3 2-11-4", 8],
     fist: ["M-4 3h8", 21, "M-5-4-6-17", 9.4],
   };
+  // 立體的手：每一種角度、大小都是分開算的（光從左上角來），所以先把轉和放大抵消，圖才是正的
+  const num = (v) => String(v).replace(".", "_");
   function hand(x, y, turn, { s = 1, flip = false, kind = "open", cls = "" } = {}) {
+    const img = part(`hand-${kind}${num(turn)}${flip ? "f" : ""}x${num(s)}`);
+    if (img) return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${flip ? -s : s} ${s})"><g class="mv ${cls}"><g transform="scale(${flip ? -1 / s : 1 / s} ${1 / s}) rotate(${-turn})">${img}</g></g></g>`;
     const [a, aw, b, bw] = SHAPE[kind],
       ink = 7 / s;
     const more = kind === "fist" ? '<path class="l" d="M4-4.500h6M5 1h6.500M4 6.500h5.500"/>' : "";
     return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${flip ? -s : s} ${s})"><g class="mv ${cls}"><path class="o" d="${a}" stroke-width="${aw + ink}"/><path class="o" d="${b}" stroke-width="${bw + ink}"/><path class="i" d="${a}" stroke-width="${aw}"/><path class="i" d="${b}" stroke-width="${bw}"/>${more}</g></g>`;
   }
   const at = (x, y, s, cls, inner, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><g class="mv ${cls}">${inner}</g></g>`;
-  const spark = (x, y, s, cls = "") => at(x, y, s, `tw ${cls}`, '<path class="k" d="M0-10c1.200 6.400 3.600 8.800 10 10-6.400 1.200-8.800 3.600-10 10-1.200-6.400-3.600-8.800-10-10 6.400-1.200 8.800-3.600 10-10Z"/>');
-  const note = (x, y, s, cls = "") => at(x, y, s, `up ${cls}`, '<path class="nl" d="M-4 8V-10L10-13V5"/><ellipse class="e" cx="-8" cy="8" rx="5" ry="4"/><ellipse class="e" cx="6" cy="5" rx="5" ry="4"/>');
-  const heart = (x, y, s, cls) => at(x, y, s, cls, '<path class="h" d="M0 18C-34-4-22-30 0-14C22-30 34-4 0 18Z"/><path class="g" d="M-13-10q3-5 8-4"/>');
+  const spark = (x, y, s, cls = "") => at(x, y, s, `tw ${cls}`, part("spark") || '<path class="k" d="M0-10c1.200 6.400 3.600 8.800 10 10-6.400 1.200-8.800 3.600-10 10-1.200-6.400-3.600-8.800-10-10 6.400-1.200 8.800-3.600 10-10Z"/>');
+  const note = (x, y, s, cls = "") => at(x, y, s, `up ${cls}`, part("note") || '<path class="nl" d="M-4 8V-10L10-13V5"/><ellipse class="e" cx="-8" cy="8" rx="5" ry="4"/><ellipse class="e" cx="6" cy="5" rx="5" ry="4"/>');
+  const heart = (x, y, s, cls) => at(x, y, s, cls, part("heart") || '<path class="h" d="M0 18C-34-4-22-30 0-14C22-30 34-4 0 18Z"/><path class="g" d="M-13-10q3-5 8-4"/>');
   // 彩球：一圈波浪
   const POM = (() => {
     const p = (t, r) => `${(Math.cos(t) * r).toFixed(1)} ${(Math.sin(t) * r).toFixed(1)}`;
@@ -45,34 +52,47 @@
     for (let i = 0; i < 11; i++) d += `Q${p(((i + 0.5) / 11) * 6.283, 26)} ${p(((i + 1) / 11) * 6.283, 16)}`;
     return d + "Z";
   })();
-  const pom = (x, y, cls) => at(x, y, 1, `pom ${cls}`, `<path class="pf" d="${POM}"/><path class="l" d="M-8-9 0 0M9-8 0 0M10 7 0 0M-3 12 0 0M-12 3 0 0"/>`);
+  const pom = (x, y, cls) => at(x, y, 1, `pom ${cls}`, part(cls === "p2" ? "pom2" : "pom1") || `<path class="pf" d="${POM}"/><path class="l" d="M-8-9 0 0M9-8 0 0M10 7 0 0M-3 12 0 0M-12 3 0 0"/>`);
   const left = (cls = "l1") => hand(0, 72, -62, { cls });
   const right = (cls = "r1") => hand(140, 62, 62, { flip: true, cls });
   // 每一種動作：眼睛、嘴巴、手和東西
   const MOODS = {
     jump: { eyes: "arc", mouth: "grin", front: () => hand(4, 8, -28, { cls: "l1" }) + hand(134, 4, 28, { flip: true, cls: "r1" }) + spark(-14, 62, 0.9, "d1") + spark(154, 60, 1.1, "d2") + spark(70, -32, 0.8, "d3") },
-    clap: { eyes: "arc", mouth: "grin", front: () => '<g class="mv claps"><path class="s" d="M37 84-9-4M103 82l9-4M34 98H23M107 97h11"/></g>'.replace("M37 84-9-4", "M37 84l-9-4") + hand(58, 101, 24, { kind: "mitt", s: 1.25, cls: "cl" }) + hand(82, 100, -24, { kind: "mitt", s: 1.25, flip: true, cls: "cr" }) },
+    clap: { eyes: "arc", mouth: "grin", front: () => `<g class="mv claps">${part("claps") || '<path class="s" d="M37 84l-9-4M103 82l9-4M34 98H23M107 97h11"/>'}</g>` + hand(58, 101, 24, { kind: "mitt", s: 1.25, cls: "cl" }) + hand(82, 100, -24, { kind: "mitt", s: 1.25, flip: true, cls: "cr" }) },
     dance: { eyes: "arc", mouth: "smile", front: () => hand(-2, 70, -70, { cls: "l1" }) + hand(140, 44, 62, { flip: true, cls: "r1" }) + note(-16, 14, 1, "d1") + note(150, 2, 1.15, "d2") },
-    wow: { eyes: "wide", mouth: "o", front: () => hand(22, 76, 24, { kind: "mitt", s: 1.2, cls: "l1" }) + hand(118, 73, -24, { kind: "mitt", s: 1.2, flip: true, cls: "r1" }) + '<g class="mv bang"><path d="M-2 4-14-10M-10 22-26 16M138 2 150-12M146 20 162 13"/></g>' },
+    wow: { eyes: "wide", mouth: "o", front: () => hand(22, 76, 24, { kind: "mitt", s: 1.2, cls: "l1" }) + hand(118, 73, -24, { kind: "mitt", s: 1.2, flip: true, cls: "r1" }) + `<g class="mv bang">${part("bang") || '<path d="M-2 4-14-10M-10 22-26 16M138 2 150-12M146 20 162 13"/>'}</g>` },
     heart: { eyes: "arc", mouth: "smile", front: () => heart(70, 94, 1.12, "bh") + hand(40, 100, 30, { kind: "mitt", s: 1.15, cls: "l1" }) + hand(101, 99, -30, { kind: "mitt", s: 1.15, flip: true, cls: "r1" }) + heart(-8, 8, 0.34, "up d1") + heart(150, 0, 0.44, "up d2") },
-    flag: { eyes: "wink", mouth: "grin", front: () => left() + at(128, 60, 1, "flag", '<path class="pole" d="M0 14V-62"/><path class="cloth" d="M1.500-61C14-69 24-53 42-60V-27C24-20 14-36 1.500-28Z"/><text x="21.500" y="-36">讚</text>', 5) + hand(128, 64, 4, { kind: "mitt", s: 1.15, flip: true }) },
-    horn: { eyes: "arc", mouth: "toot", puff: true, front: () => '<g transform="translate(75 62) rotate(12)"><g class="mv roll"><path class="so" d="M12 0H74"/><path class="strip" d="M12 0H74"/><path class="dash" d="M12 0H74"/><path class="curl" d="M74 0a7 7 0 1 1-6 10"/></g><path class="cone" d="M-1-3.500 14-7.500V7.500L-1 3.500Z"/></g>' + hand(20, 88, -20, { cls: "l1" }) + hand(124, 24, 40, { flip: true, cls: "r1" }) + note(-16, 20, 0.9, "d1") },
+    flag: { eyes: "wink", mouth: "grin", front: () => left() + at(128, 60, 1, "flag", part("flag") || '<path class="pole" d="M0 14V-62"/><path class="cloth" d="M1.500-61C14-69 24-53 42-60V-27C24-20 14-36 1.500-28Z"/><text x="21.500" y="-36">讚</text>', 5) + hand(128, 64, 4, { kind: "mitt", s: 1.15, flip: true }) },
+    horn: { eyes: "arc", mouth: "toot", puff: true, front: () => `<g transform="translate(75 62) rotate(12)"><g class="mv roll">${part("horn-roll") || '<path class="so" d="M12 0H74"/><path class="strip" d="M12 0H74"/><path class="dash" d="M12 0H74"/><path class="curl" d="M74 0a7 7 0 1 1-6 10"/>'}</g>${part("horn-cone") || '<path class="cone" d="M-1-3.500 14-7.500V7.500L-1 3.500Z"/>'}</g>` + hand(20, 88, -20, { cls: "l1" }) + hand(124, 24, 40, { flip: true, cls: "r1" }) + note(-16, 20, 0.9, "d1") },
     thumb: { eyes: "wink", mouth: "smile", front: () => hand(0, 82, -50, { cls: "l1" }) + hand(118, 82, 6, { kind: "fist", s: 1.75, cls: "th" }) + spark(150, 42, 0.9, "d2") },
-    hat: { eyes: "open", mouth: "grin", bare: true, front: () => at(78, 8, 1, "hat", '<path class="hc" d="M-19 4 0-36 19 4Q0 10-19 4Z"/><circle class="w" cx="-3" cy="-17" r="3.200"/><circle class="w" cx="6" cy="-6" r="3"/><circle class="w" cx="-9" cy="-3" r="2.700"/><circle class="k" cx="0" cy="-37" r="6"/>', 8) + left() + right() + spark(-12, 14, 0.8, "d1") + spark(152, 14, 0.9, "d2") },
+    hat: { eyes: "open", mouth: "grin", bare: true, front: () => at(78, 8, 1, "hat", part("hat") || '<path class="hc" d="M-19 4 0-36 19 4Q0 10-19 4Z"/><circle class="w" cx="-3" cy="-17" r="3.200"/><circle class="w" cx="6" cy="-6" r="3"/><circle class="w" cx="-9" cy="-3" r="2.700"/><circle class="k" cx="0" cy="-37" r="6"/>', 8) + left() + right() + spark(-12, 14, 0.8, "d1") + spark(152, 14, 0.9, "d2") },
     pom: { eyes: "arc", mouth: "grin", front: () => pom(-2, 28, "p1") + pom(142, 66, "p2") + spark(-10, 80, 0.7, "d3") },
     // 送一張貼紙（喜歡的東西）
-    gift: { eyes: "arc", mouth: "grin", front: (o) => at(70, 99, 0.92, "gift", `<circle class="gb" r="27"/><circle class="gc" r="22"/><g transform="translate(-15 -15) scale(1.25)" class="gi">${o.icon || ""}</g>`, -8) + hand(39, 106, 40, { kind: "mitt", s: 1.1, cls: "l1" }) + hand(101, 104, -40, { kind: "mitt", s: 1.1, flip: true, cls: "r1" }) + spark(150, 26, 0.9, "d2") },
+    gift: { eyes: "arc", mouth: "grin", front: (o) => at(70, 99, 0.92, "gift", part("sticker-" + (o.sticker || "star")) || `<circle class="gb" r="27"/><circle class="gc" r="22"/><g transform="translate(-15 -15) scale(1.25)" class="gi">${o.icon || ""}</g>`, -8) + hand(39, 106, 40, { kind: "mitt", s: 1.1, cls: "l1" }) + hand(101, 104, -40, { kind: "mitt", s: 1.1, flip: true, cls: "r1" }) + spark(150, 26, 0.9, "d2") },
     // 蓋一個章：讚、棒、優……
-    seal: { eyes: "wink", mouth: "grin", front: (o) => left() + at(120, 84, 1, "seal", `<circle class="so1" r="27"/><circle class="so2" r="21"/><text y="9.500">${esc(o.seal || "讚")}</text>`, -12) + spark(-12, 20, 0.8, "d1") },
+    seal: { eyes: "wink", mouth: "grin", front: (o) => left() + at(120, 84, 1, "seal", part(`seal-${(o.seal || "讚").codePointAt(0).toString(16)}`) || `<circle class="so1" r="27"/><circle class="so2" r="21"/><text y="9.500">${esc(o.seal || "讚")}</text>`, -12) + spark(-12, 20, 0.8, "d1") },
     // 連續答對：擊掌
     five: { eyes: "open", mouth: "grin", front: () => hand(0, 80, -50, { cls: "l1" }) + hand(127, 38, 12, { s: 2.2, flip: true, cls: "palm" }) },
     // 以前錯過、今天答對：抱一個
     hug: { eyes: "arc", mouth: "smile", front: () => hand(-16, 62, -80, { s: 1.15, cls: "l1" }) + hand(154, 56, 80, { s: 1.15, flip: true, cls: "r1" }) + heart(70, -22, 0.42, "up d3") },
   };
-  // mood：哪一種動作；icon：貼紙的圖（24 × 24 的線條）；seal：章上的字；wear：說說穿的（js/art.js 的 wearSVG）
+  // mood：哪一種動作；sticker：哪一張貼紙（js/art.js 的圖示名字）；seal：章上的字；wear：說說穿的（{ head: "cap" }）
+  const MOUTHS = { grin: "mouth-grin", smile: "mouth-smile", o: "mouth-o", toot: "mouth-toot" };
+  // 圖的裡面（切換平面、立體時只換裡面）
+  function figureIn(mood, sticker = "", seal = "", worn = "") {
+    const m = MOODS[mood] || MOODS.jump,
+      o = { sticker, seal, icon: icon(sticker || "star").replace(/^<svg[^>]*>|<\/svg>$/g, "") },
+      dress = m.bare || !worn || !L.Art || !L.Art.wearSVG ? "" : L.Art.wearSVG(Object.fromEntries(worn.split(",").map((id, i) => [i, id])));
+    const body = part("body");
+    const face = body
+      ? `${body}${part(m.puff ? "cheeks-puff" : "cheeks")}<g class="jy-eyes">${part("eyes-" + m.eyes)}</g>${part(MOUTHS[m.mouth])}`
+      : `${BODY}${cheeks(m.puff)}<g class="jy-eyes">${EYES[m.eyes]}</g>${MOUTH[m.mouth]}`;
+    return `<g class="jy-all"><g class="jy-body">${face}${dress}</g>${m.front(o)}</g>`;
+  }
   function figure(mood, o = {}) {
-    const m = MOODS[mood] || MOODS.jump;
-    return `<svg class="jy jy-${MOODS[mood] ? mood : "jump"}" viewBox="-34 -48 212 174" aria-hidden="true" focusable="false"><g class="jy-all"><g class="jy-body">${BODY}${cheeks(m.puff)}<g class="jy-eyes">${EYES[m.eyes]}</g>${MOUTH[m.mouth]}${m.bare ? "" : o.wear || ""}</g>${m.front(o)}</g></svg>`;
+    const k = MOODS[mood] ? mood : "jump",
+      arg = [k, o.sticker || "", o.seal || "", o.wear && L.Art && L.Art.wearList ? L.Art.wearList(o.wear) : ""];
+    return `<svg class="jy jy-${k}" viewBox="-34 -48 212 174" aria-hidden="true" focusable="false" data-fig="j" data-arg="${esc(arg.join("|"))}">${figureIn(...arg)}</svg>`;
   }
 
   // ---------- 一則稱讚 ----------
@@ -87,13 +107,12 @@
     if (o && o.who) who = o.who;
   };
   const say = (ctx = {}) => ask(ctx);
-  const wear = () => (L.Art && L.Art.wearing ? L.Art.wearSVG(L.Art.wearing()) : "");
+  const wear = () => (L.Art && L.Art.wearing ? L.Art.wearing() : null);
   // 誰出來：說說（正在做的動作）、小機器人
   function pic(c) {
     if (!c || c.art === "none") return "";
     if (c.art === "robot") return L.Art.robot(c.pose || "happy");
-    const sticker = icon(c.sticker || "star").replace(/^<svg[^>]*>|<\/svg>$/g, "");
-    return figure(c.mood, { icon: sticker, seal: c.seal, wear: wear() });
+    return figure(c.mood, { sticker: c.sticker, seal: c.seal, wear: wear() });
   }
   // 旁邊飛出來的東西：星星、愛心、煙火圈、泡泡、彩虹（字跳舞的 wave 是字自己動）
   function fx(c) {
@@ -234,7 +253,7 @@
     const star = document.createElement("span");
     star.className = "jy-star";
     star.setAttribute("aria-hidden", "true");
-    star.innerHTML = '<svg viewBox="-16 -16 32 32"><path d="m0-14 4.300 8.800 9.700 1.400-7 6.800 1.700 9.600L0 8l-8.700 4.600L-7 3l-7-6.800 9.700-1.400Z"/></svg>';
+    star.innerHTML = part("star5") ? `<svg viewBox="-16 -16 32 32">${part("star5")}</svg>` : '<svg viewBox="-16 -16 32 32"><path d="m0-14 4.300 8.800 9.700 1.400-7 6.800 1.700 9.600L0 8l-8.700 4.600L-7 3l-7-6.800 9.700-1.400Z"/></svg>';
     const x0 = Math.min(a.right - 30, a.left + a.width * 0.9),
       y0 = a.top + 6,
       x1 = b.left + (b.width * parseFloat(now)) / 100,
@@ -265,6 +284,18 @@
 
   // ---------- 彩色紙片：會飄、會轉、慢慢掉下來（大的慶祝用） ----------
   const PAPER = ["#f7c93c", "#e4483b", "#a9d0e4", "#7fb069", "#ef8a6f", "#fffdf8", "#c9b3e0"];
+  // 立體的紙片：轉到正面亮一點、背面暗一點（k 是 1 到 -1），先算好每個顏色的五種深淺
+  const TONES = {};
+  function tone(hex, k) {
+    const i = Math.round((k + 1) * 2);
+    const list = (TONES[hex] =
+      TONES[hex] ||
+      [0.72, 0.84, 1, 1.05, 1.14].map((m) => {
+        const c = [1, 3, 5].map((j) => Math.min(255, Math.round(parseInt(hex.slice(j, j + 2), 16) * m)));
+        return `rgb(${c.join(",")})`;
+      }));
+    return list[i];
+  }
   function confetti(o = {}) {
     if (still() || !document.body) return;
     const old = document.querySelector(".jy-paper");
@@ -292,6 +323,7 @@
         v = (620 + R() * 760) * kick;
       return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 8 + R() * 9, h: 6 + R() * 9, r: R() * 6.3, vr: (R() - 0.5) * 9, f: R() * 6.3, vf: 5 + R() * 9, s: R() * 6.3, c: PAPER[(R() * PAPER.length) | 0], k: i % 9 === 0 ? 2 : i % 4 === 0 ? 1 : 0 };
     });
+    const solid = Boolean(L.Look && L.Look.on());
     let t0 = 0,
       past = 0;
     const LIFE = o.life || 3400;
@@ -317,7 +349,7 @@
         c.translate(b.x, b.y);
         c.rotate(b.r);
         c.scale(1, Math.cos(b.f));
-        c.fillStyle = b.c;
+        c.fillStyle = solid ? tone(b.c, Math.cos(b.f)) : b.c;
         c.strokeStyle = "#10302c";
         c.lineWidth = 1.6;
         c.beginPath();
@@ -325,7 +357,7 @@
         else if (b.k === 2) c.rect(-3, -b.h * 1.8, 6, b.h * 3.6);
         else c.rect(-b.w / 2, -b.h / 2, b.w, b.h);
         c.fill();
-        c.stroke();
+        if (!solid) c.stroke();
         c.restore();
       }
       if (age < LIFE) g.requestAnimationFrame(tick);
@@ -336,7 +368,7 @@
 
   // ---------- 跟說說擊掌：連對 5 題以上，他把手舉高 ----------
   const BOOM = "M0-46 9-24 30-37 24-14 48-9 27 4 40 24 16 19 13 44-3 25-20 41-21 17-45 20-29 2-47-13-23-15-27-38-7-25Z";
-  const boom = (word, cls = "") => `<span class="jy-boom ${cls}" aria-hidden="true"><svg viewBox="-54 -54 108 108"><path d="${BOOM}"/><text y="8">${esc(word)}</text></svg></span>`;
+  const boom = (word, cls = "") => `<span class="jy-boom ${cls}" aria-hidden="true"><svg viewBox="-54 -54 108 108">${(word === "啪" && part("boom-pa")) || `<path d="${BOOM}"/><text y="8">${esc(word)}</text>`}</svg></span>`;
   const buzz = (ms) => {
     try {
       if (g.navigator && g.navigator.vibrate) g.navigator.vibrate(ms);
@@ -396,9 +428,15 @@
   // ---------- 大的手（跟家人擊掌） ----------
   const PALM = "M-26 34C-34 10-33-6-26-16-8-26 14-26 27-14 34 0 32 20 24 36 14 48-14 48-26 34Z";
   const FINGERS = [["M-20-14-27-64", 19], ["M-4-20-6-78", 20], ["M12-18 16-70", 19], ["M25-8 39-48", 17], ["M-25 22C-40 14-48 4-59-5", 20]];
-  function bigHand(cls = "", color = "#fffdf8") {
+  // 圖的裡面：立體的兩隻手是分開算的（大人的那隻已經翻好面了，左右不用再翻）
+  function bigHandIn(cls = "", color = "#fffdf8") {
+    const img = cls === "is-flip" ? part("fam-big", -8) : part("fam-kid");
+    if (img) return img;
     const line = (w, c) => FINGERS.map(([d, k]) => `<path d="${d}" stroke="${c}" stroke-width="${k + w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
-    return `<svg class="bh ${cls}" viewBox="-78 -100 148 160" aria-hidden="true" focusable="false">${line(9, "#10302c")}<path d="${PALM}" fill="${color}" stroke="#10302c" stroke-width="9" stroke-linejoin="round"/>${line(0, color)}<path d="${PALM}" fill="${color}"/><g class="bh-l"><path d="M-16 4C-6-6 8-8 22-2M-19 16C-6 8 8 10 17 22M-15 35C-12 24-14 18-21 9"/></g></svg>`;
+    return `${line(9, "#10302c")}<path d="${PALM}" fill="${color}" stroke="#10302c" stroke-width="9" stroke-linejoin="round"/>${line(0, color)}<path d="${PALM}" fill="${color}"/><g class="bh-l"><path d="M-16 4C-6-6 8-8 22-2M-19 16C-6 8 8 10 17 22M-15 35C-12 24-14 18-21 9"/></g>`;
+  }
+  function bigHand(cls = "", color = "#fffdf8") {
+    return `<svg class="bh ${cls}" viewBox="-78 -100 148 160" aria-hidden="true" focusable="false" data-fig="h" data-arg="${cls}|${color}">${bigHandIn(cls, color)}</svg>`;
   }
   const handIcon = () => `<svg class="icon jy-hi" viewBox="-78 -100 148 160" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${FINGERS.map(([d, k]) => `<path d="${d}" stroke-width="${k}"/>`).join("")}</g><path d="${PALM}" fill="currentColor"/></svg>`;
 
@@ -435,7 +473,7 @@
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", "跟家人擊掌");
     box.innerHTML =
-      `<div class="jf-sides"><button type="button" class="jf-side is-kid" data-side="0" aria-label="${esc(kid)}的手"><i class="jf-wave" aria-hidden="true"></i><span class="jf-hand">${bigHand()}</span><b>${esc(kid)}的手</b></button><button type="button" class="jf-side is-big" data-side="1" aria-label="家人的手"><i class="jf-wave" aria-hidden="true"></i><span class="jf-hand">${bigHand("is-flip")}</span><b>家人的手</b></button><div class="jf-boom" aria-hidden="true"><svg viewBox="-54 -54 108 108"><path d="${BOOM}"/></svg></div><div class="jf-word" aria-hidden="true"><svg viewBox="-60 -34 120 68"><text y="17">啪！</text></svg></div></div>` +
+      `<div class="jf-sides"><button type="button" class="jf-side is-kid" data-side="0" aria-label="${esc(kid)}的手"><i class="jf-wave" aria-hidden="true"></i><span class="jf-hand">${bigHand()}</span><b>${esc(kid)}的手</b></button><button type="button" class="jf-side is-big" data-side="1" aria-label="家人的手"><i class="jf-wave" aria-hidden="true"></i><span class="jf-hand">${bigHand("is-flip")}</span><b>家人的手</b></button><div class="jf-boom" aria-hidden="true"><svg viewBox="-54 -54 108 108">${part("fam-star") || `<path d="${BOOM}"/>`}</svg></div><div class="jf-word" aria-hidden="true"><svg viewBox="-60 -34 120 68">${part("fam-word") || '<text y="17">啪！</text>'}</svg></div></div>` +
       `<p class="jf-say" role="status"><strong>一人一隻手</strong><span>喊一、二、三，一起拍下去${mouse ? "<small>用鍵盤：一個人按 F，一個人按 J</small>" : ""}</span></p>` +
       `<section class="jf-note" aria-label="值得高興的事" hidden><div class="jf-paper"><h2 tabindex="-1">${list.length ? (o.tone === "adult" ? "值得高興的事" : `今天的${esc(kid)}`) : "擊掌成功！"}</h2>${list.length ? `<ul class="jf-list">${list.map(item).join("")}</ul>` : ""}${o.tone === "adult" ? "" : `<div class="jf-talk"><p><b>可以跟${esc(kid)}說</b><q>${esc(first ? `${first.tell}，我好高興！` : "我看到你一題一題做到最後，好高興！")}</q></p><p><b>可以問${esc(kid)}</b><q>${esc(q)}</q></p></div>`}<div class="actions center"><button type="button" class="big" data-jf-ok>好了</button><button type="button" class="secondary" data-jf-again>${handIcon()}再擊一次掌</button></div></div></section>` +
       `<button type="button" class="jf-x" aria-label="關掉">${icon("x")}</button>`;
@@ -564,5 +602,5 @@
       if (e.target && e.target.closest && e.target.closest("[data-family]")) family();
     });
 
-  L.Joy = { MOODS: Object.keys(MOODS), figure, setup, say, card, pic, mark, wipe, peek, hop, confetti, slap, swap, back, ready, glad, family, handIcon, still };
+  L.Joy = { MOODS: Object.keys(MOODS), figure, figureIn, bigHandIn, setup, say, card, pic, mark, wipe, peek, hop, confetti, slap, swap, back, ready, glad, family, handIcon, still };
 })(typeof window !== "undefined" ? window : globalThis);

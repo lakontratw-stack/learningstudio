@@ -83,14 +83,35 @@
       phase = W.sky(now),
       night = phase === "night",
       o = { now, moon: W.moon(now), built: (id) => st.built.has(id) };
-    const art = async (id, src, px = 240) => ({ key: id, src, px, s: await lib.sticker(id, src, px) });
+    // 選了立體：用街上那些黏土模型拍的照片（js/town-3d.js）；沒有模型的、拍不出來的照舊用畫的
+    const T3 = L.Town3D && L.Town3D.can() ? await L.Town3D.engine() : null;
+    if (T3) {
+      T3.now = { h: now.getHours(), m: now.getMinutes(), day: now.getDay(), moon: W.moon(now) };
+      T3.setPlan(L.Town3D.plan(st, D.PLACES.map((q) => ({ ...q, x0: 0, width: q.w })), false));
+      T3.stale.add("plaza"); // 下次回到街上再照街上的排法重做
+      T3.sig = null;
+    }
+    const clay = (id, on, extra) => {
+      if (!T3) return undefined;
+      return (vb, px) => {
+        try {
+          return T3.portrait(id, { vb, px, on, ...extra }); // 都用白天拍：晚上星球自己會暗下來
+        } catch (_) {
+          return null;
+        }
+      };
+    };
+    const art = async (id, src, px = 240) => {
+      const key = src.clay ? "3d:" + id : id;
+      return { key, src, px, s: await lib.sticker(key, src, px) };
+    };
     const units = async (list) =>
       Promise.all(
         list.map(async (id) => {
           const on = st.built.has(id),
             w = D.WHERE.get(id),
             tn = A.ART[id](o),
-            q = await art(`u:${id}:${on ? 1 : 0}`, on ? { tn } : { tn, pencil: 1 });
+            q = await art(`u:${id}:${on ? 1 : 0}`, { ...(on ? { tn } : { tn, pencil: 1 }), clay: clay(id, on) });
           return { ...q, id, on, x: w.x, y: w.y, glow: on && /class="ni"/.test(tn) };
         }),
       );
@@ -127,13 +148,13 @@
       const h = HOME[q.key];
       if (!h) continue;
       const tn = q.art();
-      plaza.push({ ...(await art(`x:${q.key}`, q.on ? { tn, vb: h.vb } : { tn, vb: h.vb, pencil: 1 }, 380)), id: "x-" + q.key, on: q.on, u: h.u, f: h.f * RAD, z: h.z, glow: q.on && /class="ni"/.test(tn) });
+      plaza.push({ ...(await art(`x:${q.key}`, { ...(q.on ? { tn, vb: h.vb } : { tn, vb: h.vb, pencil: 1 }), clay: clay("x-" + q.key, q.on) }, 380)), id: "x-" + q.key, on: q.on, u: h.u, f: h.f * RAD, z: h.z, glow: q.on && /class="ni"/.test(tn) });
     }
     const plazaWidth = (k) => 0.2 + k * 130;
 
     // 大圖版聽得懂的字：一群朋友，住在廣場旁邊
     const friends = x.friends.filter((w) => !L.TownPark.SKY.has(w.id));
-    const pals = await Promise.all(friends.map(async (w, i) => ({ ...(await art(`f:${w.id}`, { tn: pic(w.pic, 0, 0, 150) }, 170)), id: "f-" + w.id, w, on: true, x: i, y: 0 })));
+    const pals = await Promise.all(friends.map(async (w, i) => ({ ...(await art(`f:${w.id}`, { tn: pic(w.pic, 0, 0, 150), clay: clay("f:" + w.id, true, { size: 150 }) }, 170)), id: "f-" + w.id, w, on: true, x: i, y: 0 })));
     // 大圖版：朋友大一點、還沒學的街區小一點
     const F = deps.tot ? 1.75 : 0.75,
       U = deps.tot ? 0.72 : 1;
@@ -171,7 +192,7 @@
       const n = Math.min(16, x.flowers);
       for (let i = 0; i < n; i++) {
         const hue = T.HUES[i % T.HUES.length];
-        things.push({ key: `fl:${hue}`, src: { tn: pic(`#flower-${hue}`, 0, 0, 90) }, px: 100, k: K * 0.8, t: q.t0 + (q.t1 - q.t0) * (0.42 + 0.54 * rnd(i + 2)), f: (31 + (i % 4) * 7 + rnd(i) * 4) * RAD });
+        things.push({ key: `${T3 ? "3d:" : ""}fl:${hue}`, src: { tn: pic(`#flower-${hue}`, 0, 0, 90), clay: clay(`fl:${i % T.HUES.length}`, true) }, px: 100, k: K * 0.8, t: q.t0 + (q.t1 - q.t0) * (0.42 + 0.54 * rnd(i + 2)), f: (31 + (i % 4) * 7 + rnd(i) * 4) * RAD });
       }
       t = q.t1;
     }
@@ -221,14 +242,14 @@
         const on = done >= Math.ceil(((i + 1) * all.length) / (trees + 1)),
           name = i % 3 === 1 ? "evergreen-tree" : "deciduous-tree",
           tn = pic(name, 0, 0, 150);
-        things.push({ key: `tr:${name}:${on ? 1 : 0}`, src: on ? { tn } : { tn, pencil: 1 }, px: 150, k: K1 * (1.05 + rnd(i + pl.g * 7) * 0.25), t: q.t0 + ((q.t1 - q.t0) * (i + 0.5 + (rnd(i + pl.g * 13) - 0.5) * 0.4)) / trees, f: (-9 - rnd(i + pl.g) * 5) * RAD });
+        things.push({ key: `${T3 ? "3d:" : ""}tr:${name}:${on ? 1 : 0}`, src: { ...(on ? { tn } : { tn, pencil: 1 }), clay: clay(i % 3 === 1 ? "pine0" : "round0", on) }, px: 150, k: K1 * (1.05 + rnd(i + pl.g * 7) * 0.25), t: q.t0 + ((q.t1 - q.t0) * (i + 0.5 + (rnd(i + pl.g * 13) - 0.5) * 0.4)) / trees, f: (-9 - rnd(i + pl.g) * 5) * RAD });
       }
       t = q.t1;
     }
     // 路邊的燈：學過「讓燈泡亮起來」以後，晚上會亮
     const lamp = r(-5, -176, 10, 176, "#4a5a5a", 3) + p("M-24 -170H24L15 -212H-15Z", st.lit ? C.cream : PAPER) + p("M-28 -170H28M0 -212v-12", "", 'stroke-width="7"') + (st.lit ? A.glow(0, -186, 120) : "");
     const lamps = st.lit ? 8 : 0;
-    for (let i = 0; i < lamps; i++) things.push({ key: `lamp:${st.lit ? 1 : 0}`, src: st.lit ? { tn: lamp } : { tn: lamp, pencil: 1 }, px: 150, k: 0.0019, t: ((i + 0.5) / lamps) * TAU, f: ROAD - 4.4 * RAD, glow: st.lit });
+    for (let i = 0; i < lamps; i++) things.push({ key: `${T3 ? "3d:" : ""}lamp:${st.lit ? 1 : 0}`, src: { ...(st.lit ? { tn: lamp } : { tn: lamp, pencil: 1 }), clay: clay("lamp", st.lit) }, px: 150, k: 0.0019, t: ((i + 0.5) / lamps) * TAU, f: ROAD - 4.4 * RAD, glow: st.lit });
     // 每一區上面的牌子：幾年級，外面那一圈是蓋了多少
     const marks = places
       .filter((q) => q.mark)
@@ -260,14 +281,14 @@
       sea: SEA,
       tiles: x.days ? { t: things.find((q) => q.id === "x-house").t, f: 26 * RAD, n: Math.min(120, x.days) } : null,
       cars,
-      engine: { key: "engine", src: { tn: pic("locomotive", 0, 0, 150, 'transform="scale(-1 1)"'), vb: [-100, -170, 200, 190] } },
-      car: (i) => ({ key: `car:${i % 8}`, src: { tn: r(-67, -92, 134, 74, T.BOOKS[i % 8], 12) + r(-53, -78, 106, 32, PAPER, 6) + c(-36, -14, 15, C.dark) + c(36, -14, 15, C.dark), vb: [-90, -110, 180, 130] } }),
-      buddy: L.StoryArt.get("說說:hello"),
+      engine: { key: T3 ? "3d:engine" : "engine", src: { clay: clay("loco", true), tn: pic("locomotive", 0, 0, 150, 'transform="scale(-1 1)"'), vb: [-100, -170, 200, 190] } },
+      car: (i) => ({ key: `${T3 ? "3d:" : ""}car:${i % 8}`, src: { clay: clay(`car:${i % 8}`, true), tn: r(-67, -92, 134, 74, T.BOOKS[i % 8], 12) + r(-53, -78, 106, 32, PAPER, 6) + c(-36, -14, 15, C.dark) + c(36, -14, 15, C.dark), vb: [-90, -110, 180, 130] } }),
+      buddy: T3 ? { key: "3d:buddy:" + L.Town3D.wear(), src: { vb: [-86, -152, 200, 164], clay: clay("buddy", true, { wear: L.Town3D.wear(), night }) } } : L.StoryArt.get("說說:hello"),
       // 紙飛機：後面的翅膀在說說後面，前面的在說說前面
       wing: { key: "plane-back", src: { tn: p("M168 -58L-128 -132L-76 -66Z", PAPER), vb: PLANE } },
       plane: { key: "plane", src: { tn: p("M168 -58L-76 -66L-58 6Z", "#dfd8c4") + p("M168 -58L-168 -26L-66 -60Z", PAPER) + p("M168 -58L-66 -60", "", 'stroke-width="4"'), vb: PLANE } },
-      orb: { key: `orb:${phase}`, src: { tn: orb, vb: [-62, -62, 124, 124], pencil: night && !real ? 1 : 0 } },
-      cloud: { tn: `<path d="${CLOUD}" fill="${night ? "#9fb9cc" : "#fffefa"}"/>`, vb: [-40, -50, 230, 130] },
+      orb: { key: `${T3 ? "3d:" : ""}orb:${phase}${T3 && night ? W.moon(now).toFixed(2) : ""}`, src: { clay: night ? (real ? (vb, px) => T3 && T3.portrait("moon", { vb, px, moon: W.moon(now) }) : undefined) : clay("w:sun", true) && ((vb, px) => T3.portrait("w:sun", { vb: [-62, -112, 124, 124], px })), tn: orb, vb: [-62, -62, 124, 124], pencil: night && !real ? 1 : 0 } },
+      cloud: { clay: T3 ? (vb, px) => T3.portrait("cloud:1", { vb: [-150, -120, 300, 150], px, night }) : undefined, tn: `<path d="${CLOUD}" fill="${night ? "#9fb9cc" : "#fffefa"}"/>`, vb: [-40, -50, 230, 130] },
     };
   }
 
@@ -335,7 +356,7 @@
     root.innerHTML =
       `<section class="tn sk sky-${phase}${phase === "night" ? " is-night" : ""}" aria-label="從天空看${d.E(d.name)}的小鎮">` +
       `<canvas class="sk-gl" tabindex="0" role="application" aria-label="小鎮的星球，蓋好 ${sum} 樣，一共 ${all} 樣。左右鍵：一樣一樣看；上下鍵：拉近、拉遠"></canvas>` +
-      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的星球</h1><p class="tn-count">${d.tot ? "" : sum ? `蓋好 ${sum} 樣${all > sum ? `<span>，還有 ${all - sum} 樣是鉛筆線</span>` : ""}` : ""}</p></div><button type="button" class="sk-btn" data-land>${ICON.land}<span>走進小鎮</span></button><button type="button" class="sk-btn" data-far hidden>${ICON.globe}<span>看整顆</span></button></header>` +
+      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的星球</h1><p class="tn-count">${d.tot ? "" : sum ? `蓋好 ${sum} 樣${all > sum ? `<span>，還有 ${all - sum} 樣還沒上色</span>` : ""}` : ""}</p></div><button type="button" class="sk-btn" data-land>${ICON.land}<span>走進小鎮</span></button><button type="button" class="sk-btn" data-far hidden>${ICON.globe}<span>看整顆</span></button></header>` +
       `<p class="sk-say zy-on" aria-live="polite" hidden></p>` +
       `<button type="button" class="tn-go is-left" aria-label="往左轉">${d.icon("back")}</button><button type="button" class="tn-go is-right" aria-label="往右轉">${d.icon("arrow")}</button>` +
       `<nav class="tn-map" aria-label="轉到哪一區">${D.PLACES.map((q) => `<button type="button" data-to="${q.id}"><b>${q.g ? NUM[q.g - 1] : d.icon("home")}</b><small>${q.g ? `<i style="--p:${Math.round((pr[q.g - 1].done / pr[q.g - 1].n) * 100)}%"></i>` : "廣場"}</small></button>`).join("")}</nav>` +
@@ -448,7 +469,7 @@
     P.launch();
     setTimeout(() => {
       if (!on() || focus) return;
-      say(d.tot ? "這是我們的小鎮！用手指轉轉看。" : sum === all ? "整顆星球都有顏色了！這些都是你教會我的。" : sum ? "這是整個小鎮！有顏色的地方，都是你教會我的。轉轉看！" : "這是整個小鎮，現在還是鉛筆稿。你教我一課，就多一塊顏色。");
+      say(d.tot ? "這是我們的小鎮！用手指轉轉看。" : sum === all ? "整顆星球都有顏色了！這些都是你教會我的。" : sum ? "這是整個小鎮！有顏色的地方，都是你教會我的。轉轉看！" : "這是整個小鎮，現在都還沒上色。你教我一課，就多一塊顏色。");
     }, calm ? 0 : 1500);
 
     // ---------- 每一格：框框跟著說說、現在轉到哪一區 ----------
@@ -538,8 +559,8 @@
       } else {
         sfx("tap");
         if (d.tot) return void d.zh("這裡還沒有顏色。等你長大一點，學會了再來教我。");
-        open(`<p class="tn-kick">${L.Units.GRADE[u.g]}${L.Units.SUBJECTS[u.s].name}，還沒蓋</p><h2>${d.E(u.q)}</h2><p class="tn-line">這裡現在只有鉛筆線。你學會了、教會我，它就有顏色了。</p><div class="tn-acts"><button type="button" class="tn-b is-main" data-href="unit/${id}">去學「${d.E(u.t)}」</button></div>`);
-        d.zh(`${u.q}這裡現在只有鉛筆線。你學會了、教會我，它就有顏色了。`);
+        open(`<p class="tn-kick">${L.Units.GRADE[u.g]}${L.Units.SUBJECTS[u.s].name}，還沒蓋</p><h2>${d.E(u.q)}</h2><p class="tn-line">這裡還沒上色。你學會了、教會我，它就有顏色了。</p><div class="tn-acts"><button type="button" class="tn-b is-main" data-href="unit/${id}">去學「${d.E(u.t)}」</button></div>`);
+        d.zh(`${u.q}這裡還沒上色。你學會了、教會我，它就有顏色了。`);
       }
     }
     function thing(it) {
@@ -568,7 +589,7 @@
       if (id === "plaza") return say(d.tot ? "這是我的家！" : "這是廣場，我的家在這裡。");
       const pl = D.PLACES.find((x) => x.id === id),
         [done, of] = q.sum;
-      say(`${pl.name}，${pl.sub}。${done === of ? "全部蓋好了！" : done ? `蓋好 ${done} 樣，還有 ${of - done} 樣是鉛筆線。` : "這裡還都是鉛筆線。"}`);
+      say(`${pl.name}，${pl.sub}。${done === of ? "全部蓋好了！" : done ? `蓋好 ${done} 樣，還有 ${of - done} 樣還沒上色。` : "這裡都還沒上色。"}`);
     }
     map.forEach((b) => (b.onclick = () => visit(b.dataset.to)));
     farBtn.onclick = () => {

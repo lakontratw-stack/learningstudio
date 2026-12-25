@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-b3a868844c";
+const VERSION = "1.0.0-0baa653ddd";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -23,6 +23,7 @@ const PRECACHE = [
   "./css/town.css",
   "./css/teach.css",
   "./css/story.css",
+  "./css/shishuo.css",
   "./css/weeks.css",
   "./css/shop.css",
   "./css/field.css",
@@ -31,6 +32,8 @@ const PRECACHE = [
   "./css/word-test.css",
   "./css/joy.css",
   "./css/voices.css",
+  "./css/weather.css",
+  "./css/look.css",
   "./css/cloud.css",
   "./js/trial.js",
   "./js/brand.js",
@@ -98,6 +101,7 @@ const PRECACHE = [
   "./js/voice.js",
   "./js/hear.js",
   "./js/mic-check.js",
+  "./js/look.js",
   "./js/art.js",
   "./js/sfx.js",
   "./js/voices.js",
@@ -135,8 +139,11 @@ const PRECACHE = [
   "./js/town-art.js",
   "./js/town-art-2.js",
   "./js/town-data.js",
+  "./js/weather.js",
+  "./js/weather-ui.js",
   "./js/town.js",
   "./js/town-park.js",
+  "./js/town-3d.js",
   "./js/town-ui.js",
   "./js/town-sky.js",
   "./js/school-ui.js",
@@ -149,8 +156,13 @@ const PRECACHE = [
   "./js/stories-12.js",
   "./js/stories-34.js",
   "./js/stories-56.js",
+  "./js/shishuo-index.js",
   "./js/story-ui.js",
   "./js/story-art-2.js",
+  "./js/story-art-3.js",
+  "./js/story-art-4.js",
+  "./js/shishuo-lands.js",
+  "./js/shishuo-ui.js",
   "./js/tots-cards.js",
   "./js/tots-weeks.js",
   "./js/tots-books.js",
@@ -173,6 +185,7 @@ const PRECACHE = [
   "./fonts/studio-serif-tc-ext.woff2",
   "./fonts/studio-serif-tc.woff2",
   "./fonts/studio-serif-latin.woff2",
+  "./fonts/studio-serif-tc-more.woff2",
   "./icons/film-sky.webp",
   "./icons/film-land.webp",
   "./fonts/zhuyin.woff2",
@@ -326,11 +339,23 @@ const PRECACHE = [
   "./mathlab/weight.js",
   "./strokes/s01.js",
   "./strokes/s02.js",
+  "./js/shishuo/01.js",
+  "./js/shishuo/02.js",
+  "./js/shishuo/03.js",
+  "./js/shishuo/04.js",
+  "./js/shishuo/05.js",
+  "./js/shishuo/06.js",
+  "./js/shishuo/07.js",
+  "./js/shishuo/08.js",
+  "./js/shishuo/09.js",
+  "./js/shishuo/10.js",
   "./js/world3d.js",
+  "./js/solid-pics.js",
+  "./js/town-ao.js",
   "./js/vendor/firebase.js"
 ];
 // 這個版本的安全規則（和 dist/_headers 一樣）
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.open-meteo.com https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 // 本機伺服器可能是更新前就開著的，送出來的首頁帶著舊的規則（例如還不准連到自動同步的資料庫）。
 // 首頁存下來以後會一直用，所以規則和這個版本不一樣時，換成這個版本的。主機沒有送規則（例如 GitHub Pages）就不動。
 function freshRules(cache) {

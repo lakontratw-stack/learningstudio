@@ -91,23 +91,26 @@
   const sand = () => p("M-150 20L-120 -62H150L128 20Z", C.peach) + p("M-138 -8H136M-128 -36H144M-64 -62L-80 20M4 -62L-6 20M74 -62L66 20", "", 'stroke="#e4a68f" stroke-width="4"');
   const track = () => e(0, 0, 252, 104, "#e9a88d") + e(0, 0, 206, 74, "#dbe8c4") + p("M-229 0a229 89 0 0 1 458 0a229 89 0 0 1 -458 0Z", "", `stroke="${PAPER}" stroke-width="4"`);
 
-  // list：聽得懂的字；all：大圖版一開始就看得到空的家
-  function groundHTML(list, all) {
-    const has = (...ks) => list.some((w) => ks.includes(w.set) && !SPOT[w.id] && !SKY.has(w.id));
-    const want = (...ks) => all || has(...ks);
-    let s = "";
-    if (want(...FLOORS)) s += put("tower", has(...FLOORS), TOWER.x, TOWER.y, towerHTML(has));
-    if (want("feelings")) s += put("feelings", has("feelings"), BALLOON.x, BALLOON.y, balloonHTML());
-    if (want("fruit", "veg", "food")) s += put("stall", has("fruit", "veg", "food"), 3582, 648, stall());
-    if (want("actions")) s += put("actions", has("actions"), 4142, 712, track());
-    if (want("toys")) s += put("toys", has("toys"), 2030, 800, sand());
-    if (want("sea")) s += put("sea", has("sea") || list.some((w) => w.id === "vehicles/boat"), 3596, 780, pond());
-    return s;
+  // 每一個家在哪裡、住的是哪幾組：[名字, x, 腳底 y, 哪幾組]
+  const PLACE = [
+    ["tower", TOWER.x, TOWER.y, FLOORS],
+    ["feelings", BALLOON.x, BALLOON.y, ["feelings"]],
+    ["stall", 3582, 648, ["fruit", "veg", "food"]],
+    ["actions", 4142, 712, ["actions"]],
+    ["toys", 2030, 800, ["toys"]],
+    ["sea", 3596, 780, ["sea"]],
+    ["zoo", 2790, 672, ["zoo"]],
+  ];
+  const hasIn = (list) => (...ks) => list.some((w) => ks.includes(w.set) && !SPOT[w.id] && !SKY.has(w.id));
+  // 現在看得到哪幾個家。list：聽得懂的字；all：大圖版一開始就看得到空的家
+  function homes(list, all) {
+    const has = hasIn(list);
+    return PLACE.map(([key, x, y, sets]) => ({ key, x, y, on: has(...sets) || (key === "sea" && list.some((w) => w.id === "vehicles/boat")), show: all || has(...sets) })).filter((q) => q.show);
   }
-  const fenceHTML = (list, all) => {
-    const on = list.some((w) => w.set === "zoo");
-    return on || all ? put("zoo", on, 2790, 672, fence()) : "";
-  };
+  const DRAW = { tower: towerHTML, feelings: balloonHTML, stall, actions: track, toys: sand, sea: pond, zoo: fence };
+  const homeHTML = (q, has) => put(q.key, q.on, q.x, q.y, DRAW[q.key](has));
+  const groundHTML = (list, all) => homes(list, all).filter((q) => q.key !== "zoo").map((q) => homeHTML(q, hasIn(list))).join("");
+  const fenceHTML = (list, all) => homes(list, all).filter((q) => q.key === "zoo").map((q) => homeHTML(q)).join("");
   // 草地：有人住的地方才是綠的
   const PATCH = { tower: [2196, 660, 350], feelings: [2664, 652, 110], zoo: [3060, 660, 330], animals: [3060, 734, 330], stall: [3582, 656, 300], actions: [4142, 716, 288], sea: [3596, 786, 280], people: [2470, 800, 300], bugs: [3050, 818, 310] };
   function patches(list) {
@@ -126,5 +129,25 @@
       sky = back.filter((x) => x.w.set === "sky" || x.w.set === "vehicles");
     return sky.map(one).join("") + groundHTML(list, all) + wall.map(one).join("") + mid.map(one).join("") + fenceHTML(list, all) + near.map(one).join("");
   }
-  L.TownPark = { WIDTH, seats, SKY, FLOORS, FLOOR_ZH, patches, friendsHTML };
+  // 立體的小鎮用的：每個朋友站在哪個家的多高、多前面；會飛的在多遠的天上（負的是後面）
+  const AIR = { "vehicles/plane": -760, "vehicles/helicopter": -700, "vehicles/rocket": -820, "sky/star": -1500, "sky/cloud": -1300, "sky/rain": -1200, "sky/rainbow": -1400 };
+  function solid(list, all) {
+    const has = hasIn(list);
+    return {
+      homes: homes(list, all).map((q) => [q.key, q.x, q.y, q.on, q.key === "tower" ? FLOORS.map((k) => has(k)) : q.key === "feelings" ? BALLOON.at : 0]),
+      list: list
+        .filter((w) => seats.has(w.id))
+        .map((w) => {
+          const [x, y, z] = seats.get(w.id),
+            q = { id: w.id, set: w.set, x, y, z, body: () => L.KidPics.body(w.pic) };
+          if (SPOT[w.id]) return AIR[w.id] ? { ...q, fly: AIR[w.id] } : q;
+          if (FLOORS.includes(w.set)) return { ...q, base: TOWER.y, up: TOWER.y - y, dz: 47 };
+          if (w.set === "feelings") return { ...q, base: BALLOON.y, up: BALLOON.y - y, dz: 12 + (x % 3) * 9 };
+          const shelf = { fruit: 2, veg: 1, food: 0 }[w.set];
+          if (shelf !== undefined) return { ...q, base: 648, up: 11 + shelf * 55, dz: 22 - shelf * 9 };
+          return q;
+        }),
+    };
+  }
+  L.TownPark = { WIDTH, seats, SKY, FLOORS, FLOOR_ZH, patches, friendsHTML, homes, solid };
 })(typeof window !== "undefined" ? window : globalThis);
