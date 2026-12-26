@@ -1,0 +1,142 @@
+/* 敲開石膏（2026-12-26，js/town-knock.js）。只有立體的小鎮才有。
+   鏡頭靠近一樣東西的時候，牌子、地圖、左右的箭頭都先收起來，畫面只留它、說說和一顆按鈕。 */
+.tn :is(.tn-head, .tn-go, .tn-map) { transition: opacity 320ms ease, visibility 320ms; }
+.tn.is-near :is(.tn-head, .tn-go, .tn-map) {
+  opacity: 0;
+  visibility: hidden;
+}
+.tn.is-near .tn-view { overflow: hidden; }
+.tn.is-near .tn-gl { inset: 0; height: 100%; }
+
+.tk {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+}
+.tk-pad {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tk button.tk-b {
+  --sd-h: 9px;
+  position: absolute;
+  bottom: clamp(26px, 6.4%, 64px);
+  left: 50%;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px 22px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  min-height: 72px;
+  margin: 0;
+  padding: 10px 22px 10px 30px;
+  border-radius: 24px;
+  font: 900 clamp(23px, 2.5vw, 32px) / 1.35 var(--font-serif);
+  translate: -50% 0;
+}
+.tk-b > b { font-weight: inherit; }
+.tk-b > span {
+  display: flex;
+  gap: 9px;
+}
+/* 三顆白色的石膏：敲一下，裂開一顆，裡面亮起來 */
+.tk-b i {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fffdf6, #e9e0cc 78%);
+  box-shadow: inset 0 -2px 3px rgba(110, 70, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.tk-b i.is-on {
+  background: radial-gradient(circle at 50% 50%, #fffbe2 0 18%, #ff9d3c 44%, #e4483b 78%);
+  box-shadow: 0 0 0 3px rgba(255, 253, 240, 0.9), 0 0 18px 6px rgba(255, 240, 170, 0.9);
+  animation: tk-lit 420ms var(--ease-spring);
+}
+@keyframes tk-lit { from { transform: scale(0.4); } }
+.tk { animation: tk-in 520ms var(--ease-spring) backwards; }
+@keyframes tk-in { from { transform: translateY(60px); opacity: 0; } }
+.tk.is-done .tk-b,
+.tk.is-out {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+/* 敲開以後：它叫什麼、他教過說說什麼 */
+.tk-name {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: clamp(20px, 5%, 54px);
+  left: 0;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+  color: var(--ink);
+  text-align: center;
+  text-shadow: 0 0 18px rgba(255, 253, 246, 0.72), 0 0 5px rgba(255, 253, 246, 0.5);
+  pointer-events: none;
+  animation: tk-name 700ms var(--ease-spring) backwards;
+}
+.tk-name h2 {
+  margin: 0;
+  color: inherit;
+  font: 900 clamp(38px, 5.4vw, 68px) / 1.2 var(--font-serif);
+  letter-spacing: 0.02em;
+}
+.tk-name p {
+  margin: 4px auto 0;
+  font-size: clamp(18px, 1.7vw, 23px);
+  font-weight: 600;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.tk-name.is-dark {
+  color: #fffaf0;
+  text-shadow: 0 2px 14px rgba(8, 26, 40, 0.7);
+}
+.tk-name.is-out {
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+@keyframes tk-name { from { transform: translateY(34px) scale(0.94); opacity: 0; } }
+
+@media (max-width: 620px) {
+  .tk button.tk-b {
+    grid-auto-flow: row;
+    justify-items: center;
+    padding: 12px 26px 14px;
+    text-align: center;
+  }
+}
+/* 手機橫著拿：很矮，按鈕和名字放右邊，不要擋住 */
+@media (max-height: 520px) {
+  .tk button.tk-b {
+    right: 16px;
+    bottom: 16px;
+    left: auto;
+    grid-auto-flow: row;
+    justify-items: center;
+    gap: 6px;
+    min-height: 54px;
+    padding: 9px 20px 11px;
+    font-size: 20px;
+    translate: 0;
+  }
+  .tk-b i { width: 24px; height: 24px; }
+  .tk-name {
+    right: 18px;
+    bottom: 12px;
+    left: auto;
+    width: 31%;
+    padding: 0;
+    text-align: right;
+  }
+  .tk-name h2 { font-size: 32px; }
+  .tk-name p { font-size: 16px; line-height: 1.45; }
+}

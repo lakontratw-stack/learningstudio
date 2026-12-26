@@ -267,7 +267,7 @@
       `<section class="tn sky-${phase}${phase === "night" ? " is-night" : ""}" aria-label="${d.E(d.name)}的小鎮"><svg class="tn-defs" width="0" height="0" aria-hidden="true"><defs>${DEFS}</defs></svg>` +
       `<div class="tn-sky">${farHTML(Math.round(total * 0.36 + 2600))}${lightHTML(now, st)}</div>` +
       `<div class="tn-view" tabindex="-1"><div class="tn-world">${places.map((q) => placeHTML(q, st, o)).join("")}${trainHTML(st.extras.cars)}<div class="tn-buddy" aria-hidden="true"><i>${L.Art.mascot("hello")}</i>${WX() ? `<svg class="tn-umbs" viewBox="-4 -10 150 130">${WX().UMB}</svg>` : ""}</div></div></div>` +
-      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的小鎮</h1><p class="tn-count"></p></div>${L.TownSky && L.TownSky.flyButton ? L.TownSky.flyButton() : ""}${WX() ? WX().chip({ tot: d.tot }) : ""}</header>` +
+      `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的小鎮</h1><p class="tn-count"></p></div>${L.TownSky && L.TownSky.flyButton ? L.TownSky.flyButton() : ""}${WX() ? WX().chip({ tot: d.tot }) : ""}${L.TownGlass && L.Town3D && L.Town3D.can() ? L.TownGlass.button(d.tot) : ""}</header>` +
       `<button type="button" class="tn-go is-left" aria-label="往左走">${d.icon("back")}</button><button type="button" class="tn-go is-right" aria-label="往右走">${d.icon("arrow")}</button>` +
       `<nav class="tn-map" aria-label="小鎮的每一區">${places.map((q) => `<button type="button" data-to="${q.id}"><b>${q.g ? "一二三四五六"[q.g - 1] : d.icon("home")}</b><small>${q.g ? `<i></i>` : "廣場"}</small></button>`).join("")}</nav>` +
       `<div class="tn-panel" role="dialog" aria-label="說說" aria-live="polite" hidden></div>${landed ? L.TownSky.wipeHTML(true) : ""}</section>`;
@@ -323,7 +323,43 @@
     };
     // 背景的聲音：下雨、打雷、晚上的蟲（小小聲，音效關掉就沒有）
     const hush = (w) => L.Sfx && L.Sfx.loop && L.Sfx.loop(w.storm > 0.3 ? "storm" : w.rain > 0.28 ? "rain" : w.phase === "night" && w.cloud < 0.5 && !w.rain ? "night" : w.wind > 0.55 ? "wind" : "");
-    const aim = () => G && G.look((view.scrollLeft + view.clientWidth / 2) / k, k, view.clientWidth, view.clientHeight, up);
+    // 鏡頭：平常跟著捲動走；靠近一樣東西的時候（敲石膏）看 near
+    let near = null; // { cx, k, up, eye, id }
+    const usual = () => ({ cx: (view.scrollLeft + view.clientWidth / 2) / k, k, up, eye: 930 });
+    const aim = () => {
+      if (!G) return;
+      const q = near || usual();
+      G.look(q.cx, q.k, view.clientWidth, tall(), q.up, q.eye);
+    };
+    // 靠近的時候，畫面鋪到最下面（地圖收起來了）
+    const tall = () => (near ? box.clientHeight : view.clientHeight);
+    const full = () => ({ ...usual(), up: up + box.clientHeight - view.clientHeight }); // 鋪滿以後，看到的還是平常那個樣子
+    // 慢慢靠過去；to 是空的就是慢慢回來
+    const glide = (to, ms) =>
+      new Promise((done) => {
+        if (!near) {
+          near = full();
+          box.classList.add("is-near");
+          view.inert = true; // 靠近看的時候，街上別的東西先不能按
+          aim();
+          L.Town3D.draw(); // 馬上畫：畫布變高了，不要閃一下
+        }
+        const a = near,
+          t0 = performance.now();
+        const step = (t) => {
+          if (!on() || !solid()) return (near = null), done();
+          const u = Math.max(0, Math.min(1, (t - t0) / ms)),
+            z = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+            b = to || full(),
+            mix = (x, y) => x + (y - x) * z,
+            kk = a.k * Math.pow(b.k / a.k, z);
+          near = u >= 1 && to ? to : { cx: mix(a.cx, b.cx), k: kk, up: mix(a.up / a.k, b.up / b.k) * kk, eye: mix(a.eye, b.eye) };
+          aim();
+          if (u < 1) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      });
     // 說話的框、天氣蓋住下面的時候，街往上讓：平面的用 CSS 推（--lift），立體的是鏡頭往下看
     let up = 0,
       upTo = 0;
@@ -385,6 +421,8 @@
     const size = () => {
       k = world.clientHeight / H;
       box.style.setProperty("--k", k);
+      if (near && !near.id) near = full();
+      else if (near && solid()) near = { ...solid().closeUp(near.id, view.clientWidth, tall(), k), id: near.id };
       aim();
     };
     let tick = 0;
@@ -714,8 +752,45 @@
     }
 
     // ---------- 蓋起來：顏色從腳底長上來 ----------
+    // 立體的、可以動的：不是上色，是把石膏敲開（js/town-knock.js）。回傳有沒有敲開
+    async function knock(id) {
+      const T = solid();
+      if (!T || still() || !L.TownKnock || !T.knockable(id)) return false;
+      const q = T.closeUp(id, view.clientWidth, box.clientHeight, k);
+      T.guide().stand(q.x, q.z);
+      T.makeWay(id);
+      d.zh(knock.n++ ? "這個也乾了，敲三下！" : "你教會我了！石膏乾了，敲三下，把它敲開！");
+      await glide({ ...q, id }, 1250);
+      if (!on() || !solid()) return away(id), false;
+      const ok = await L.TownKnock.run({ box, id, T: solid, mallet: q.m, wake: (ms) => G.wake(ms), on, sfx, zh: d.zh, hop: () => solid() && solid().guide().hop() });
+      if (!ok && on()) away(id);
+      return ok;
+    }
+    knock.n = 0;
+    // 畫面下面那一塊是暗的嗎（字要用白的）：剛畫完馬上看
+    const darkBelow = () => {
+      if (!solid()) return false;
+      L.Town3D.draw();
+      const w = view.clientWidth,
+        h = tall();
+      return solid().bright(w * 0.2, h * 0.8, w * 0.8, h * 0.96) < 0.24;
+    };
+    // 鏡頭回到平常的樣子
+    async function away(id) {
+      view.inert = false;
+      if (!near) return void box.classList.remove("is-near");
+      if (solid()) (solid().makeWay(null), await glide(null, 1050));
+      near = null;
+      if (!on()) return;
+      box.classList.remove("is-near");
+      aim();
+      if (solid()) L.Town3D.draw();
+      beside(id);
+      if (document.activeElement === document.body && node(id)) node(id).focus({ preventScroll: true }); // 用鍵盤的人，從剛剛那一樣接著走
+    }
     async function build(id, quick) {
       const w = D.WHERE.get(id);
+      let open = false; // 石膏已經敲開了
       if (!quick) {
         await look2(gx(id));
         if (!on()) return;
@@ -723,8 +798,10 @@
         face("curious");
         await wait(quick ? 0 : 380);
         if (!on()) return;
+        open = await knock(id);
+        if (!on()) return;
       }
-      sfx("build");
+      if (!open) sfx("build");
       hold.delete(id);
       st = look(now, hold, wish);
       const before = node(id);
@@ -737,7 +814,7 @@
       if (solid()) {
         solid().wish(st.wish);
         G.wake(2600);
-        await Promise.race([solid().grow(id, still() ? 0 : quick ? 0.66 : 1.5), wait(quick ? 1400 : 2600)]); // 換到別的分頁，畫面會停：不要一直等
+        if (!open) await Promise.race([solid().grow(id, still() ? 0 : quick ? 0.66 : 1.5), wait(quick ? 1400 : 2600)]); // 換到別的分頁，畫面會停：不要一直等
       } else if (!still()) {
         const b = before.getBBox(),
           cid = "tnc" + Math.random().toString(36).slice(2, 7);
@@ -794,9 +871,10 @@
         ids = ids.slice(-8);
         counts();
       }
-      for (const id of ids) {
+      for (const [i, id] of ids.entries()) {
         if (!on()) return;
-        if (many) {
+        // 很多的時候一樣一樣很快上色，最後一樣留給他敲
+        if (many && (i < ids.length - 1 || !solid() || still())) {
           await look2(gx(id), 260);
           await build(id, true);
           await wait(120);
@@ -809,10 +887,15 @@
           if (solid()) solid().burst(id, 22);
           else if (L.TotsUI && L.TotsUI.burst) L.TotsUI.burst(node(id), 18);
           play(id);
-          const rec = L.Units.of(d.state(), d.sid).u[id];
-          await speak(`${D.WHERE.get(id).name}蓋好了！`);
-          await speak(rec && rec.s ? `你教我的是：${rec.s}` : lineOf(id));
+          const rec = L.Units.of(d.state(), d.sid).u[id],
+            name = D.WHERE.get(id).name,
+            line = rec && rec.s ? `你教我的是：${rec.s}` : lineOf(id);
+          const plate = near ? L.TownKnock.plate(box, d.E(name), L.Units.zyText(line, L.Units.get(id), d.E), darkBelow()) : null;
+          await Promise.all([speak(`${name}蓋好了！`), wait(plate ? 1500 : 0)]);
+          await Promise.all([speak(line), wait(plate ? Math.min(6000, 1400 + Array.from(line).length * 130) : 0)]);
           await wait(300);
+          if (plate) plate.gone();
+          if (near) await away(id);
         }
       }
       if (!on()) return;
@@ -996,6 +1079,7 @@
     function openWx() {
       if (sheet || !WX()) return;
       shut();
+      real(); // 看的是今天真的天氣
       sheet = WX().open(box, {
         icon: d.icon,
         zh: d.zh,
@@ -1025,6 +1109,45 @@
         if (sheet) sheet.shut();
         else openWx();
       };
+
+    // ---------- 起霧的窗戶：在上面寫字，天氣會變（js/town-glass.js） ----------
+    let back = null; // 「換回今天的天氣」
+    const real = () => {
+      if (back) back.remove();
+      back = null;
+      if (G) G.pretend(null);
+    };
+    async function pane(auto) {
+      if (!solid() || near) return;
+      if (sheet) sheet.shut();
+      shut();
+      if (G.held) G.hold(null);
+      d.quiet();
+      near = full();
+      box.classList.add("is-near", "is-glass");
+      view.inert = true;
+      aim();
+      const c = await L.TownGlass.run({
+        box, auto, on, sfx, zh: d.zh, E: d.E, icon: d.icon, tot: d.tot, wx: G.wx, T: solid, wake: (ms) => G.wake(ms), weather: (w) => G.pretend(w),
+      });
+      near = null;
+      view.inert = false;
+      if (!on()) return;
+      box.classList.remove("is-near", "is-glass");
+      aim();
+      if (solid()) L.Town3D.draw();
+      if (c) {
+        // 寫出來的天氣留著，可以在裡面走一走；想換回來就按一下
+        if (back) back.remove();
+        back = el(`<button type="button" class="tn-b tg-back"><b>${c}</b><span>換回今天的天氣</span></button>`);
+        back.onclick = () => (sfx("pop"), real());
+        root.querySelector(".tn-head").append(back);
+      }
+      const b = box.querySelector("[data-glass]");
+      if (b && !auto) b.focus({ preventScroll: true });
+    }
+    const glassB = box.querySelector("[data-glass]");
+    if (glassB) glassB.onclick = () => (sfx("tap"), pane());
 
     // 起飛：穿過雲，從天空看整個小鎮
     const sky = root.querySelector("[data-sky]");
@@ -1092,6 +1215,11 @@
         if (!on()) return;
         stand(1810);
         d.zh("這裡的房子都還空空的。去按耳朵那一格，聽懂一個字，它就會搬進來。");
+      }
+      // 真的下雨、起霧的日子：今天第一次來，窗戶是霧的
+      if (!fresh.length && !soon.length && old.i && !focus && solid() && L.TownGlass && L.TownGlass.due(G.wx)) {
+        await pane(true);
+        if (!on()) return;
       }
       if (fresh.length) {
         if (!old.i && !d.tot) await d.zh("你已經學會的，我先蓋給你看！");
@@ -1176,7 +1304,9 @@
         ? [`你學會的 ${words} 個字，都長在這棵樹上。`, ...(L.Daily && L.Daily.learner(s, d.sid) ? ["看單字地圖", "daily/map"] : ["去看單字本", "vocab"])]
         : ["每學會一個字，這棵樹就長一片葉子。", "學今天的新字", "daily"]
       : fresh.length
-      ? [`「${w.name}」可以蓋起來了！`, "去看它蓋起來", "town"]
+      ? L.TownKnock && L.TownKnock.can() && fresh.length < 4
+        ? [fresh.length > 1 ? `有 ${fresh.length} 樣東西的石膏乾了，可以敲開了！` : `「${w.name}」的石膏乾了，可以敲開了！`, fresh.length > 1 ? "去敲開它們" : "去敲開它", "town"]
+        : [`「${w.name}」可以蓋起來了！`, "去看它蓋起來", "town"]
       : u
         ? [u.q, `去學「${u.t}」`, `unit/${wish}`]
         : !d.grade
@@ -1562,13 +1692,26 @@
       enter: (T, B) => {
         B.set("cheer");
         B.stand(X - 168, T.lib.depth(gy), true);
+        // 進了小鎮就可以敲：靠近它拍，擋在前面的先蹲下去，小木槌在旁邊等他
+        if (!L.TownKnock || !L.TownKnock.can()) return;
+        T.ensure(true);
+        near = T.knockable(id);
+        if (!near) return;
+        const q = fit();
+        B.stand(q.x, q.z, true);
+        T.makeWay(id, true);
+        T.holdMallet(id, q.m);
       },
     });
-    const fit = () => {
+    let near = false;
+    function fit() {
       const h = box.clientHeight,
-        k = h / vh;
-      if (h) G.look(X - 30, k, box.clientWidth, h, (foot - 900) * k);
-    };
+        k = h / vh,
+        q = h && near && L.Town3D.T ? L.Town3D.T.closeUp(id, box.clientWidth, h, h / 900) : null;
+      if (q) G.look(q.cx, q.k, box.clientWidth, h, q.up, q.eye);
+      else if (h) G.look(X - 30, k, box.clientWidth, h, (foot - 900) * k);
+      return q;
+    }
     fit();
     const seen = new ResizeObserver(fit);
     seen.observe(box);

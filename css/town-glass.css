@@ -1,0 +1,193 @@
+/* 起霧的窗戶（2026-12-26，js/town-glass.js）。霧、水滴、木頭窗框都是立體的畫面畫的（tools/world3d/src/town/glass.js），
+   這裡只有窗臺上的字、上面那句話和兩顆按鈕。 */
+.tn:not(.is-live) .tg-open { display: none; }
+.tg-open { --sd-c: #cfe4ee !important; --sd-s: #7fa4b5 !important; }
+
+.tg {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  --edge: rgba(255, 253, 246, 0.92);
+}
+.tg-pad {
+  position: absolute;
+  inset: 0 0 var(--sill, 120px);
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tg-say {
+  position: absolute;
+  top: calc(var(--side, 26px) + clamp(10px, 2.2vh, 24px));
+  right: calc(var(--side, 26px) + 12px);
+  left: calc(var(--side, 26px) + 12px);
+  margin: 0 auto;
+  color: var(--ink);
+  font: 900 clamp(22px, 2.5vw, 34px) / 1.4 var(--font-serif);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+.tg-say.is-in { animation: tk-name 460ms var(--ease-spring); }
+.tg-say.is-bad { color: #a8301c; }
+.tg.is-dark .tg-say {
+  color: #fffaf0;
+  text-shadow: 0 1px 12px rgba(6, 22, 36, 0.8);
+}
+.tg.is-dark .tg-say.is-bad { color: #ffc2a8; }
+
+/* 這一筆從哪裡開始、往哪裡走 */
+.tg-tip {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.tg-way {
+  fill: none;
+  stroke: #d2432b;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 1 27;
+  animation: tg-way 900ms linear infinite;
+}
+@keyframes tg-way { to { stroke-dashoffset: -28; } }
+.tg-tip circle { fill: #d2432b; stroke: #fff; stroke-width: 7; }
+.tg-tip text { fill: #fff; font: 700 46px/1 var(--font-en); }
+.tg-arrow { fill: #d2432b; stroke: #fff; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
+.tg-tip .tg-dot { fill: #ffd65a; stroke: #fff; filter: drop-shadow(0 0 16px #ffe89a); }
+.tg.is-dark :is(.tg-way) { stroke: #ffb08f; }
+
+/* 窗臺上站著七塊字 */
+.tg-sill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  height: var(--sill, 120px);
+  padding: 0 0 calc(var(--sill, 120px) * 0.2);
+}
+.tg-keys {
+  display: flex;
+  gap: clamp(5px, 1.3vw, 18px);
+  align-items: flex-end;
+}
+.tg button.tg-k {
+  --sd-h: 9px;
+  display: grid;
+  place-items: center;
+  width: clamp(43px, 11.6vw, 82px);
+  min-width: 0;
+  height: clamp(50px, calc(var(--sill, 120px) * 0.6), 84px);
+  min-height: 0;
+  padding: 0 0 2px;
+  border-radius: 17px;
+  font: 900 clamp(26px, 4.2vw, 46px) / 1 var(--font-serif);
+}
+.tg button.tg-k[aria-pressed="true"] { --sd-c: #f8cb3f; --sd-s: #b98412; }
+.tg button.tg-k.is-done { --sd-c: #ffe9a6; --sd-s: #c39a3c; }
+.tg button.tg-k.is-done[aria-pressed="true"] { --sd-c: #f8cb3f; --sd-s: #b98412; }
+.tg.is-in .tg-k { animation: tg-up 640ms var(--ease-spring) calc(260ms + var(--i, 0) * 55ms) backwards; }
+@keyframes tg-up { from { transform: translateY(130px) rotate(-9deg); } }
+
+.tg button:is(.tg-puff, .tg-x) {
+  --sd-h: 6px;
+  position: absolute;
+  bottom: calc(var(--sill, 120px) * 0.28);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  font-size: 18px;
+}
+.tg button.tg-puff { left: calc(var(--side, 26px) + 6px); }
+.tg button.tg-x { right: calc(var(--side, 26px) + 6px); }
+.tg :is(.tg-puff, .tg-x) .icon {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tg.is-in :is(.tg-puff, .tg-x) { animation: tk-in 520ms var(--ease-spring) 380ms backwards; }
+.tg.is-out > * { opacity: 0; transition: opacity 260ms ease; }
+.tg.is-out { pointer-events: none; }
+
+/* 畫面窄：兩顆按鈕放到玻璃的上面兩邊，窗臺整條給字 */
+@media (max-width: 900px) {
+  .tg button:is(.tg-puff, .tg-x) {
+    top: calc(var(--side, 14px) + 10px);
+    bottom: auto;
+  }
+  .tg-say { top: calc(var(--side, 14px) + 76px); }
+}
+@media (max-width: 460px) {
+  .tg-say { font-size: 21px; }
+  .tg-keys { gap: 5px; }
+}
+/* 手機橫著拿：話放左邊，右邊兩顆按鈕上下排，中間整片留給字 */
+.tg.is-low .tg-say {
+  top: 34px;
+  right: auto;
+  left: 28px;
+  width: 27%;
+  font-size: 18px;
+  text-align: left;
+}
+.tg.is-low button:is(.tg-puff, .tg-x) {
+  top: 22px;
+  right: 24px;
+  bottom: auto;
+  left: auto;
+  min-height: 42px;
+  padding: 0 14px 0 11px;
+  font-size: 16px;
+}
+.tg.is-low button.tg-puff { top: 76px; }
+.tg.is-low .tg-sill { padding-bottom: 12px; }
+.tg.is-low button.tg-k {
+  --sd-h: 5px;
+  width: 66px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 25px;
+}
+
+/* 你寫的天氣還留在小鎮裡：按一下換回今天的 */
+.tn button.tg-back {
+  --sd-h: 5px;
+  --sd-c: #ffe9a6;
+  --sd-s: #c39a3c;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px 0 8px;
+  border-radius: 999px;
+  font-size: 16px;
+  pointer-events: auto;
+}
+.tg-back b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 253, 246, 0.9);
+  font: 900 21px/1 var(--font-serif);
+}
+@media (max-width: 760px) {
+  .tn-head .tg-open span { display: none; }
+  .tn-head .tg-open { justify-content: center; width: 52px; padding: 0; }
+  .tn-head { flex-wrap: wrap; right: 8px; gap: 9px; }
+}
+@media (max-width: 420px) {
+  .tn-head .wx-chip span:not(.wx-ic) { display: none; }
+  .tn-head .wx-chip { padding: 2px 8px; }
+}

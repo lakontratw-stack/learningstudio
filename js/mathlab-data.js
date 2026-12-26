@@ -1,19 +1,8 @@
 // 此檔由 tools/mathlab.cjs 產生，請勿手動修改。
-// 數學實驗室的單元清單：照「小小數學所」的首頁（mathlab/index.html）整理，csaintlin，MIT 授權（mathlab/LICENSE.txt）。
 (function (g) {
   "use strict";
   const L = (g.LS = g.LS || {});
   L.MathLabData = {
-    "source": {
-      "name": "小小數學所",
-      "author": "csaintlin",
-      "year": "2026",
-      "license": "MIT",
-      "repo": "https://github.com/csaintlin/MathLab",
-      "site": "https://csaintlin.github.io/MathLab/",
-      "commit": "906198941af44a71a37bcb6a4fe19b7ee817916d",
-      "imported": "2026-12-22"
-    },
     "grades": {
       "2": "轉時鐘、裝餅乾、比輕重、量水量，動手發現數學。",
       "3": "量長度、轉開口、拼方格、倒水、切分數長條。",

@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-0baa653ddd";
+const VERSION = "1.0.0-ea7635f4f0";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -33,6 +33,8 @@ const PRECACHE = [
   "./css/joy.css",
   "./css/voices.css",
   "./css/weather.css",
+  "./css/town-knock.css",
+  "./css/town-glass.css",
   "./css/look.css",
   "./css/cloud.css",
   "./js/trial.js",
@@ -144,6 +146,8 @@ const PRECACHE = [
   "./js/town.js",
   "./js/town-park.js",
   "./js/town-3d.js",
+  "./js/town-knock.js",
+  "./js/town-glass.js",
   "./js/town-ui.js",
   "./js/town-sky.js",
   "./js/school-ui.js",
@@ -290,7 +294,6 @@ const PRECACHE = [
   "./mathlab/grade6-lab.js",
   "./mathlab/grade6-quiz.js",
   "./mathlab/grade6.css",
-  "./mathlab/index.html",
   "./mathlab/lab-quiz-core.js",
   "./mathlab/lab-quiz.css",
   "./mathlab/lab-quiz.js",

@@ -151,7 +151,7 @@
     const v = h.v;
     pace.drawn = ts;
     h.dirty = false;
-    T.view(v.cx, v.k, v.w, v.h, dpr(v.w, v.h), v.up || 0);
+    T.view(v.cx, v.k, v.w, v.h, dpr(v.w, v.h), v.up || 0, v.eye);
     T.ensure();
     T.work(9);
     h.busy = T.tick(T.o.calm ? 3 : clock());
@@ -186,9 +186,9 @@
       until: 0,
       ready: new Promise((ok) => (done = ok)),
       after: o.after || null,
-      // 鏡頭：cx 畫面中間是街上哪裡、k 一單位幾個像素、w h 畫面大小、up 往上推多少
-      look(cx, k, w, h, up = 0) {
-        S.v = { cx, k, w, h, up };
+      // 鏡頭：cx 畫面中間是街上哪裡、k 一單位幾個像素、w h 畫面大小、up 往上推多少、eye 鏡頭多高（靠近看的時候低一點）
+      look(cx, k, w, h, up = 0, eye = CAM.H) {
+        S.v = { cx, k, w, h, up, eye };
         S.wake(120);
       },
       wake(ms = 400) {
@@ -217,10 +217,15 @@
         if (!T) return;
         const now = S.held || new Date();
         T.now = nowOf(now);
-        S.wx = air(o.st(), now);
+        S.wx = S.fake ? { ...air(o.st(), now), ...S.fake } : air(o.st(), now);
         T.weather(S.wx, T.o.calm ? 0 : ms);
         if (o.sky) o.sky(S.wx, now);
         S.wake(ms + 100);
+      },
+      fake: null, // 在窗戶上寫字變出來的天氣（js/town-glass.js）；空的就是真的
+      pretend(w, ms = 2400) {
+        S.fake = w || null;
+        S.weather(ms);
       },
       hold(date) {
         const back = S.held && !date;
@@ -249,7 +254,7 @@
           const B = T.guide();
           B.wear(o.wear || []);
           before ? before.before(T.canvas) : box.append(T.canvas);
-          T.view(S.v.cx, S.v.k, S.v.w, S.v.h, dpr(S.v.w, S.v.h), S.v.up || 0);
+          T.view(S.v.cx, S.v.k, S.v.w, S.v.h, dpr(S.v.w, S.v.h), S.v.up || 0, S.v.eye);
           if (o.enter) o.enter(T, B);
           T.ensure(!T.opening);
           for (const c of T.clouds) c.k = c.want;
@@ -277,6 +282,7 @@
           T.canvas.remove();
           T.pickOn(null);
           T.veil(null);
+          T.leave(); // 敲到一半離開：石膏、木槌、光都收掉
           T.onThunder = null;
         }
         done(false);
