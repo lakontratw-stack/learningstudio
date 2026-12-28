@@ -225,6 +225,7 @@
             "立體故事書：故事和圖都是為這個 App 寫的、畫的（小圖用到 Microsoft Fluent Emoji）。故事裡的事實，像停電時老電話還能用、澎湖的石牆菜園、電波到月球要多久，都查證過。",
             "世說新語：原文是南朝宋劉義慶編的《世說新語》（著作權早已過期），照四部叢刊影印的本子校對；白話故事、解釋、題目和圖都是為這個 App 寫的、畫的。原書很短，人的表情和小動作是想像的。",
             "大圖版和小鎮的圖：Microsoft Fluent Emoji（MIT 授權，<a href=\"js/kid-pics.LICENSE.txt\" target=\"_blank\" rel=\"noopener\">授權全文</a>），加了墨色的外框；有的是自己畫的。",
+            "說說便利店的招牌、商品包裝都是自己編、自己畫的，沒有真的品牌。包裝上的小圖用到 Microsoft Fluent Emoji 3D（MIT 授權，授權全文同上）；印在招牌和包裝上的字用 jf 粉圓、芫荽、朱古力黑體、仙人掌明體、Noto CJK（都是 SIL Open Font License 1.1）。",
             "小鎮的天氣：<a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Weather data by Open-Meteo.com</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener noreferrer\">CC BY 4.0</a>）。天氣的名字和圖是換算過的；日出、日落和太陽多高是 App 自己照縣市的位置算的。",
             "臺灣地圖：內政部國土測繪中心縣市界（政府資料開放授權條款第 1 版），經 g0v twgeojson 整理。",
             "標題字型：修改自 Lora 和 Noto Serif CJK TC（SIL Open Font License 1.1，<a href=\"fonts/OFL.txt\" target=\"_blank\" rel=\"noopener\">授權全文</a>）。",

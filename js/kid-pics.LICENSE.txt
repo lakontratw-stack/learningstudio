@@ -1,5 +1,6 @@
 js/kid-pics.js 裡的圖取自 Microsoft Fluent Emoji（Flat）：https://github.com/microsoft/fluentui-emoji
 挑了用得到的圖，縮小過檔案，畫的時候加上墨色的外框；有幾張（紅綠燈、有顏色的球和車、一到十個點）是自己畫的。
+說說便利店的商品包裝（shop/goods.webp、shop/goods4.webp）用到同一套的 3D 版（Fluent Emoji 3D），授權一樣。
 原作的授權全文如下。
 
 MIT License

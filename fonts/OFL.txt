@@ -7,6 +7,10 @@ studio-serif-latin.woff2
   修改自 Lora（可變字重版本）
   Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
 
+studio-chalk.woff2（數學教室黑板上的粉筆字）
+  修改自 LXGW WenKai TC（霞鶩文楷 TC）Bold
+  Copyright 2024 The LXGW WenKai Project Authors (https://github.com/lxgw/LxgwWenkaiTC)
+
 studio-serif-tc.woff2、studio-serif-tc-ext.woff2
   修改自 Noto Serif CJK TC SemiBold
   © 2017-2023 Adobe (http://www.adobe.com/).

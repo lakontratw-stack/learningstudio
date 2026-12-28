@@ -1,0 +1,123 @@
+/* 數學教室的門口（2026-12-27）：整個頭圖是一間教室（js/math-room.js 畫的），下面是拉出來的抽屜，實驗的照片放在裡面。
+   只有選「立體」的時候才有；選「平面」是原來黃底的量角器。 */
+.ml-hero.is-room {
+  --mr-ratio: 1.6;
+  position: relative;
+  display: block;
+  height: clamp(400px, min(calc(100svh - var(--stuck-h, 76px) - 54px), calc(var(--page-w, 100vw) / var(--mr-ratio))), 1000px);
+  min-height: 0;
+  border: 0 !important;
+  background: #11161d 50% 45% / cover no-repeat;
+  color: #f6efdf;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ml-hero.is-room .mr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; }
+.ml-hero.is-room.is-on .mr-canvas { opacity: 1; }
+.mr-scene { position: absolute; pointer-events: none; }
+.mr-grab { position: absolute; border-radius: 999px 999px 0 0; cursor: grab; pointer-events: auto; touch-action: pan-y; }
+.mr-knob { position: absolute; width: clamp(56px, 7%, 92px); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; cursor: grab; pointer-events: auto; touch-action: none; }
+.is-drag :is(.mr-grab, .mr-knob) { cursor: grabbing; }
+button.mr-grade { position: absolute; aspect-ratio: 1; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; translate: -50% -50%; pointer-events: auto; }
+button.mr-grade:hover:not(:disabled), button.mr-grade:active:not(:disabled) { background: none; box-shadow: none; transform: none; }
+@media (hover: hover) { button.mr-grade:hover { background: radial-gradient(circle, rgba(255, 236, 190, 0) 56%, rgba(255, 214, 130, 0.55) 64%, rgba(255, 214, 130, 0) 71%) !important; } }
+button.mr-grade:focus-visible, .mr-thing:focus-visible, button.mr-lamp:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
+button.mr-lamp { position: absolute; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 40% 60% 12px 12px; background: none; box-shadow: none; pointer-events: auto; }
+button.mr-lamp:hover:not(:disabled), button.mr-lamp:active:not(:disabled) { background: none; box-shadow: none; transform: none; }
+.mr-drawers button { position: absolute; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; pointer-events: auto; }
+.mr-drawers button[hidden] { display: none; }
+.mr-drawers button:hover:not(:disabled), .mr-drawers button:active:not(:disabled) { background: none; box-shadow: none; transform: none; }
+@media (hover: hover) { .mr-drawers button:hover:not(:disabled) { background: rgba(255, 206, 120, 0.1); } }
+.mr-things { margin: 0; padding: 0; list-style: none; }
+.mr-things > li { margin: 0; }
+.mr-thing { position: absolute; border-radius: 12px; pointer-events: auto; text-decoration: none; }
+.mr-tag { position: absolute; bottom: calc(100% + 9px); left: 50%; z-index: 3; padding: 7px 14px 8px; border-radius: 3px; background: linear-gradient(170deg, #fbf2da, #ecdcb4); color: #2a1c0e; font: 700 17px/1.3 var(--font-serif); white-space: nowrap; box-shadow: 0 1px 0 #fff8e4 inset, 0 2px 3px rgba(0, 0, 0, 0.5), 0 10px 22px rgba(0, 0, 0, 0.42); opacity: 0; translate: -50% 6px; rotate: -1.2deg; transition: opacity 0.14s, translate 0.18s; pointer-events: none; }
+.mr-tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 9px; background: linear-gradient(#d9c290, rgba(217, 194, 144, 0)); }
+.mr-thing[data-side="r"] .mr-tag { left: auto; right: 0; translate: 0 6px; }
+.mr-thing[data-side="l"] .mr-tag { left: 0; translate: 0 6px; }
+.mr-thing[data-side]:is(:hover, :focus-visible, :active) .mr-tag { translate: 0 0; }
+.mr-thing[data-low] .mr-tag { bottom: auto; top: calc(100% + 9px); }
+.mr-thing[data-low] .mr-tag::after { top: auto; bottom: 100%; }
+.mr-thing:is(:hover, :focus-visible, :active) .mr-tag { opacity: 1; translate: -50% 0; }
+.is-into .mr-thing .mr-tag { opacity: 0; }
+.mr-hint { position: absolute; left: 50%; bottom: 20px; margin: 0; padding: 8px 18px; border-radius: 999px; background: rgba(10, 14, 20, 0.62); color: #ffe6b0; font-size: 16px; font-weight: 700; opacity: 0; translate: -50% 10px; transition: opacity 0.4s, translate 0.4s; pointer-events: none; }
+.mr-hint.is-on { opacity: 1; translate: -50% 0; }
+/* 接著上次的：一張照片，用紙膠帶貼在左下角 */
+.ml-hero.is-room .ml-last { position: absolute; left: max(var(--gutter), calc(50% - var(--wrap) / 2 + var(--gutter))); bottom: 22px; z-index: 2; grid-template-columns: 104px auto; margin: 0; padding: 8px 20px 8px 8px; border: 0; border-radius: 3px; background: linear-gradient(168deg, #fbf4e2, #efe2c4); color: #2a1c0e; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 30px rgba(0, 0, 0, 0.45); overflow: visible; rotate: -1.4deg; transition: rotate 0.2s, translate 0.2s; }
+.ml-hero.is-room .ml-last::before { content: ""; position: absolute; left: 34px; top: -11px; width: 62px; height: 22px; background: rgba(240, 214, 140, 0.82); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); rotate: -3deg; }
+.ml-hero.is-room .ml-last-art { border-radius: 1px; overflow: hidden; aspect-ratio: 16 / 10; }
+.ml-shot { display: block; width: 100%; height: 100%; background: #5a3a20 0 0 / 100% 100% no-repeat; }
+.ml-hero.is-room .ml-last small { color: #6f5a3a; }
+.ml-hero.is-room .ml-last:hover { rotate: -0.4deg; translate: 0 -3px; }
+/* 平面／立體 */
+.ml-look { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: rgba(16, 48, 44, 0.1); }
+.ml-look button { min-height: 34px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: inherit; font-size: 15px; font-weight: 700; }
+.ml-look button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.ml-hero { position: relative; }
+.ml-hero .ml-look { position: absolute; top: 12px; right: var(--gutter); z-index: 3; }
+.ml-hero.is-room .ml-look { background: rgba(8, 12, 18, 0.55); color: #f6efdf; }
+.ml-hero.is-room .ml-look button[aria-pressed="true"] { background: linear-gradient(#f3d58c, #cf9d43); color: #2a1a08; box-shadow: 0 1px 0 rgba(255, 246, 214, 0.8) inset, 0 2px 5px rgba(0, 0, 0, 0.45); }
+@media (max-width: 1000px) { .ml-hero.is-room { --mr-ratio: 1.12; } }
+@media (max-width: 619px) { .ml-hero.is-room { --mr-ratio: 0.72; } .ml-hero.is-room .ml-look { top: auto; bottom: 14px; } .ml-hero.is-room .ml-last { bottom: 12px; grid-template-columns: 76px auto; } .mr-tag { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .ml-hero.is-room .mr-canvas, .mr-tag, .mr-hint { transition: none; } }
+
+/* ---------- 下面：同一張舊木桌，實驗的照片一張一張貼在上面。膠帶的顏色是領域 ---------- */
+.ml-hub.is-solid { --wood-ink: #f8e8c8; }
+.ml-hub.is-solid > .ml-units { position: relative; margin: 0 calc(50% - var(--page-w, 100vw) / 2) calc(var(--s7) * -1); padding: 1px max(var(--gutter), calc(50% - var(--wrap) / 2 + var(--gutter))) 110px; background: #5b3a1b url("../js/lab3d/bench.webp") 0 0 / 1600px 1000px; color: var(--wood-ink); isolation: isolate; }
+.ml-hub.is-solid > .ml-units:empty { display: none; }
+/* 還沒選年級。寬的畫面：教室佔滿整個畫面。手機和直的平板：教室照原來的比例（拉長會切到標題和「六」），下面的桌上先放六張照片 */
+.ml-first { display: none; }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .ml-hub.is-solid:has(> #ml-units:empty) .ml-hero.is-room { min-height: 0; }
+  .ml-hub.is-solid:has(> #ml-units:empty) > .ml-first { display: block; padding-top: 46px; }
+}
+/* 上面那間教室的影子落下來；燈在中間偏左，越遠越暗 */
+.ml-hub.is-solid > .ml-units::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(rgba(6, 3, 1, 0.82), rgba(6, 3, 1, 0.34) 46px, rgba(6, 3, 1, 0) 150px), linear-gradient(90deg, rgba(20, 9, 2, 0.46), rgba(20, 9, 2, 0) 22%, rgba(20, 9, 2, 0) 66%, rgba(20, 9, 2, 0.5)); }
+.ml-hub.is-solid > .ml-units > * { position: relative; }
+.ml-hub.is-solid .ml-units-head { align-items: center; padding: 58px 0 26px; }
+/* 抽屜上的標籤：黃銅框、裡面一張紙 */
+.ml-hub.is-solid .ml-units-head h2 { padding: 10px 26px 12px; border: 7px solid; border-image: linear-gradient(160deg, #f6dc9a, #b9862f 34%, #f0cf82 52%, #8d611c 78%, #d9ab55) 1; background: linear-gradient(168deg, #f7ecd2, #e6d5ae); color: #2a1c0e; font-size: clamp(22px, 2.4vw, 32px); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.55), 0 10px 20px rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(60, 36, 8, 0.4); }
+.ml-hub.is-solid .ml-key { color: var(--wood-ink); font-weight: 600; text-shadow: 0 1px 1px rgba(10, 4, 0, 0.75); }
+.ml-hub.is-solid .ml-key li::before { width: 30px; height: 15px; border-radius: 1px; background: var(--tape); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.ml-hub.is-solid .ml-term { margin: 30px 0 26px; color: var(--wood-ink); text-shadow: 0 1px 1px rgba(10, 4, 0, 0.8), 0 0 12px rgba(28, 13, 3, 0.5); }
+.is-solid .f-num { --tape: rgba(240, 138, 110, 0.9); }
+.is-solid .f-size { --tape: rgba(120, 178, 214, 0.9); }
+.is-solid .f-form { --tape: rgba(128, 188, 142, 0.9); }
+.is-solid .f-data { --tape: rgba(180, 152, 212, 0.9); }
+.ml-hub.is-solid .ml-grid { gap: 40px 30px; }
+.ml-hub.is-solid .ml-plate { padding: 11px 11px 14px; border-radius: 2px; background: linear-gradient(168deg, #fffdf6, #f4ebd7); color: #20180f; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 3px 6px rgba(10, 4, 0, 0.35), 6px 14px 26px rgba(10, 4, 0, 0.5); rotate: var(--r, -0.5deg); transition: rotate 0.25s, translate 0.25s, box-shadow 0.25s; }
+.ml-hub.is-solid .ml-plate:nth-child(3n + 2) { --r: 0.6deg; }
+.ml-hub.is-solid .ml-plate:nth-child(4n + 3) { --r: -0.9deg; }
+.ml-hub.is-solid .ml-plate:nth-child(5n + 4) { --r: 0.35deg; }
+.ml-hub.is-solid .ml-plate::before { content: ""; position: absolute; left: 50%; top: -14px; z-index: 2; width: 104px; height: 27px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 18% 82%, rgba(255, 255, 255, 0.14)), var(--tape); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); translate: -50% 0; rotate: calc(var(--r, -0.5deg) * -3); clip-path: polygon(0 0, 2.5% 12%, 0 25%, 2.5% 38%, 0 50%, 2.5% 62%, 0 75%, 2.5% 88%, 0 100%, 100% 100%, 97.5% 88%, 100% 75%, 97.5% 62%, 100% 50%, 97.5% 38%, 100% 25%, 97.5% 12%, 100% 0); }
+.ml-hub.is-solid .ml-art { padding: 0; border: 0; border-radius: 1px; background: #5a3a20; box-shadow: none; }
+.ml-hub.is-solid .ml-art::after { content: ""; position: absolute; inset: 11px 11px auto; aspect-ratio: 16 / 10; box-shadow: inset 0 0 0 1px rgba(30, 16, 4, 0.3), inset 0 0 26px rgba(30, 14, 2, 0.28); pointer-events: none; }
+.ml-hub.is-solid .ml-plate h3 { margin: 13px 6px 0; color: #20180f; }
+.ml-hub.is-solid .ml-desc { margin: 4px 6px 0; color: #55472f; }
+.ml-hub.is-solid .ml-quiz { margin: 2px 6px 0; }
+.ml-hub.is-solid .ml-tag { top: 24px; left: 24px; z-index: 2; padding: 3px 9px; border-radius: 2px; background: rgba(255, 251, 240, 0.92); color: #20180f; }
+@media (hover: hover) { .ml-hub.is-solid .ml-plate:hover { rotate: 0deg; translate: 0 -7px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 14px rgba(10, 4, 0, 0.32), 10px 26px 44px rgba(10, 4, 0, 0.55); } }
+@media (max-width: 760px) { .ml-hub.is-solid .ml-grid { gap: 34px 18px; } }
+@media (prefers-reduced-motion: reduce) { .ml-hub.is-solid .ml-plate { transition: none; } }
+
+/* ---------- 進到一個實驗：上面那一條是同一塊木頭，下緣一條黃銅 ---------- */
+.ml-layer.is-solid { background: #5b3a1b url("../js/lab3d/bench.webp") 0 0 / 1600px 1000px; }
+.ml-layer.is-solid .ml-frame { background: none; }
+.ml-layer.is-solid .ml-bar { position: relative; z-index: 3; background: linear-gradient(rgba(12, 5, 1, 0.42), rgba(12, 5, 1, 0.62)), #5b3a1b url("../js/lab3d/bench.webp") 0 -196px / 1600px 1000px; color: #f8e8c8; box-shadow: 0 2px 0 #d9ab55, 0 3px 0 #7b541b, 0 10px 24px rgba(0, 0, 0, 0.55); }
+.ml-layer.is-solid .ml-back { color: inherit; }
+@media (hover: hover) { .ml-layer.is-solid .ml-back:hover { background: rgba(255, 236, 200, 0.14); } }
+.ml-layer.is-solid .ml-now small { color: #d8c199; }
+.ml-layer.is-solid .ml-now b::before { content: ""; display: inline-block; width: 26px; height: 12px; margin-right: 10px; border-radius: 1px; background: var(--f); vertical-align: 2px; rotate: -4deg; }
+.ml-layer.is-solid .ml-dots i { border-color: #f8e8c8; }
+.ml-layer.is-solid .ml-ask { border-color: rgba(248, 232, 200, 0.7); color: #f8e8c8; }
+.ml-layer.is-solid .ml-ask[aria-expanded="true"] { background: #f8e8c8; color: #2a1c0e; }
+.ml-layer.is-solid .ml-look { background: rgba(8, 4, 1, 0.45); }
+.ml-layer.is-solid .ml-look button[aria-pressed="true"], .ml-layer.is-solid .ml-switch a[aria-current="page"] { background: linear-gradient(#f3d58c, #cf9d43); color: #2a1a08; box-shadow: 0 1px 0 rgba(255, 246, 214, 0.8) inset, 0 2px 5px rgba(0, 0, 0, 0.45); }
+.ml-layer.is-solid .ml-switch { border-color: rgba(248, 232, 200, 0.6); }
+.ml-layer.is-solid .ml-switch a { color: #f8e8c8; }
+.ml-layer.is-solid .ml-switch a[aria-current="page"] { color: #2a1a08; }
+@media (max-width: 860px) { .ml-bar .ml-look { display: none; } }
+/* 便利店的入口：同一張桌上最大的一張照片，用黃色膠帶貼著 */
+.ml-hub.is-solid .sw-door { margin-top: 44px; border: 11px solid #fbf5e6; border-radius: 2px; overflow: visible; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 3px 6px rgba(10, 4, 0, 0.35), 8px 18px 32px rgba(10, 4, 0, 0.55); rotate: -0.25deg; }
+.ml-hub.is-solid .sw-door::after { content: ""; position: absolute; left: 50%; top: -26px; z-index: 3; width: 132px; height: 30px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 18% 82%, rgba(255, 255, 255, 0.16)), rgba(244, 204, 98, 0.92); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); translate: -50% 0; rotate: 1.4deg; clip-path: polygon(0 0, 2.5% 12%, 0 25%, 2.5% 38%, 0 50%, 2.5% 62%, 0 75%, 2.5% 88%, 0 100%, 100% 100%, 97.5% 88%, 100% 75%, 97.5% 62%, 100% 50%, 97.5% 38%, 100% 25%, 97.5% 12%, 100% 0); }
+.ml-hub.is-solid .sw-door:hover > img { scale: none; }

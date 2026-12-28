@@ -1,0 +1,120 @@
+/* 數學實驗室的立體畫面（2026-12-27）：整頁是一張實驗桌，圖是桌上的教具（js/lab3d.js 畫的），文字寫在紙上。
+   只有 <html class="l3"> 的時候才有作用（js/lab-bench.js 加的）；選「平面」就完全是原來的樣子。 */
+html.l3 { --wood: #5b3a1b; --burn: #f8e8c8; --sheetc: #faf6ec; --cast: rgba(14, 7, 2, 0.5); --side: #a88a5e; --carve: 0 1px 1px rgba(10, 4, 0, 0.75), 0 0 10px rgba(28, 13, 3, 0.45); }
+html.l3[data-f], html.l3[data-f] body[data-site-layout] { background-color: var(--wood); }
+html.l3 .l3-corner { position: fixed; right: -26px; bottom: -22px; z-index: -1; width: 420px; height: auto; pointer-events: none; }
+html.l3[data-f] body[data-site-layout] { position: relative; isolation: isolate; min-height: 100vh; background-image: url("../js/lab3d/bench.webp"); background-size: 1600px 1000px; background-position: 0 0; }
+/* 光：左上方一盞桌燈，照著桌子中間偏左；離燈越遠越暗。蓋在整張桌子上面（畫布、紙、按鈕一起），才像在同一盞燈底下。
+   只用普通的半透明：混色模式（mix-blend-mode）疊在會動的畫布上，Safari 會整頁變黑 */
+html.l3 body[data-site-layout]::after { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(44% 24% at 27% 2%, rgba(255, 204, 138, 0.24), rgba(255, 196, 128, 0.08) 52%, rgba(255, 196, 128, 0)) no-repeat, radial-gradient(118% 132% at 33% 26%, rgba(255, 178, 76, 0.05) 0%, rgba(196, 112, 24, 0.12) 24%, rgba(122, 66, 8, 0.25) 46%, rgba(64, 25, 0, 0.44) 68%, rgba(38, 13, 0, 0.62) 86%, rgba(28, 9, 0, 0.73) 100%); }
+/* 窗外照進來的光：斜斜的窗格，落在右邊暗的地方。晚上是冷的，白天是暖的 */
+html.l3 body[data-site-layout]::before { content: ""; position: fixed; inset: 0; z-index: 31; pointer-events: none; background: var(--sun, rgba(172, 198, 250, 0.21)); -webkit-mask: url("../js/lab3d/panes.webp") 100% 0 / cover no-repeat; mask: url("../js/lab3d/panes.webp") 100% 0 / cover no-repeat; }
+html.l3[data-light="dusk"] { --sun: rgba(255, 170, 92, 0.3); }
+html.l3[data-light="day"] { --sun: rgba(255, 240, 204, 0.34); }
+html.l3[data-light="day"] body[data-site-layout]::after { background: radial-gradient(130% 145% at 33% 24%, rgba(255, 178, 76, 0.03) 0%, rgba(230, 158, 51, 0.1) 30%, rgba(140, 87, 20, 0.2) 54%, rgba(82, 41, 0, 0.34) 76%, rgba(51, 20, 0, 0.5) 100%); }
+html.l3[data-f] body[data-site-layout] > main { max-width: 1280px; padding: 0 clamp(12px, 2.4vw, 30px) 28px; }
+
+/* ---------- 題目：直接烙在木頭桌面上 ---------- */
+html.l3[data-f] body[data-site-layout] > main > .intro { margin: 0; padding: 18px 0 2px; background: none; }
+html.l3[data-f] body[data-site-layout] > main > .intro :is(h1, p, .subtitle), html.l3[data-f] body[data-site-layout] .teacher-prompt p { color: var(--burn); text-shadow: var(--carve); }
+html.l3[data-f] body[data-site-layout] > main > .intro h1 { font-size: clamp(28px, 3.4vw, 42px); }
+html.l3.in-app[data-f] body[data-site-layout] > main > .intro h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html.l3[data-f] body[data-site-layout] .teacher-prompt { margin: 0; }
+html.l3[data-f] body[data-site-layout] .teacher-prompt > span { display: none; }
+html.l3[data-f] body[data-site-layout] .teacher-prompt p { max-width: none; margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 700; line-height: 1.35; }
+html.l3[data-f] body[data-site-layout="lesson"]:has(#mp-think) > main { display: flex; flex-direction: column; }
+html.l3[data-f] body[data-site-layout="lesson"]:has(#mp-think) > main > .teacher-prompt { order: -1; padding-top: 16px; }
+html.l3[data-f] body[data-site-layout="lesson"]:has(#mp-think) > main > .intro { padding: 2px 0 0; }
+html.l3[data-f] body[data-site-layout="lesson"]:has(#mp-think) > main > .intro .subtitle { margin: 0; font-size: 17px; line-height: 1.5; }
+
+/* ---------- 桌上的那一塊 ---------- */
+html.l3 body { overflow-x: clip; } /* 木框和影子會多出去一點點，不要讓整頁左右晃 */
+.l3-stage { position: relative; box-sizing: border-box; min-width: 0; max-width: 100%; }
+.l3-stage > .l3-canvas { position: absolute; left: 0; top: 0; z-index: 0; opacity: 0; pointer-events: none; }
+.l3-stage.is-on > .l3-canvas { opacity: 1; transition: opacity 0.22s; }
+.l3-stage > :not(.l3-canvas):not(.l3-ring) { position: relative; z-index: 1; }
+html.l3 .l3-stage svg, html.l3-wait .mp-board > svg { opacity: 0; }
+html.l3 .l3-stage.is-box > :not(.l3-canvas):not(.l3-ring) { opacity: 0; }
+html.l3 .l3-stage .mp-3d svg, html.l3 .mp-3d svg { opacity: 1; }
+.l3-ring { position: absolute; z-index: 2; box-sizing: border-box; border: 4px solid var(--coral); border-radius: 10px; pointer-events: none; }
+.l3-pic { position: relative; display: block; }
+.l3-pic > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.l3-pic.is-on > canvas { opacity: 1; transition: opacity 0.2s; }
+.l3-pic.is-on > svg, .l3-pic.is-html.is-on > :first-child { opacity: 0; }
+
+html.l3[data-f] body[data-site-layout] .triangle-layout[data-l3-lay="own"] { position: relative; display: grid; grid-template-columns: var(--l3-w, minmax(0, 1.8fr)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 24px; align-items: start; margin-top: 6px; }
+html.l3 .triangle-layout[data-l3-lay="own"] > .board-card { display: contents; }
+html.l3 .triangle-layout[data-l3-lay="own"] .l3-stage, html.l3 .triangle-layout[data-l3-lay="own"] .board-card > .mp-board { grid-column: 1; grid-row: 1 / span 2; }
+html.l3 .triangle-layout[data-l3-lay="own"] .mp-tools { grid-column: 1; grid-row: 3; z-index: 3; position: relative; }
+html.l3 .triangle-layout[data-l3-lay="own"] .mp-task { grid-column: 2; grid-row: 1; }
+html.l3 .triangle-layout[data-l3-lay="own"] > .readout-card { grid-column: 2; grid-row: 2 / span 2; }
+
+/* 立體形體：一張剛沖出來的照片，放在桌上 */
+html.l3 .mp-3d { margin: 8px 6px 14px; width: auto; border: 9px solid var(--sheetc); border-radius: 3px; box-shadow: 0 1px 2px var(--cast), 5px 7px 14px var(--cast); overflow: hidden; }
+html.l3 .mp-tags span { background: #fffdf6; color: var(--ink); box-shadow: 0 1px 2px var(--cast), 2px 3px 6px rgba(16, 8, 2, 0.36); }
+
+/* ---------- 紙：任務是一張便條，發現寫在筆記本上 ---------- */
+html.l3[data-f] body[data-site-layout] .mp-task { grid-template-columns: 24px minmax(0, 1fr); gap: 4px 12px; margin: 10px 4px 0 0; padding: 15px 18px 12px; border: 0; background: linear-gradient(168deg, #fdf0b9 0%, #fbe9a3 60%, #f6df8c 100%); box-shadow: 0 1px 1px var(--cast), 4px 6px 12px var(--cast); position: relative; transform: rotate(-0.5deg); }
+html.l3[data-f] body[data-site-layout] .mp-task i { margin-top: 2px; align-self: start; }
+html.l3[data-f] body[data-site-layout] .mp-task p > span:first-child { color: #6b5312; }
+html.l3[data-f] body[data-site-layout] main .mp-task button { grid-column: 2; justify-self: start; min-height: 44px; margin: -5px 0; padding: 2px 10px 2px 0; }
+html.l3[data-f] body[data-site-layout] .triangle-layout[data-l3-lay="own"] > .readout-card { position: relative; margin: 34px 4px 0 0; padding: 26px 22px 18px; border: 0; border-radius: 3px; background: var(--sheetc); box-shadow: 0 1px 2px var(--cast), 5px 7px 14px var(--cast), 0 0 0 0.5px rgba(16, 8, 2, 0.17); }
+/* 線圈 */
+html.l3 .triangle-layout[data-l3-lay="own"] > .readout-card::before, html.l3 .l3-note::before { content: ""; position: absolute; left: 14px; right: 14px; top: -15px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='30' viewBox='0 0 22 30'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23787c7e'/%3E%3Cstop offset='.35' stop-color='%23f4f5f5'/%3E%3Cstop offset='.7' stop-color='%23a4a9ab'/%3E%3Cstop offset='1' stop-color='%235f6466'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6.200' y='20' width='9.600' height='6.600' rx='1.600' fill='%23907350'/%3E%3Crect x='6.200' y='20' width='9.600' height='2.400' rx='1.200' fill='%23583d20'/%3E%3Cpath d='M9 23V7.500a2 2 0 0 1 4 0V23' fill='none' stroke='%23573d22' stroke-opacity='.35' stroke-width='3.400' transform='translate(1.500 1.500)'/%3E%3Cpath d='M8.800 23.500V6a2.200 2.200 0 0 1 4.400 0v17.500' fill='none' stroke='url(%23a)' stroke-width='2.600' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 22px 30px round no-repeat; }
+html.l3[data-f] body[data-site-layout] .readout-card h2 { margin: 0 0 10px; font-size: 22px; }
+html.l3[data-f] body[data-site-layout] .readout-card :is(.lab-equation) { margin-bottom: 12px !important; }
+
+/* 任務做到了：木頭印章從上面蓋下來，留下一個紅印 */
+html.l3 .mp-task .l3-seal { position: absolute; right: 8px; bottom: -4px; width: 84px; height: 84px; margin: 0; pointer-events: none; }
+html.l3 .l3-ink { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -13deg; animation: l3-ink 0.62s both; }
+html.l3 .l3-stamper { position: absolute; left: 50%; bottom: 14%; width: 118px; height: auto; translate: -50% 0; transform-origin: 50% 86%; animation: l3-stamp 0.95s both; }
+html.l3 .l3-shade { position: absolute; left: 50%; top: 56%; box-sizing: border-box; width: 84px !important; height: 62px !important; border: 0 !important; border-radius: 50%; background: rgba(20, 8, 0, 0.6) !important; filter: blur(9px); animation: l3-shade 0.95s both !important; }
+html.l3 .mp-task:has(.l3-seal:not(.is-calm)) { animation: l3-thump 0.36s 0.32s both; }
+html.l3 .is-calm > :not(.l3-ink) { display: none; }
+html.l3 .is-calm > .l3-ink { animation: none; }
+@keyframes l3-stamp { 0% { transform: translate(34px, -210px) rotate(16deg) scale(1.5); opacity: 0; } 14% { opacity: 1; } 34%, 56% { transform: none; opacity: 1; } 37% { transform: scale(1.03, 0.94); } 88% { opacity: 1; } 100% { transform: translate(-22px, -190px) rotate(-10deg) scale(1.42); opacity: 0; } }
+@keyframes l3-shade { 0% { transform: translate(110px, 90px) scale(1.7); opacity: 0; } 34%, 56% { transform: translate(-42px, -31px); opacity: 0.9; } 100% { transform: translate(90px, 80px) scale(1.7); opacity: 0; } }
+@keyframes l3-ink { 0%, 52% { opacity: 0; } 53%, 100% { opacity: 0.92; } }
+@keyframes l3-thump { 0% { transform: rotate(-0.5deg); } 25% { transform: rotate(-0.5deg) translateY(4px) scale(0.985); } 60% { transform: rotate(-0.8deg) translateY(-1px); } 100% { transform: rotate(-0.5deg); } }
+
+/* ---------- 按鈕：象牙色的鍵，按下去會沉 ---------- */
+html.l3[data-f] body[data-site-layout] .mp-tools { margin: 0; padding: 0 4px 4px 14px; gap: 10px 18px !important; }
+html.l3[data-f] body[data-site-layout] .mp-lab { color: var(--burn); text-shadow: var(--carve); }
+html.l3[data-f] body[data-site-layout] .mp-step output, html.l3[data-f] body[data-site-layout] .mp-range output { color: var(--burn); }
+html.l3[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls button, .grade3-controls button, .grade3-control-buttons button, .toolbar button, .polygon-toolbar button, .side-controls button, .cup-actions button, .button-row button, .presets button, .check-row button, .shape-presets button, .small-button, .new-set, .factor-picker button, .remove-button, .sort-pool button, .sort-answer button, .experiment button, .clock-buttons button, .stage-actions button, .choices button) { border: 0; border-radius: 9px; background: linear-gradient(#fffefa, #f6efe0); box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--side), 0 4px 5px rgba(16, 8, 2, 0.43), 3px 7px 12px rgba(16, 8, 2, 0.29); transition: transform 0.09s, box-shadow 0.09s; }
+html.l3[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls, .grade3-controls, .grade3-control-buttons, .toolbar, .polygon-toolbar, .side-controls, .cup-actions, .button-row, .presets, .check-row, .shape-presets, .factor-picker, .sort-pool, .experiment, .clock-buttons, .stage-actions, .choices) button:active:not(:disabled), html.l3[data-f] body[data-site-layout] main:not(#_) .new-set:active { transform: translateY(3px); box-shadow: inset 0 1px 0 #fff, 0 0 0 var(--side), 0 1px 2px rgba(16, 8, 2, 0.51); }
+html.l3[data-f] body[data-site-layout] main:not(#_) :is(.lab-controls, .grade3-controls, .grade3-control-buttons, .side-controls, .factor-picker, .shape-presets, .presets) button[aria-pressed="true"] { background: linear-gradient(#2b5a50, #1d463e) !important; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 246, 224, 0.6); color: #fffdf6 !important; transform: translateY(2px); }
+html.l3[data-f] body[data-site-layout] main button:disabled { opacity: 0.55; }
+html.l3 .mp-range input[type="range"] { accent-color: var(--coral); }
+
+/* ---------- 小挑戰：一張一張的題目卷 ---------- */
+html.l3[data-f] body[data-site-layout="quiz"] > main > .intro { align-items: center; padding: 18px 0 4px; }
+html.l3[data-f] body[data-site-layout="quiz"] > main > .intro .subtitle { margin: 0; font-family: var(--serif); font-size: clamp(20px, 2.3vw, 27px); font-weight: 700; }
+html.l3[data-f] body[data-site-layout] .quiz-guide { margin: 0 0 18px; padding: 0; border: 0; background: none; }
+html.l3[data-f] body[data-site-layout] .quiz-guide :is(p, small) { margin: 0; color: var(--burn); font-size: 16px; font-weight: 600; text-shadow: var(--carve); }
+html.l3[data-f] body[data-site-layout] .quiz-guide br { display: none; }
+html.l3[data-f] body[data-site-layout] .question-grid { gap: 26px 28px; }
+html.l3[data-f] body[data-site-layout] .question { padding: 20px 24px 24px; border: 0; border-radius: 3px; background: var(--sheetc); box-shadow: 0 1px 2px var(--cast), 5px 7px 14px var(--cast), 0 0 0 0.5px rgba(16, 8, 2, 0.14); }
+html.l3[data-f] body[data-site-layout] .question-visual { padding: 0; background: none; }
+html.l3 .mp-op { padding: 0; background: none; }
+html.l3 .l3-stage.is-plain { overflow: hidden; }
+html.l3 .mp-op .mp-tools { padding-left: 0; }
+html.l3 .mp-shot img { border-radius: 4px; }
+html.l3[data-f] body[data-site-layout] .quiz-bottom { margin-top: 22px; border: 0; background: none; }
+html.l3[data-f] body[data-site-layout] .quiz-bottom p { color: var(--burn); text-shadow: var(--carve); }
+html.l3[data-f] body[data-site-layout] main:not(#_) :is(button.primary, .primary, .check-answer, .add-button) { border: 0; border-radius: 9px; background: linear-gradient(#2f6257, #1f4a42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 0 #12302a, 0 4px 6px rgba(16, 8, 2, 0.49); transition: transform 0.09s, box-shadow 0.09s; }
+html.l3[data-f] body[data-site-layout] main:not(#_) :is(button.primary, .primary, .check-answer, .add-button):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 #12302a, 0 1px 2px rgba(16, 8, 2, 0.58); }
+
+@media (max-width: 900px) {
+  html.l3[data-f] body[data-site-layout] .triangle-layout[data-l3-lay="own"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 0; justify-items: center; }
+  html.l3 .triangle-layout[data-l3-lay="own"] > .board-card > *, html.l3 .triangle-layout[data-l3-lay="own"] > .readout-card { grid-column: 1 !important; grid-row: auto !important; }
+  html.l3[data-f] body[data-site-layout] .triangle-layout[data-l3-lay="own"] .mp-task { order: -1; justify-self: stretch; margin: 6px 4px 4px; }
+  html.l3[data-f] body[data-site-layout] .triangle-layout[data-l3-lay="own"] > .readout-card { justify-self: stretch; margin: 40px 4px 0; order: 5; }
+  html.l3[data-f] body[data-site-layout] .mp-tools { justify-self: stretch; }
+}
+@media (max-width: 560px) {
+  html.l3[data-f] body[data-site-layout] > main { padding: 0 10px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.l3 .l3-canvas, html.l3 .l3-pic > canvas { transition: none !important; }
+}
