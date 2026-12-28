@@ -18,7 +18,7 @@ export function protractor(degrees, tool, length = 126, circle = '', interactive
   const ticks = Array.from({length:37}, (_,i) => {
     const n=i*5;
     return line(point(0,0,108,n),point(0,0,i%2?103:99,n),ink,1)
-      + (i%2 ? '' : [[89,n,'right'],[75,180-n,'left']].map(([r,v,key]) => {
+      + (i%2 ? '' : [[89,n,'right'],[70,180-n,'left']].map(([r,v,key]) => {
         const [x,y] = point(0,0,r,n);
         if (interactive && circle !== key) return '';
         return `<g opacity="${circle && circle !== key ? '.25' : '1'}">${label(x,y+3,v,9)}</g>`;

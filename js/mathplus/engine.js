@@ -35,11 +35,13 @@
   const key = (k, s) => `<g data-k="${k}">${s}</g>`; // 狀態改變時，同一個 key 的東西會滑過去
   const tap = (name, arg, s, label) => `<g class="mp-tap" data-act="${name}" data-arg="${arg}" tabindex="0" role="button" aria-label="${label}">${s}</g>`;
   const grab = (name, s) => `<g class="mp-grab" data-drag="${name}">${s}</g>`;
+  // 立體的畫法（js/lab3d.js）看這個記號，把裡面的圖換成真的教具；平面的畫法不受影響。keep="ink"：裡面的線和字照樣印
+  const as = (m, s, keep) => `<g data-m="${m}"${keep ? ` data-keep="${keep}"` : ""}>${s}</g>`;
   const svg = (s, h = 380, w = 640) => `<svg class="mp-svg" viewBox="0 0 ${w} ${h}" aria-hidden="true">${s}</svg>`;
   function clock(cx, cy, R, m, o = {}) {
     const h = ((m / 60) % 12) * 30, mm = (m % 60) * 6;
-    const hand = (a, len, w, f) => { const q = pol(cx, cy, len, a); return l(cx, cy, q[0], q[1], `stroke="${f}" stroke-width="${w}"`); };
-    return c(cx, cy, R, W) + rep(60, (i) => { const a = pol(cx, cy, R * 0.95, i * 6), b = pol(cx, cy, R * (i % 5 ? 0.91 : 0.86), i * 6); return l(a[0], a[1], b[0], b[1], `stroke-width="${i % 5 ? 1 : 2.5}"`); }) + rep(12, (i) => { const q = pol(cx, cy, R * 0.72, (i + 1) * 30); return t(q[0].toFixed(1), q[1].toFixed(1), i + 1, R * 0.17); }) + hand(h, R * 0.48, R * 0.07, "#b65e2d") + hand(mm, R * 0.78, R * 0.045, "#287765") + c(cx, cy, R * 0.05, INK) + (o.extra || "");
+    const hand = (a, len, w, f, k) => { const q = pol(cx, cy, len, a); return as(`hand:${cx},${cy},${len},${w},${a},${f},${k}`, l(cx, cy, q[0], q[1], `stroke="${f}" stroke-width="${w}"`)); };
+    return as(`case:${cx},${cy},${R}`, c(cx, cy, R, W) + rep(60, (i) => { const a = pol(cx, cy, R * 0.95, i * 6), b = pol(cx, cy, R * (i % 5 ? 0.91 : 0.86), i * 6); return l(a[0], a[1], b[0], b[1], `stroke-width="${i % 5 ? 1 : 2.5}"`); }) + rep(12, (i) => { const q = pol(cx, cy, R * 0.72, (i + 1) * 30); return t(q[0].toFixed(1), q[1].toFixed(1), i + 1, R * 0.17); }), "ink") + hand(h, R * 0.48, R * 0.07, "#b65e2d", 0) + hand(mm, R * 0.78, R * 0.045, "#287765", 1) + as(`pin:${cx},${cy},${R * 0.055}`, c(cx, cy, R * 0.05, INK)) + (o.extra || "");
   }
   // 等角投影的積木：cells 是 [x, y, z]，z 往上
   function cubes(cells, ox, oy, u, col = () => G) {
@@ -102,7 +104,7 @@
     return out.slice(0, n);
   }
 
-  Object.assign(MP, { ri, pick, shuf, seq, rep, sum, gcd, fx, com, K, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, tf, pol, pt, pie, poly, chip, key, tap, grab, svg, clock, cubes, box3, solid, F, mix, eq, D, readNum, hm, at, vert, num, N, NS, FR, CH, OP, near });
+  Object.assign(MP, { ri, pick, shuf, seq, rep, sum, gcd, fx, com, K, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, tf, pol, pt, pie, poly, chip, key, tap, grab, as, svg, clock, cubes, box3, solid, F, mix, eq, D, readNum, hm, at, vert, num, N, NS, FR, CH, OP, near });
 
   // ---------- 控制 ----------
   MP.step = (k, label, min, max, by = 1, show) => ({ type: "step", k, label, min, max, by, show });
@@ -191,6 +193,7 @@
     el.board.addEventListener("pointerup", up);
     el.board.addEventListener("pointercancel", up);
     render();
+    boards.add({ again: () => { if (view) { if (view.dispose) view.dispose(); view = null; el.board.innerHTML = ""; } if (el.board.isConnected) render(); } });
     return { s, render };
   }
 
@@ -202,7 +205,26 @@
     requestAnimationFrame(run);
   };
   // 小挑戰裡的立體圖
-  MP.pic3 = (list, o) => (g.MP3 && g.MP3.supported() ? g.MP3.shot(list, o) : "");
+  // 記得每一張拍了什麼：換成平面或立體的時候重拍，題目不變
+  const shots = new Map();
+  const snap = (q) => (g.MP3 && g.MP3.supported() ? g.MP3.shot(q[0], q[1]) : "");
+  MP.pic3 = (list, o) => {
+    if (!g.MP3 || !g.MP3.supported()) return "";
+    const key = JSON.stringify([list, o]);
+    let q = shots.get(key);
+    if (!q) {
+      if (shots.size > 60) shots.clear();
+      shots.set(key, (q = [list, o, shots.size]));
+    }
+    return `<span class="mp-pic3" data-pic="${q[2]}">${q[3] || (q[3] = snap(q))}</span>`;
+  };
+  // 換成平面或立體（js/lab-bench.js）：畫面重畫一次，擺好的東西、做到一半的題目都不變
+  const boards = new Set();
+  MP.again = () => {
+    for (const q of shots.values()) q[3] = "";
+    g.document.querySelectorAll("[data-pic]").forEach((e) => { const q = Array.from(shots.values()).find((x) => String(x[2]) === e.dataset.pic); if (q) e.innerHTML = q[3] || (q[3] = snap(q)); });
+    for (const b of boards) b.again();
+  };
 
   // ---------- 動手探索的頁面 ----------
   function lab(id, root) {
@@ -295,6 +317,8 @@
 
   // ---------- 幾個年級共用的玩法 ----------
   const COL = [C, P, B, G, Y, C, P, B];
+  const dot = (x, y, R, f) => as(`counter:${x},${y},${R},${f}`, c(x, y, R, f));
+  const worth = (k, dec) => (k < dec ? (10 ** (k - dec)).toFixed(dec - k) : k - dec > 3 ? ["萬", "十萬", "百萬", "千萬", "億"][k - dec - 4] || "" : String(10 ** (k - dec))); // 這一位的一個是多少
   // 位值表：每一位有幾個圓片，十個換上一位的一個。places 由大到小，dec 是小數位數
   MP.placeNum = (o) => {
     const n = o.places.length, w = 640 / n, val = (s) => sum(s.cnt.map((x, i) => x * 10 ** (n - 1 - i)));
@@ -302,7 +326,7 @@
     const per = n > 5 ? 3 : 5, R = Math.min(17, w / (per * 2.3 + 0.5));
     const board = (s, live) => o.places.map((name, i) => {
       const x = i * w, k = s.cnt[i];
-      const chips = rep(k, (j) => key(`c${i}-${j}`, chip(x + w / 2 + ((j % per) - (per - 1) / 2) * R * 2.3, 72 + Math.floor(j / per) * R * 2.3 + R, R, COL[(i + 8 - n) % 8])));
+      const chips = rep(k, (j) => { const cx = x + w / 2 + ((j % per) - (per - 1) / 2) * R * 2.3, cy = 72 + Math.floor(j / per) * R * 2.3 + R, f = COL[(i + 8 - n) % 8]; return key(`c${i}-${j}`, as(`counter:${cx},${cy},${R},${f},${worth(n - 1 - i, o.dec || 0)}`, chip(cx, cy, R, f))); });
       const b = (name2, y, f, txt, lab) => tap(name2, i, r(x + w * 0.12, y, w * 0.76, 44, f, 'rx="6"') + t(x + w / 2, y + 23, txt, 24), lab);
       return (i % 2 ? "" : r(x, 0, w, 380, GL, 'stroke="none"')) + t(x + w / 2, 28, name, n > 5 ? 22 : 26) + chips + (o.dec && i === n - o.dec - 1 ? c(x + w, 262, 5, INK) : "") + t(x + w / 2, 254, k > 9 ? "" : k, 46, 'class="mp-num"') + (live ? (k >= 10 ? b("up", 288, Y, n > 5 ? "換" : "十個換一個", `${name}位十個換一個`) : b("inc", 288, W, "＋", `${name}位加一個`)) + b("dec", 335, W, "−", `${name}位拿走一個`) : "");
     }).join("");
@@ -345,7 +369,7 @@
         const need = dig(s.b);
         return o.places.map((name, i) => {
           const x = i * w, k = s.cnt[i], per = 4, R = Math.min(15, w / 9.6);
-          const chips = rep(k, (j) => key(`c${i}-${j}`, c(x + w / 2 + ((j % per) - 1.5) * R * 2.3, 66 + Math.floor(j / per) * R * 2.3 + R, R, COL[(i + 8 - n) % 8])));
+          const chips = rep(k, (j) => { const cx = x + w / 2 + ((j % per) - 1.5) * R * 2.3, cy = 66 + Math.floor(j / per) * R * 2.3 + R, f = COL[(i + 8 - n) % 8]; return key(`c${i}-${j}`, as(`counter:${cx},${cy},${R},${f},${worth(n - 1 - i, o.dec || 0)}`, c(cx, cy, R, f))); });
           const say = s.op === "+" ? (k >= 10 ? "換一個" : "") : s.took[i] || !need[i] ? "" : k >= need[i] ? `拿走 ${need[i]}` : "拆一個";
           const ok = say && !(s.op === "+" && !i);
           return (i % 2 ? "" : r(x, 0, w, 384, GL, 'stroke="none"')) + t(x + w / 2, 28, name, 25) + chips + (ok ? tap("col", i, r(x + 5, 292, w - 10, 48, say === "拆一個" ? C : Y, 'rx="6"') + t(x + w / 2, 317, say, Math.min(22, w / 4.2)), `${name}位${say}`) : "") + t(x + w / 2, 362, `${k} 個`, 20);
@@ -377,7 +401,7 @@
       tools: (s) => [MP.btn(s.i >= n ? "分完了" : s.q[s.i] === null ? `平分「${o.places[s.i]}」` : `剩下的換成「${o.places[s.i + 1]}」`, next, s.i >= n), MP.btn("重來", (x) => { const [a, d] = [x.a, x.d]; Object.assign(x, { cnt: seq(n, (i) => Math.floor(a / 10 ** (n - 1 - i)) % 10), q: seq(n, () => null), i: 0 }); }), MP.btn("換一題", (x) => deal(x))],
       draw: (s) => {
         const many = s.d > 6, g2 = many ? 1 : s.d, gw = 640 / g2;
-        return o.places.map((name, i) => { const k = s.cnt[i], per = Math.min(10, Math.floor((w - 12) / 19)); return (i === s.i ? r(i * w + 2, 2, w - 4, 196, "#fdf3d6", 'stroke-width="2"') : i % 2 ? "" : r(i * w, 0, w, 200, GL, 'stroke="none"')) + t(i * w + w / 2, 24, `${name}　${k} 個`, 21) + rep(Math.min(k, per * 7), (j) => key(`c${i}-${j}`, c(i * w + w / 2 + ((j % per) - (Math.min(per, k) - 1) / 2) * 19, 54 + Math.floor(j / per) * 19, 8.5, COL[(i + 8 - n) % 8]))); }).join("") + rep(g2, (m) => r(m * gw + 4, 212, gw - 8, 164, W, 'rx="6"') + t(m * gw + gw / 2, 232, many ? `${s.d} 份，每一份都是` : `第 ${m + 1} 份`, 20) + s.q.map((q, i) => (q ? rep(q, (j) => { const per = Math.max(3, Math.floor((gw - 16) / 17)); const before = sum(s.q.slice(0, i).map((x) => x || 0)) + j; return key(`q${m}-${i}-${j}`, c(m * gw + 18 + (before % per) * 17, 258 + Math.floor(before / per) * 17, 7.5, COL[(i + 8 - n) % 8])); }) : "")).join("") + t(m * gw + gw / 2, 356, show(Q(s)), 28, 'class="mp-num"'));
+        return o.places.map((name, i) => { const k = s.cnt[i], per = Math.min(10, Math.floor((w - 12) / 19)); return (i === s.i ? r(i * w + 2, 2, w - 4, 196, "#fdf3d6", 'stroke-width="2"') : i % 2 ? "" : r(i * w, 0, w, 200, GL, 'stroke="none"')) + t(i * w + w / 2, 24, `${name}　${k} 個`, 21) + rep(Math.min(k, per * 7), (j) => key(`c${i}-${j}`, dot(i * w + w / 2 + ((j % per) - (Math.min(per, k) - 1) / 2) * 19, 54 + Math.floor(j / per) * 19, 8.5, COL[(i + 8 - n) % 8]))); }).join("") + rep(g2, (m) => as(`tray:${m * gw + 10},218,${gw - 20},152,#fbf4e4`, r(m * gw + 4, 212, gw - 8, 164, W, 'rx="6"')) + t(m * gw + gw / 2, 232, many ? `${s.d} 份，每一份都是` : `第 ${m + 1} 份`, 20) + s.q.map((q, i) => (q ? rep(q, (j) => { const per = Math.max(3, Math.floor((gw - 28) / 17)); const before = sum(s.q.slice(0, i).map((x) => x || 0)) + j; return key(`q${m}-${i}-${j}`, dot(m * gw + 23 + (before % per) * 17, 258 + Math.floor(before / per) * 17, 7.5, COL[(i + 8 - n) % 8])); }) : "")).join("") + t(m * gw + gw / 2, 356, show(Q(s)), 28, 'class="mp-num"'));
       },
       read: (s) => { const rem = s.i >= n ? s.cnt[n - 1] : 0; return `<h2>${show(s.a)} ÷ ${s.d}</h2>${s.i >= n ? eq(`${show(s.a)} ÷ ${s.d} ＝ ${show(Q(s))}${rem ? `…${show(rem)}` : ""}`) : ""}<p>${s.i >= n ? `每一份 ${show(Q(s))}${rem ? `，還剩下 ${show(rem)}，不夠再分` : "，剛好分完"}。` : s.q[s.i] === null ? `現在分「${o.places[s.i]}」：有 ${s.cnt[s.i]} 個，分成 ${s.d} 份。` : `每一份分到 ${s.q[s.i]} 個，還剩 ${s.cnt[s.i]} 個。一個可以換成下一位的十個。`}</p><p>從最大的位開始分，直式的除法也是這樣算。</p>`; },
       task: () => ({ t: "一位一位分下去，把這一題分完。", ok: (s) => s.i >= n }),
@@ -401,9 +425,10 @@
   });
   // 應用題畫成線段圖：gens 的每一個回傳 { q, bars, steps, a, unit, w }
   //   bars: [[名稱, [[長度, 標示, 顏色], …]], …]　steps: [[要算什麼, 算式], …]
+  const em = (s) => [...String(s)].reduce((n, c) => n + (/[\u2e80-\uffef]/.test(c) ? 1 : c === " " ? 0.3 : 0.62), 0); // 這幾個字有幾個字寬：窄窄的一段，字要跟著變小
   const bars = (list, upto = 99) => {
     const max = Math.max(...list.map((b) => sum(b[1].map((x) => x[0])))), k = 500 / max, h = Math.min(74, 300 / list.length);
-    return list.map(([name, segs], i) => { let x = 120; const y = 30 + i * (h + 26); return t(58, y + h / 2, name, 22) + segs.map(([v, s, f, from]) => { const w2 = Math.max(26, v * k), out = r(x, y, w2, h, f || G) + t(x + w2 / 2, y + h / 2, from !== undefined && upto < from ? "？" : s, Math.min(24, (w2 / Math.max(2, String(s).length)) * 1.6)); x += w2; return out; }).join(""); }).join("");
+    return list.map(([name, segs], i) => { let x = 120; const y = 30 + i * (h + 26); return t(58, y + h / 2, name, 22) + segs.map(([v, s, f, from]) => { const w2 = Math.max(26, v * k), out = r(x, y, w2, h, f || G, 'data-mat="maple" data-h="12"') + t(x + w2 / 2, y + h / 2, from !== undefined && upto < from ? "？" : s, Math.min(24, (w2 - 8) / Math.max(1, em(s)))); x += w2; return out; }).join(""); }).join("");
   };
   MP.bars = (list) => svg(bars(list), 60 + list.length * (Math.min(74, 300 / list.length) + 26));
   MP.story = (gens) => {
@@ -451,7 +476,7 @@
         const wid = (x) => (Array.isArray(x) ? (x[1] !== 1 && frac ? (x[0] > x[1] ? 74 : 44) : Math.max(1, flat(x).length) * 25 + 12) : isOp(x) ? 62 : 22);
         const total = sum(s.tk.map(wid)), k = Math.min(1.25, 610 / total);
         let x = -total / 2;
-        return `<g transform="translate(320 118) scale(${k.toFixed(3)})">${s.tk.map((a, i) => { const w2 = wid(a), m = x + w2 / 2; x += w2; if (Array.isArray(a)) { if (a[1] !== 1 && frac) { const w3 = Math.floor(a[0] / a[1]); return (w3 ? t(m - 20, 0, w3, 40, 'class="mp-num"') : "") + tf(m + (w3 ? 16 : 0), 0, a[0] % a[1], a[1], 30); } return t(m, 0, flat(a), 42, 'class="mp-num"'); } return isOp(a) ? tap("op", i, c(m, 0, 25, Y) + t(m, 1, a, 30), `先算這個${{ "＋": "加", "−": "減", "×": "乘", "÷": "除" }[a]}`) : t(m, 0, a === "(" ? "(" : ")", 46); }).join("")}</g>`;
+        return `<g transform="translate(320 118) scale(${k.toFixed(3)})">${s.tk.map((a, i) => { const w2 = wid(a), m = x + w2 / 2; x += w2; if (Array.isArray(a)) { if (a[1] !== 1 && frac) { const w3 = Math.floor(a[0] / a[1]); return as(`tile:${m - w2 / 2 + 1},-37,${w2 - 2},74`, "") + (w3 ? t(m - 20, 0, w3, 40, 'class="mp-num"') : "") + tf(m + (w3 ? 16 : 0), 0, a[0] % a[1], a[1], 30); } return as(`tile:${m - w2 / 2 + 4},-31,${w2 - 8},62`, "") + t(m, 0, flat(a), 42, 'class="mp-num"'); } return isOp(a) ? tap("op", i, c(m, 0, 25, Y) + t(m, 1, a, 30), `先算這個${{ "＋": "加", "−": "減", "×": "乘", "÷": "除" }[a]}`) : t(m, 0, a === "(" ? "(" : ")", 46); }).join("")}</g>`;
       },
       read: (s) => `<h2>點一下要先算的符號</h2><p class="mp-log">${s.log.map((x, i) => (i ? "＝ " : "") + x).join("<br>")}</p><p role="status"><b>${s.msg || (s.tk.length === 1 ? "算完了！" : "")}</b></p><p>先算括號裡面，再算乘除，最後算加減；同一級從左邊算起。</p>`,
       task: () => { const i = ri(0, kinds.length - 1); return { t: `選「${kinds[i][0]}」，照順序把它算完。`, ok: (s) => s.i === i && s.tk.length === 1 }; },

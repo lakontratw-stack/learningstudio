@@ -140,16 +140,38 @@
     calm = () => Boolean(g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     OK_ICON = '<svg class="mart-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
-  // 還在準備的時候：傍晚的街角，招牌的字和窗戶一盞一盞亮起來（--k 是準備到哪裡，0 到 1）
-  const FRONT = (small) => {
-    const roof = [[-60, 300, 190], [130, 250, 150], [280, 330, 96], [860, 316, 120], [980, 262, 170], [1150, 300, 170]];
-    const lights = [[-20, 340], [40, 340], [-20, 400], [170, 300], [230, 360], [1010, 312], [1070, 312], [1070, 372], [1190, 350], [890, 366]];
-    const shop = `<rect x="386" y="236" width="428" height="330" fill="#4b3f42"/>${[[430, 270], [560, 270], [690, 270]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="80" height="58" fill="${i === 1 ? "#2c3444" : "#ffdf9c"}" opacity="${i === 1 ? 1 : 0.9}"/>`).join("")}<rect x="372" y="360" width="456" height="64" rx="4" fill="#16807a"/><rect x="372" y="412" width="456" height="12" fill="#f7c62f"/>` +
-      `<g class="mart-name" font-family="var(--font-sans)" font-weight="900" font-size="42" text-anchor="middle" fill="#fffaf0">${[..."說說便利店"].map((c, i) => `<text x="${500 + i * 50}" y="402" style="--i:${i}">${c}</text>`).join("")}</g>` +
-      `<g class="mart-glass">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${394 + i * 70}" y="432" width="62" height="${i === 3 ? 134 : 106}" style="--i:${i}"/>`).join("")}</g><path d="M386 552h210M668 552h146" stroke="#2e2628" stroke-width="28"/>`;
-    return `<svg class="mart-front" viewBox="${small ? "300 200 600 420" : "0 0 1200 800"}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mart-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25304c"/><stop offset=".62" stop-color="#7a5f7c"/><stop offset="1" stop-color="#e0a07f"/></linearGradient><linearGradient id="mart-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3642"/><stop offset="1" stop-color="#151d25"/></linearGradient></defs>` +
-      `<path d="M-900 -900H2100V566H-900Z" fill="url(#mart-sky)"/><path d="M-900 470Q-300 380 200 452T900 420T2100 470V566H-900Z" fill="#5a4a66"/>${roof.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${566 - y}" fill="#39364a"/>`).join("")}${lights.map(([x, y]) => `<rect x="${x}" y="${y}" width="26" height="34" fill="#f3c98a" opacity=".8"/>`).join("")}` +
-      `<path d="M-900 566H2100V1700H-900Z" fill="url(#mart-road)"/>${shop}<g class="mart-wet" transform="matrix(1 0 0 -.62 0 917)">${shop}</g><path d="M-900 566H2100V590H-900Z" fill="#3b3f49"/></svg>`;
+  // 還在準備的時候：開店。街角的照片，和走進來第一眼看到的是同一個角度；燈一盞一盞開，開好了直接接到店裡
+  // 一個時間兩張照片：燈都還沒開（0）、燈都開了（1）。開了的那一張疊三層，每一層只露出一塊
+  const FRONT = () => {
+    const t = skyNow(),
+      a = t && typeof t === "object" ? t.alt : { day: 40, rainday: 30, sunset: 4, dusk: -2 }[t] || -30,
+      n = a > 14 ? "day" : a > -5 ? "dusk" : "night";
+    return `<div class="mart-open" aria-hidden="true"><img src="${photo(n + 0)}" alt="">${[1, 2, 3].map((k) => `<img class="mo-${k}" src="${photo(n + 1)}" alt="">`).join("")}</div>`;
+  };
+  // 準備到哪裡（0 到 1）：開到第幾盞燈。一盞開好才開下一盞，不會一次全亮
+  const lamps = (m, k) => {
+    const c = m.querySelector(".mart-load"),
+      at = () => Number(c.dataset.on || 0);
+    if (!c) return Promise.resolve();
+    c.to = Math.max(c.to || 0, k > 0.72 ? 3 : k > 0.42 ? 2 : k > 0.1 ? 1 : 0);
+    const turn = async () => {
+      while (at() < c.to) {
+        c.dataset.on = at() + 1;
+        await wait(calm() ? 40 : 260);
+      }
+      c.busy = null;
+    };
+    if (!c.busy && at() < c.to) c.busy = turn();
+    return c.busy || Promise.resolve();
+  };
+  // 都好了：剩下的燈開完，照片淡掉，後面就是立體的店。walk：順便往門口走過去
+  const opened = async (m, walk) => {
+    const c = m.querySelector(".mart-load");
+    if (!c) return;
+    await lamps(m, 1);
+    await wait(calm() ? 80 : 380);
+    c.classList.add(walk && !calm() ? "is-in" : "is-off");
+    setTimeout(() => c.remove(), 1000);
   };
 
   // ---------- 平面的貨架：不能畫立體的時候用（和立體的有一樣的動作） ----------
@@ -213,6 +235,9 @@
   let kept = null, // 再玩一次的時候不用重新準備
     seen = false; // 從街上走進來，一次就好；之後直接從門口進來
   const FILES = () => (L.ShopFiles ? `?v=${L.ShopFiles}` : "");
+  // 現在的天色和天氣（太陽多高、雲、雨、月相），店裡店外的光照著變
+  const skyNow = () => L.ShopUI.time || (L.Weather && L.Weather.sky ? L.Weather.sky(new Date()) : "night");
+  const skyFar = (a, b) => typeof a !== "object" || typeof b !== "object" || Math.abs(a.alt - b.alt) > (Math.min(a.alt, b.alt) > 25 || Math.max(a.alt, b.alt) < -12 ? 90 : 3) || Math.abs(a.cloud - b.cloud) > 0.2 || Math.abs(a.rain - b.rain) > 0.15;
   async function solid(box, o) {
     if (!g.WebGL2RenderingContext || !L.StoryUI || !L.StoryUI.load3d || solid.no || (navigator.deviceMemory && navigator.deviceMemory < 2)) return null;
     const lib = await L.StoryUI.load3d();
@@ -221,15 +246,19 @@
     const fresh = !S;
     if (S) {
       box.append(S.canvas);
+      if (S.work) S.work.stop();
       S.empty();
       S.bag.visible = false;
       S.dead = false;
+      const t = skyNow();
+      if (skyFar(S.sky0, t)) (S.sky0 = t), S.light(typeof t === "object" ? t : undefined); // 天色變了：光重新加一次
     } else {
       const c = el('<canvas class="mart-gl" aria-hidden="true"></canvas>');
       box.append(c);
       try {
         const small = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
-        S = new lib.Shop(c, { calm: calm(), ext: ".webp", tail: FILES(), level: L.ShopUI.level || (small ? "mid" : "high"), manual: L.ShopUI.manual, pin: Boolean(L.ShopUI.level) });
+        S = new lib.Shop(c, { calm: calm(), ext: ".webp", tail: FILES(), level: L.ShopUI.level || (small ? "mid" : "high"), manual: L.ShopUI.manual, pin: Boolean(L.ShopUI.level), time: skyNow() });
+        S.sky0 = skyNow();
         const fit0 = box.getBoundingClientRect();
         S.size(fit0.width, fit0.height, g.devicePixelRatio || 1);
         await S.load("shop/", o.step);
@@ -306,8 +335,14 @@
     addEventListener("keydown", key);
     addEventListener("keyup", key);
     const nearest = (id) => S.picks.filter((p) => p.name === id && !p.taken).sort((p, q) => p.at.distanceToSquared(S.cam.position) - q.at.distanceToSquared(S.cam.position))[0];
+    const first = fresh && !seen;
+    seen = true;
+    S.place(first ? "hero" : "gate");
+    S.apply();
+    S.wake();
     const v = {
       S,
+      first,
       get basket() {
         return S.basket;
       },
@@ -316,15 +351,11 @@
       },
       // 第一次：從街上走進來；之後直接在店裡
       open: async () => {
-        if (fresh && !seen) {
-          seen = true;
-          S.place("hero");
-          S.apply();
-          S.wake();
-          await wait(calm() ? 700 : 1500);
-          await S.go("gate");
-        } else S.place("gate");
         S.wake();
+        if (v.first) {
+          await wait(calm() ? 300 : 700);
+          await S.go("gate");
+        }
         await S.go("counter");
       },
       go: (n) => S.go(n),
@@ -375,7 +406,7 @@
     const R = { el: m, busy: true, line: "", $ };
     const need = (fn) => (...x) => (R.busy ? undefined : fn(...x));
     const hooks = {
-      step: (k) => m.style.setProperty("--k", k.toFixed(3)),
+      step: (k) => lamps(m, k),
       tap: need((t, x, y) => R.tap && R.tap(t, x, y)),
       clerk: need(() => R.pay && R.pay()),
       area: need((n) => o.areas.includes(n) && R.walk(n)),
@@ -391,7 +422,6 @@
       },
       floor: (p) => !R.busy && (p ? (touch(), true) : true),
     };
-    const t0 = Date.now();
     let v = await solid(view, hooks);
     if (!o.on()) {
       if (v) v.dispose();
@@ -400,11 +430,7 @@
     if (!v) v = flat(view, hooks);
     R.v = v;
     m.classList.toggle("is-flat", Boolean(v.flat));
-    // 燈至少亮完一輪
-    await wait(Math.max(0, (v.flat ? 250 : 900) - (Date.now() - t0)));
-    m.style.setProperty("--k", 1);
-    $(".mart-load").classList.add("is-off");
-    setTimeout(() => $(".mart-load") && $(".mart-load").remove(), 700);
+    await opened(m, !v.first && !v.flat);
     // 走開就收拾
     const watch = setInterval(() => {
       if (o.on() && m.isConnected) return;
@@ -800,8 +826,8 @@
     const n = L.TotsWeeks ? L.TotsWeeks.now(state, sid).n || 1 : 1;
     return Math.max(1, WEEK.filter((w, i) => i && w <= n).length);
   }
-  // 入口：立體的店拍的照片；還沒下載好（或沒有網路）的時候是畫的
-  const photo = () => "shop/cover.webp" + FILES();
-  const tile = () => `<a class="mart-door" href="#tot/hear/store" data-go="tot/hear/store" aria-label="走進說說便利店">${FRONT(true)}<img src="${photo()}" alt=""><i aria-hidden="true">${L.Art.mascot("happy")}<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></a>`;
-  L.ShopUI = { tot, visit, room, flat, fit, tile, photo, level: "", manual: false, kept: () => kept };
+  // 立體的店拍的照片
+  const photo = (name = "cover") => `shop/${name}.webp${FILES()}`; // cover 店的外面；work1–work6「今天你當店長」每個年級的入口
+  const tile = () => `<a class="mart-door" href="#tot/hear/store" data-go="tot/hear/store" aria-label="走進說說便利店"><img src="${photo()}" alt=""><i aria-hidden="true">${L.Art.mascot("happy")}<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></a>`;
+  L.ShopUI = { tot, visit, room, flat, solid, front: FRONT, lamps, opened, fit, tile, photo, level: "", manual: false, kept: () => kept };
 })(typeof window !== "undefined" ? window : globalThis);

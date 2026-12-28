@@ -219,7 +219,7 @@
   // 火車：車頭加上數學實驗室做過的單元
   function trainHTML(cars) {
     const w = 190 + cars.length * 150;
-    return `<svg class="tn-train" viewBox="0 0 ${w} 130" style="aspect-ratio:${w}/130" aria-hidden="true"><g class="tn-item"><g transform="translate(${w - 96} 122)">${pic("locomotive", 0, 0, 150, 'transform="scale(-1 1)"')}</g>${cars.map((x, i) => `<g transform="translate(${w - 190 - (i + 1) * 150 + 10} 122)">${p("M130 -22h26", "", 'stroke-width="8"')}${r(0, -92, 134, 74, BOOKS[i % 8], 12)}${r(14, -78, 106, 32, PAPER, 6)}${t(67, -54, d.E(Array.from(x.title).slice(0, 4).join("")), 24)}${c(32, -12, 13, "#3a4a4a")}${c(102, -12, 13, "#3a4a4a")}</g>`).join("")}</g></svg>`;
+    return `<svg class="tn-train" viewBox="0 0 ${w} 130" style="aspect-ratio:${w}/130" aria-hidden="true"><g class="tn-item"><g transform="translate(${w - 96} 122)">${pic("locomotive", 0, 0, 150, 'transform="scale(-1 1)"')}</g>${cars.map((x, i) => `<g transform="translate(${w - 190 - (i + 1) * 150 + 10} 122)">${p("M130 -22h26", "", 'stroke-width="8"')}${r(0, -92, 134, 74, BOOKS[i % 8], 12)}${r(14, -78, 106, 32, PAPER, 6)}${t(67, -54, d.E(Array.from(x.short || x.title).slice(0, 4).join("")), 24)}${c(32, -12, 13, "#3a4a4a")}${c(102, -12, 13, "#3a4a4a")}</g>`).join("")}</g></svg>`;
   }
 
   // ---------- 這一頁要的資料 ----------
@@ -986,7 +986,7 @@
       riding = true;
       sfx("train");
       if (solid()) {
-        const cars = st.extras.cars.slice(0, 9).map((x) => Array.from(x.title).slice(0, 4).join("")),
+        const cars = st.extras.cars.slice(0, 9).map((x) => Array.from(x.short || x.title).slice(0, 4).join("")),
           sec = Math.max(7, (view.clientWidth / k + cars.length * 150) / 300);
         solid().train(cars, sec);
         G.wake(sec * 1000);
@@ -1513,7 +1513,7 @@
         if (!ok && box.isConnected) flatWx();
         if (!ok || !G.T) return;
         fit();
-        const cars = H3.st.extras.cars.slice(0, 9).map((q) => Array.from(q.title).slice(0, 4).join(""));
+        const cars = H3.st.extras.cars.slice(0, 9).map((q) => Array.from(q.short || q.title).slice(0, 4).join(""));
         if (cars.length && !still()) (G.T.train(cars, 11 + (190 + cars.length * 150) * 0.002), G.wake(16e3));
       });
     }

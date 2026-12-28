@@ -44,7 +44,7 @@ function triangles(s){
     choice('依角分類','依角分類，這是哪種三角形？',triangleGraphic(corner,'angles'),angleAnswer,
       ['銳角三角形','直角三角形','鈍角三角形'].filter(k=>k!==angleAnswer),'看最大的角是否等於、大於或小於 90°。'),
     task('找出等長邊','選出兩條等長的邊。','從頂點連到同一條底邊的兩端，這兩條邊一樣長。',
-      pad(set=>toggles(3,set,3,'邊 ' ).replace(/邊 (\d)/g,(_,i)=>'邊 '+'甲乙丙'[Number(i)-1]),true,
+      pad(set=>toggles(3,set,3,'邊').replace(/aria-label="邊 (\d)"([^>]*)></g,(_,i,more)=>`aria-label="邊 ${'甲乙丙'[i-1]}"${more}>${'甲乙丙'[i-1]}<`),true,
         set=>set.size===2&&triangleInfo(iso).equal.every((value,i)=>value===set.has(i)))),
     task('做出目標三角形',`切換形狀，做出${target}。`,'轉動圖形不會改變角的大小。用最大角判斷。',
       dial(i=>triangleGraphic(trianglePreset(examples[order[i]],s),'angles'),(order.indexOf(goal)+1)%4,

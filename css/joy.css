@@ -241,6 +241,7 @@ body:not([data-mode="parent"]) main :is(.rd-result, .fm-why, .sp-why, .ls-result
 .cheer.is-new.art-robot .ch-art { animation: ch-hop 700ms var(--ease-spring) both; }
 /* 字一個一個跳 */
 .cheer.is-new .ch-say.is-wave { animation: none; }
+.ch-say.is-wave .ch-w { display: inline-block; white-space: nowrap; }
 .ch-say.is-wave .ch-ch {
   display: inline-block;
   white-space: pre;

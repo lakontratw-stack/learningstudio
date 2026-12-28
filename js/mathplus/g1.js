@@ -1,12 +1,12 @@
 // 一年級：100 以內的數、順序、分與合、20 以內加減、長短、形狀、幾點鐘、錢幣、日曆、兩位數加減、分類
 (function () {
   "use strict";
-  const { add, ri, pick, shuf, seq, rep, sum, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, chip, key, tap, svg, clock, eq, readNum, N, NS, CH, OP, near, step, sel, btn, polyShape } = Object.assign({}, MP);
+  const { add, ri, pick, shuf, seq, rep, sum, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, chip, key, tap, as, svg, clock, eq, readNum, N, NS, CH, OP, near, step, sel, btn, polyShape } = Object.assign({}, MP);
   const COLS = [C, Y, G, B, P];
 
   // ---------- 十個一捆 ----------
-  const stick = (x, y, h = 90) => r(x, y, 9, h, Y, 'rx="4" stroke-width="1.6"');
-  const bundle = (x, y, h = 90) => rep(5, (i) => stick(x + i * 7, y, h)) + r(x - 3, y + h / 2 - 7, 44, 14, C, 'rx="4"');
+  const stick = (x, y, h = 90) => as(`stick:${x},${y},9,${h}`, r(x, y, 9, h, Y, 'rx="4" stroke-width="1.6"'));
+  const bundle = (x, y, h = 90) => as(`bundle:${x},${y},37,${h}`, rep(5, (i) => stick(x + i * 7, y, h)) + r(x - 3, y + h / 2 - 7, 44, 14, C, 'rx="4"'));
   const sticks = (a, b) => rep(a, (i) => key("b" + i, bundle(20 + (i % 6) * 58, 40 + Math.floor(i / 6) * 120))) + rep(b, (i) => key("s" + i, stick(400 + (i % 10) * 22, 40 + Math.floor(i / 10) * 120)));
   add("g1-number", {
     init: () => ({ a: 2, b: 4 }), h: 290,
@@ -25,7 +25,7 @@
 
   // ---------- 排隊 ----------
   const ANI = ["🐶", "🐱", "🐰", "🐻", "🐼", "🐷", "🐸", "🐵", "🐔", "🦁"], ANAME = ["小狗", "小貓", "兔子", "棕熊", "熊貓", "小豬", "青蛙", "猴子", "小雞", "獅子"];
-  const row = (list, on = -1, y = 120) => list.map((a, i) => { const w = 640 / list.length; return key("a" + a, r(i * w + 4, y - 45, w - 8, 96, i === on ? Y : W, 'rx="6"') + t(i * w + w / 2, y, ANI[a], Math.min(52, w * 0.7))); }).join("");
+  const row = (list, on = -1, y = 120) => list.map((a, i) => { const w = 640 / list.length; return key("a" + a, r(i * w + 4, y - 45, w - 8, 96, i === on ? Y : W, 'rx="6" data-mat="maple" data-h="11"') + t(i * w + w / 2, y, ANI[a], Math.min(52, w * 0.7))); }).join("");
   add("g1-order", {
     init: () => ({ list: shuf(seq(10, (i) => i)).slice(0, 8), on: 2 }), h: 230,
     tools: () => [btn("重新排隊", (s) => { s.list = shuf(seq(10, (i) => i)).slice(0, ri(6, 9)); s.on = ri(0, 4); })],
@@ -43,7 +43,7 @@
   });
 
   // ---------- 分與合 ----------
-  const beads = (n, k, y = 90) => l(20, y, 620, y, 'stroke-width="4"') + rep(n, (i) => key("d" + i, c((i < k ? 48 + i * 50 : 610 - (n - 1 - i) * 50), y, 22, i < k ? C : B)));
+  const beads = (n, k, y = 90) => as(`wire:4,${y},636,${y},3,24`, l(20, y, 620, y, 'stroke-width="4"')) + as(`post:8,${y},17,52,46`, "") + as(`post:632,${y},17,52,46`, "") + rep(n, (i) => { const x = i < k ? 48 + i * 50 : 594 - (n - 1 - i) * 50, f = i < k ? C : B; return key("d" + i, as(`bead:${x},${y},22,${f}`, c(x, y, 22, f))); });
   const bond = (a, b, d, cx = 320, y = 60) => l(cx, y, cx - 90, y + 110) + l(cx, y, cx + 90, y + 110) + [[cx, y, a, Y], [cx - 90, y + 110, b, C], [cx + 90, y + 110, d, B]].map(([x, y2, v, f]) => c(x, y2, 36, f) + t(x, y2 + 1, v, 36, 'class="mp-num"')).join("");
   add("g1-split", {
     init: () => ({ n: 8, k: 3, seen: {} }), h: 380,
@@ -63,7 +63,8 @@
   });
 
   // ---------- 湊十 ----------
-  const frame = (x, y) => rep(10, (i) => r(x + (i % 5) * 56, y + Math.floor(i / 5) * 56, 56, 56, W, 'stroke-width="1.8"'));
+  const frame = (x, y) => as(`tray:${x},${y},280,112,#fbf4e4,5,2`, rep(10, (i) => r(x + (i % 5) * 56, y + Math.floor(i / 5) * 56, 56, 56, W, 'stroke-width="1.8"')));
+  const cc = (x, y, R, f, o = "", f3 = f) => as(`counter:${x},${y},${R},${f3}`, c(x, y, R, f, o)); // 籌碼
   const spot = (x, y, i) => [x + (i % 5) * 56 + 28, y + Math.floor(i / 5) * 56 + 28];
   add("g1-add", {
     init: () => ({ op: "+", a: 8, b: 5, m: 0 }), h: 280,
@@ -72,11 +73,11 @@
     draw: (s) => {
       let out = frame(20, 40) + frame(340, 40);
       if (s.op === "+") {
-        for (let i = 0; i < s.a; i++) out += key("a" + i, c(...spot(20, 40, i), 21, C));
-        for (let i = 0; i < s.b; i++) out += key("b" + i, c(...(i < s.m ? spot(20, 40, s.a + i) : spot(340, 40, i - s.m)), 21, B));
+        for (let i = 0; i < s.a; i++) out += key("a" + i, cc(...spot(20, 40, i), 21, C));
+        for (let i = 0; i < s.b; i++) out += key("b" + i, cc(...(i < s.m ? spot(20, 40, s.a + i) : spot(340, 40, i - s.m)), 21, B));
       } else {
-        for (let i = 0; i < 10; i++) { const gone = s.m && i >= 10 - s.b; out += key("a" + i, c(...(gone ? [30 + (i - 10 + s.b) * 46, 230] : spot(20, 40, i)), 21, gone ? GY : C, gone ? 'stroke-dasharray="4 5"' : "")); }
-        for (let i = 0; i < s.a - 10; i++) out += key("b" + i, c(...spot(340, 40, i), 21, B));
+        for (let i = 0; i < 10; i++) { const gone = s.m && i >= 10 - s.b; out += key("a" + i, cc(...(gone ? [30 + (i - 10 + s.b) * 46, 230] : spot(20, 40, i)), 21, gone ? GY : C, gone ? 'stroke-dasharray="4 5"' : "", C)); }
+        for (let i = 0; i < s.a - 10; i++) out += key("b" + i, cc(...spot(340, 40, i), 21, B));
         if (s.m) out += t(560, 230, "拿走的", 22);
       }
       return out;
@@ -84,7 +85,7 @@
     read: (s) => { if (s.op === "+") { const k = Math.min(10 - s.a, s.b); return `<h2>${s.a} ＋ ${s.b}</h2>${s.m ? eq(`${s.a} ＋ ${s.b} ＝ ${s.a + s.b}`) : ""}<p>${s.m ? `從 ${s.b} 搬 ${k} 個過去，左邊變成 ${s.a + k}，右邊剩 ${s.b - k}。${s.a + k} 和 ${s.b - k} 是 ${s.a + s.b}。` : `左邊還差 ${10 - s.a} 個就是 10。搬過去看看。`}</p>`; } return `<h2>${s.a} − ${s.b}</h2>${s.m ? eq(`${s.a} − ${s.b} ＝ ${s.a - s.b}`) : ""}<p>${s.m ? `從 10 拿走 ${s.b}，剩 ${10 - s.b}，再和右邊的 ${s.a - 10} 合起來，是 ${s.a - s.b}。` : `${s.a} 是 10 和 ${s.a - 10}。右邊的 ${s.a - 10} 個不夠拿，從 10 那邊拿。`}</p>`; },
     task: () => { if (Math.random() < 0.6) { const a = ri(6, 9), b = ri(11 - a, 9); return { t: `排出 ${a} ＋ ${b}，再湊十算出來。`, ok: (s) => s.op === "+" && s.a === a && s.b === b && s.m > 0 }; } const a = ri(11, 16), b = ri(a - 9, 9); return { t: `排出 ${a} − ${b}，從十個那邊拿。`, ok: (s) => s.op === "-" && s.a === a && s.b === b && s.m > 0 }; },
     quiz: [
-      () => { const a = ri(6, 9), b = ri(11 - a, 9); return { k: "湊十", q: `${a} ＋ ${b} ＝？`, v: svg(frame(20, 10) + frame(340, 10) + rep(a, (i) => c(...spot(20, 10, i), 21, C)) + rep(b, (i) => c(...spot(340, 10, i), 21, B)), 135), a: N(a + b), w: `${a} 還差 ${10 - a} 個是 10。${b} 分成 ${10 - a} 和 ${b - 10 + a}，10 ＋ ${b - 10 + a} ＝ ${a + b}。` }; },
+      () => { const a = ri(6, 9), b = ri(11 - a, 9); return { k: "湊十", q: `${a} ＋ ${b} ＝？`, v: svg(frame(20, 10) + frame(340, 10) + rep(a, (i) => cc(...spot(20, 10, i), 21, C)) + rep(b, (i) => cc(...spot(340, 10, i), 21, B)), 135), a: N(a + b), w: `${a} 還差 ${10 - a} 個是 10。${b} 分成 ${10 - a} 和 ${b - 10 + a}，10 ＋ ${b - 10 + a} ＝ ${a + b}。` }; },
       () => { const a = ri(11, 17), b = ri(a - 9, 9); return { k: "減法", q: `${a} − ${b} ＝？`, a: N(a - b), w: `從 10 拿走 ${b} 剩 ${10 - b}，再加 ${a - 10}，是 ${a - b}。` }; },
       () => { const a = ri(5, 9), b = ri(11 - a, 9), [x, y] = pick([["紅色的花", "黃色的花", "朵"], ["大鳥", "小鳥", "隻"], ["蘋果", "橘子", "個"]].map((q) => [q, 0]))[0].length ? pick([["紅花", "黃花"], ["大鳥", "小鳥"], ["蘋果", "橘子"]]) : ["紅花", "黃花"]; return { k: "合起來的問題", q: `${x}有 ${a} 個，${y}有 ${b} 個，一共有幾個？`.replace(/個/g, x === "紅花" ? "朵" : x === "大鳥" ? "隻" : "個"), a: N(a + b), w: `合起來用加法：${a} ＋ ${b} ＝ ${a + b}。` }; },
       () => { const a = ri(11, 17), b = ri(a - 9, 9), n = pick([["姐姐", "弟弟", "張貼紙", "張"], ["哥哥", "妹妹", "顆彈珠", "顆"], ["爸爸", "媽媽", "本書", "本"]]); return { k: "比多少的問題", q: `${n[0]}有 ${a} ${n[2]}，${n[1]}有 ${b} ${n[2]}，${n[0]}比${n[1]}多幾${n[3]}？`, a: N(a - b, n[3]), w: `比多少用減法：${a} − ${b} ＝ ${a - b}。` }; },
@@ -93,8 +94,8 @@
   });
 
   // ---------- 比長短 ----------
-  const rope = (len, off, y, f) => r(40 + off * 40, y, len * 40, 26, f, 'rx="5"');
-  const cube = (x, y) => r(x, y, 40, 22, W, 'stroke-width="1.6"');
+  const rope = (len, off, y, f) => as(`rope:${40 + off * 40},${y},${len * 40},26,${{ [C]: "#de7350", [G]: "#6fae86", [B]: "#74aed3", [Y]: "#ecc24f" }[f] || f}`, r(40 + off * 40, y, len * 40, 26, f, 'rx="5"'));
+  const cube = (x, y) => r(x, y, 40, 22, W, 'stroke-width="1.6" data-mat="maple" data-h="16"');
   const three = () => { const L = shuf([4, 5, 6, 7, 8, 9]).slice(0, 3); return { len: L, off: L.map((x) => ri(0, 13 - x)), ali: false, cu: false }; };
   add("g1-length", {
     init: () => ({ len: [7, 5, 8], off: [0, 4, 3], ali: false, cu: false, on: -1 }), h: 330,
@@ -170,12 +171,12 @@
 
   // ---------- 錢幣 ----------
   const COIN = { 1: ["#d9a066", 23], 5: ["#d5d8d6", 26], 10: ["#d5d8d6", 30], 50: ["#ecc65a", 34] };
-  const coin = (x, y, v) => c(x, y, COIN[v][1], COIN[v][0]) + c(x, y, COIN[v][1] - 5, "none", 'stroke-width="1"') + t(x, y + 1, v, COIN[v][1] * 0.85);
+  const coin = (x, y, v) => as(`coin:${x},${y},${v},${COIN[v][1]}`, c(x, y, COIN[v][1], COIN[v][0]) + c(x, y, COIN[v][1] - 5, "none", 'stroke-width="1"') + t(x, y + 1, v, COIN[v][1] * 0.85));
   const pay = (ok, start = []) => ({
     init: () => ({ tray: start.slice() }), h: 300, ok,
     tools: () => [btn("全部拿走", (s) => (s.tray = []))],
     act: { put: (s, v) => { if (s.tray.length < 18) { s.tray.push(v); s.tray.sort((a, b) => b - a); } }, back: (s, i) => s.tray.splice(i, 1) },
-    draw: (s) => [1, 5, 10, 50].map((v, i) => tap("put", v, r(20 + i * 154, 8, 138, 82, W, 'rx="6"') + coin(88 + i * 154, 49, v), `放一個 ${v} 元`)).join("") + r(20, 106, 600, 186, GL, 'rx="6"') + s.tray.map((v, i) => tap("back", i, key(`k${v}-${s.tray.slice(0, i).filter((x) => x === v).length}`, coin(62 + (i % 9) * 65, 152 + Math.floor(i / 9) * 78, v)), `拿回一個 ${v} 元`)).join(""),
+    draw: (s) => [1, 5, 10, 50].map((v, i) => tap("put", v, r(20 + i * 154, 8, 138, 82, W, 'rx="6"') + coin(88 + i * 154, 49, v), `放一個 ${v} 元`)).join("") + as(`tray:20,106,600,186,#bfdccb`, r(20, 106, 600, 186, GL, 'rx="6"')) + s.tray.map((v, i) => tap("back", i, key(`k${v}-${s.tray.slice(0, i).filter((x) => x === v).length}`, coin(62 + (i % 9) * 65, 152 + Math.floor(i / 9) * 78, v)), `拿回一個 ${v} 元`)).join(""),
   });
   const coinPic = (list) => svg(list.map((v, i) => coin(50 + (i % 8) * 76, 45 + Math.floor(i / 8) * 80, v)).join(""), list.length > 8 ? 170 : 90);
   const least = (n) => { let k = 0; for (const v of [50, 10, 5, 1]) { k += Math.floor(n / v); n %= v; } return k; };
@@ -216,7 +217,7 @@
 
   // ---------- 兩位數的加減（一年級只做不進位、不退位和加減整十） ----------
   const easy = (op) => { const a1 = ri(1, 5), a0 = ri(1, 5), b1 = ri(0, op === "+" ? 9 - a1 - 1 : a1), b0 = ri(0, op === "+" ? 9 - a0 : a0); return op === "+" ? [a1 * 10 + a0, b1 * 10 + b0 || 10] : [a1 * 10 + a0 + 30, b1 * 10 + b0 || 10]; };
-  const tens = MP.regroup({ places: ["十", "一"], dec: 0, gen: (op) => { if (op === "-") return easy("-"); const a = ri(12, 58), b = ri(5, 9); return [a, b]; } });
+  const tens = MP.regroup({ places: ["十", "個"], dec: 0, gen: (op) => { if (op === "-") return easy("-"); const a = ri(12, 58), b = ri(5, 9); return [a, b]; } });
   add("g1-tens", {
     ...tens,
     quiz: [
@@ -233,7 +234,7 @@
   const things = () => seq(14, (i) => ({ i, a: ri(0, 2), b: ri(0, 2), z: ri(0, 1) }));
   const thing = (o, x, y) => key("t" + o.i, FLAT[SH[o.a]](x, y, o.z ? 24 : 14, CF[o.b]));
   const by = { a: [SH, (o) => o.a], b: [CN, (o) => o.b], z: [["小的", "大的"], (o) => o.z] };
-  const pile = (list, k) => { const [names, f] = by[k], w = 640 / names.length; return names.map((n, j) => { const q = list.filter((o) => f(o) === j); return r(j * w + 4, 4, w - 8, 300, j % 2 ? W : GL, 'rx="6"') + q.map((o, m) => thing(o, j * w + w / 2 + ((m % 3) - 1) * 56, 46 + Math.floor(m / 3) * 54)).join("") + t(j * w + w / 2, 330, `${n} ${q.length} 個`, 24); }).join(""); };
+  const pile = (list, k) => { const [names, f] = by[k], w = 640 / names.length; return names.map((n, j) => { const q = list.filter((o) => f(o) === j); return as(`tray:${j * w + 10},10,${w - 20},288,${j % 2 ? "#fbf4e4" : "#d6e8dc"}`, r(j * w + 4, 4, w - 8, 300, j % 2 ? W : GL, 'rx="6"')) + q.map((o, m) => thing(o, j * w + w / 2 + ((m % 3) - 1) * 56, 46 + Math.floor(m / 3) * 54)).join("") + t(j * w + w / 2, 330, `${n} ${q.length} 個`, 24); }).join(""); };
   const mess = (list) => list.map((o, i) => thing(o, 48 + (i % 7) * 91 + ((i * 37) % 23) - 11, 85 + Math.floor(i / 7) * 130 + ((i * 53) % 31) - 15)).join("");
   add("g1-sort", {
     init: () => ({ list: things(), k: "" }), h: 350,

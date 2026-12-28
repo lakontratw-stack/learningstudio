@@ -121,6 +121,9 @@
     if (!n) return "";
     return `<span class="ch-fx fx-${c.style}" aria-hidden="true">${(c.style === "hearts" ? `<i>${icon("heart")}</i>` : "<i></i>").repeat(n)}</span>`;
   }
+  // 換行的規矩：數字和後面的量詞不拆開（「5 題」）；字一個一個跳的時候，標點跟著前面的字，不會自己跑到下一行的開頭
+  const glue = (t) => String(t).replace(/(\d) (?=\p{Script=Han})/gu, "$1\u00a0");
+  const bits = (t) => (glue(t).match(/[「『（]*(?:\d[\d,.]*\u00a0?)?(?:[A-Za-z][A-Za-z'’-]*|\S)?[，。！？、；：…」』）%]*\s?/gu) || []).filter(Boolean);
   // c：L.Cheer.praise 的結果。o.fresh：第一次畫（跳出來、跑動畫）；重畫的時候只有文字和擺好姿勢的圖。
   // 字一個一個跳的時候，跳的字是 CSS 畫的（螢幕閱讀器和複製文字只會拿到一次完整的話）
   function card(c, o = {}) {
@@ -130,6 +133,7 @@
       art = c.art || "mascot",
       p = pic(c),
       out = moving ? fx(c) : "";
+    let at = 0;
     const box = !p
       ? out
       : c.mood === "five" && art === "mascot"
@@ -138,10 +142,10 @@
     const chip = c.streak >= 2 ? `<span class="ch-streak${c.milestone ? " is-hot" : ""}">${icon("flame")}連對 ${c.streak}</span>` : "";
     const text =
       moving && c.style === "wave"
-        ? `<strong class="ch-say is-wave"><span class="visually-hidden">${esc(c.text)}</span><span class="ch-wave" aria-hidden="true">${Array.from(c.text)
-            .map((ch, i) => `<span class="ch-ch" data-ch="${esc(ch)}" style="--i:${i}"></span>`)
+        ? `<strong class="ch-say is-wave"><span class="visually-hidden">${esc(c.text)}</span><span class="ch-wave" aria-hidden="true">${bits(c.text)
+            .map((w) => `<span class="ch-w">${Array.from(w).map((ch) => `<span class="ch-ch" data-ch="${esc(ch)}" style="--i:${at++}"></span>`).join("")}</span>`)
             .join("")}</span></strong>`
-        : `<strong class="ch-say">${esc(c.text)}</strong>`;
+        : `<strong class="ch-say">${esc(glue(c.text))}</strong>`;
     return `<div class="cheer lv-${c.level} art-${art} kd-${c.kind || "right"}${c.mood ? ` md-${c.mood}` : ""}${c.style ? ` st-${c.style}` : ""}${fresh ? " is-new" : ""}">${box}<p class="ch-text">${text}${chip}${c.note ? `<span class="ch-note">${esc(c.note)}</span>` : ""}${c.sub ? `<span class="ch-sub">${icon("sparkle")}${esc(c.sub)}</span>` : ""}</p></div>`;
   }
 

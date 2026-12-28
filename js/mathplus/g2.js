@@ -1,7 +1,7 @@
 // 二年級：1000 以內的數、三位數加減、公分公尺、平面與立體圖形、年月日、分裝平分、認識分數、面的大小、兩步驟
 (function () {
   "use strict";
-  const { add, ri, pick, shuf, seq, rep, sum, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, pie, poly, pol, key, tap, grab, svg, F, eq, readNum, N, NS, FR, CH, OP, near, step, sel, btn } = MP;
+  const { add, ri, pick, shuf, seq, rep, sum, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, pie, poly, pol, key, tap, grab, as, svg, F, eq, readNum, N, NS, FR, CH, OP, near, step, sel, btn } = MP;
 
   const pn = MP.placeNum({ places: ["百", "十", "個"], start: [2, 3, 5] });
   const chips = (cnt) => svg(pn.board({ cnt }, false).replace(/<text[^>]*class="mp-num"[^>]*>[^<]*<\/text>/g, ""), 200);
@@ -30,8 +30,8 @@
   });
 
   // ---------- 公分和公尺 ----------
-  const U = 42, ruler = (from = 0, n = 14, y = 150) => r(20, y, 600, 64, Y, 'rx="4"') + rep(n + 1, (i) => { const x = 34 + i * U; return l(x, y, x, y + 24) + t(x, y + 44, from + i, 21) + (i < n ? l(x + U / 2, y, x + U / 2, y + 15, 'stroke-width="1.4"') : ""); });
-  const pencil = (x, len, y = 98) => { const w = len * U; return p(`M${x} ${y}H${x + w - 28}L${x + w} ${y + 19}L${x + w - 28} ${y + 38}H${x}Z`, C) + p(`M${x + w - 28} ${y}L${x + w} ${y + 19}L${x + w - 28} ${y + 38}Z`, W) + r(x, y, 20, 38, P); };
+  const U = 42, ruler = (from = 0, n = 14, y = 150) => as(`ruler:17,${y},621,64`, r(20, y, 600, 64, Y, 'rx="4"')) + rep(n + 1, (i) => { const x = 34 + i * U; return l(x, y, x, y + 24) + t(x, y + 44, from + i, 21) + (i < n ? l(x + U / 2, y, x + U / 2, y + 15, 'stroke-width="1.4"') : ""); });
+  const pencil = (x, len, y = 98) => { const w = len * U; return as(`pencil:${x},${y + 19},${w},13,#e0593a`, p(`M${x} ${y}H${x + w - 28}L${x + w} ${y + 19}L${x + w - 28} ${y + 38}H${x}Z`, C) + p(`M${x + w - 28} ${y}L${x + w} ${y + 19}L${x + w - 28} ${y + 38}Z`, W) + r(x, y, 20, 38, P)); };
   add("g2-length", {
     init: () => ({ off: 3, len: 6 }), h: 240,
     fix: (s) => { s.off = Math.max(0, Math.min(14 - s.len, s.off)); },
@@ -60,7 +60,7 @@
     init: () => ({ n: "三角形", e: {}, v: {} }), h: 350,
     tools: () => [Object.assign(sel("n", "", NAMES.map((x) => [x, x])), { after: (s) => { s.e = {}; s.v = {}; } }), btn("重新數", (s) => { s.e = {}; s.v = {}; })],
     act: { e: (s, i) => (s.e[i] = 1), v: (s, i) => (s.v[i] = 1) },
-    draw: (s) => { const ps = SHP[s.n](), k = ps.length; return poly(ps, GL, 'stroke="none"') + ps.map((a, i) => { const b = ps[(i + 1) % k], on = s.e[i]; return tap("e", i, l(a[0], a[1], b[0], b[1], `stroke="transparent" stroke-width="34"`) + l(a[0], a[1], b[0], b[1], `stroke-width="${on ? 9 : 4}" ${on ? 'stroke="#d2522e"' : ""}`), `第 ${i + 1} 條邊`); }).join("") + ps.map((a, i) => tap("v", i, c(a[0], a[1], 17, s.v[i] ? Y : W), `第 ${i + 1} 個頂點`)).join("") + t(520, 130, `邊 ${Object.keys(s.e).length}`, 34) + t(520, 200, `頂點 ${Object.keys(s.v).length}`, 34); },
+    draw: (s) => { const ps = SHP[s.n](), k = ps.length; return poly(ps, GL, 'stroke="none"') + ps.map((a, i) => { const b = ps[(i + 1) % k], on = s.e[i]; return tap("e", i, l(a[0], a[1], b[0], b[1], `stroke="transparent" stroke-width="34"`) + as(`strip:${a[0]},${a[1]},${b[0]},${b[1]},${on ? 15 : 11},${on ? "#d2522e" : "#8fc3a0"},${on ? 9 : 7}`, l(a[0], a[1], b[0], b[1], `stroke-width="${on ? 9 : 4}" ${on ? 'stroke="#d2522e"' : ""}`)), `第 ${i + 1} 條邊`); }).join("") + ps.map((a, i) => tap("v", i, as(`knob:${a[0]},${a[1]},17,${s.v[i] ? "#f0bf45" : "#f3e6cd"}`, c(a[0], a[1], 17, s.v[i] ? Y : W)), `第 ${i + 1} 個頂點`)).join("") + t(520, 130, `邊 ${Object.keys(s.e).length}`, 34) + t(520, 200, `頂點 ${Object.keys(s.v).length}`, 34); },
     read: (s) => { const k = SHP[s.n]().length, a = Object.keys(s.e).length, b = Object.keys(s.v).length; return `<h2>${s.n}</h2>${a === k && b === k ? eq(`${k} 條邊、${k} 個頂點、${k} 個角`) : "<p>點一點每一條邊、每一個頂點，數數看各有幾個。</p>"}<p>${{ 正方形: "4 條邊都一樣長，4 個角都是直角。", 長方形: "兩組對面的邊一樣長，4 個角都是直角。", 三角形: "邊最少的圖形。少一條邊就圍不起來了。" }[s.n] || "有幾條邊，就叫做幾邊形。"}</p>`; },
     task: () => { const n = pick(NAMES); return { t: `數出${n}全部的邊和頂點。`, ok: (s) => s.n === n && Object.keys(s.e).length === SHP[n]().length && Object.keys(s.v).length === SHP[n]().length }; },
     quiz: [
@@ -78,7 +78,7 @@
     init: () => ({ leap: false, on: 1, up: {} }), h: 350,
     tools: () => [sel("leap", "2 月", [[false, "平年 28 天"], [true, "閏年 29 天"]]), btn("全部翻開", (s) => seq(12, (i) => (s.up[i + 1] = 1))), btn("全部蓋起來", (s) => (s.up = {}))],
     act: { m: (s, m) => { s.up[m] = 1; s.on = m; } },
-    draw: (s) => rep(12, (i) => { const m = i + 1, x = 8 + (i % 4) * 158, y = 8 + Math.floor(i / 4) * 114, d = m === 2 && s.leap ? 29 : DM[i], on = s.up[m]; return tap("m", m, r(x, y, 150, 104, on ? (d === 31 ? Y : m === 2 ? P : B) : W, 'rx="6"') + t(x + 75, y + 32, `${m} 月`, 28) + t(x + 75, y + 74, on ? `${d} 天` : "？", 28), `${m} 月`); }),
+    draw: (s) => rep(12, (i) => { const m = i + 1, x = 8 + (i % 4) * 158, y = 8 + Math.floor(i / 4) * 114, d = m === 2 && s.leap ? 29 : DM[i], on = s.up[m]; return tap("m", m, r(x, y, 150, 104, on ? (d === 31 ? Y : m === 2 ? P : B) : W, 'rx="6" data-h="10"') + t(x + 75, y + 32, `${m} 月`, 28) + t(x + 75, y + 74, on ? `${d} 天` : "？", 28), `${m} 月`); }),
     read: (s) => `<h2>${s.up[s.on] ? `${s.on} 月有 ${s.on === 2 && s.leap ? 29 : DM[s.on - 1]} 天` : "點月份翻開來"}</h2>${eq(`一年 12 個月，${s.leap ? 366 : 365} 天`)}<p>黃色是大月，31 天：1、3、5、7、8、10、12 月。藍色是小月，30 天：4、6、9、11 月。2 月最特別。</p><p>握起拳頭數：凸起來的骨頭是大月，凹下去的是小月。</p>`,
     task: () => { const b2 = Math.random() < 0.5; return { t: b2 ? "只翻開四個小月（30 天的月份），不要翻到別的。" : "把有 31 天的七個大月都找出來，不要翻到別的。", ok: (s) => { const k = Object.keys(s.up).map(Number); return b2 ? k.length === 4 && k.every((m) => DM[m - 1] === 30) : k.length === 7 && k.every(big); } }; },
     quiz: [
@@ -91,16 +91,16 @@
   });
 
   // ---------- 分裝與平分 ----------
-  const cookie = (x, y, R = 13) => c(x, y, R, Y) + c(x - R * 0.35, y - R * 0.2, 2.2, "#8a5a33", 'stroke="none"') + c(x + R * 0.3, y + R * 0.3, 2.2, "#8a5a33", 'stroke="none"');
+  const cookie = (x, y, R = 13) => as(`food:cookie,${x},${y},${R * 1.12},${Math.round(x * 7 + y * 13) % 360}`, c(x, y, R, Y) + c(x - R * 0.35, y - R * 0.2, 2.2, "#8a5a33", 'stroke="none"') + c(x + R * 0.3, y + R * 0.3, 2.2, "#8a5a33", 'stroke="none"'));
   add("g2-share", {
     init: () => ({ mode: "each", n: 12, k: 3, i: 0 }), h: 360,
     fix: (s) => { s.i = Math.min(s.i, s.mode === "each" ? Math.floor(s.n / s.k) : s.n - (s.n % s.k)); },
     tools: (s) => { const z = (x) => Object.assign(x, { after: (q) => (q.i = 0) }); const end = s.mode === "each" ? Math.floor(s.n / s.k) : s.n - (s.n % s.k); return [z(sel("mode", "", [["each", "每盤放幾個"], ["plates", "分給幾盤"]])), z(step("n", "餅乾", 6, 24)), z(step("k", s.mode === "each" ? "每盤" : "盤子", 2, 6)), btn(s.mode === "each" ? "裝一盤" : "每盤輪流放", (q) => (q.i += q.mode === "each" ? 1 : q.k), s.i >= end), btn("收回來", (q) => (q.i = 0))]; },
     draw: (s) => {
       const plates = s.mode === "each" ? s.i : s.k, used = s.mode === "each" ? s.i * s.k : s.i, w = 640 / Math.max(plates, 4), cw = Math.min(w, 128);
-      const at = (i) => { if (i >= used) { const j = i - used; return [34 + (j % 12) * 52, 36 + Math.floor(j / 12) * 44]; } const pl = s.mode === "each" ? Math.floor(i / s.k) : i % s.k, m = s.mode === "each" ? i % s.k : Math.floor(i / s.k); const col = Math.floor(pl % 6), row = Math.floor(pl / 6), pw = 640 / Math.min(6, Math.max(plates, 1)); return [pw * col + pw / 2 + ((m % 3) - 1) * 28, 172 + row * 105 + Math.floor(m / 3) * 28 - 14]; };
+      const at = (i) => { if (i >= used) { const j = i - used; return [34 + (j % 12) * 52, 36 + Math.floor(j / 12) * 44]; } const pl = s.mode === "each" ? Math.floor(i / s.k) : i % s.k, m = s.mode === "each" ? i % s.k : Math.floor(i / s.k); const col = Math.floor(pl % 6), row = Math.floor(pl / 6), pw = 640 / Math.min(6, Math.max(plates, 1)); const lines = Math.ceil((s.mode === "each" ? s.k : Math.ceil(s.n / s.k)) / 3); return [pw * col + pw / 2 + ((m % 3) - 1) * 28, 182 + row * 105 + (Math.floor(m / 3) - (lines - 1) / 2) * 28]; };
       const pw = 640 / Math.min(6, Math.max(plates, 1));
-      return rep(plates, (i) => `<ellipse cx="${pw * (i % 6) + pw / 2}" cy="${182 + Math.floor(i / 6) * 105}" rx="${Math.min(62, pw / 2 - 4)}" ry="46" fill="${W}"/>`) + rep(s.n, (i) => key("k" + i, cookie(...at(i)))) + (plates ? "" : t(320, 190, "還沒有裝盤", 24));
+      return rep(plates, (i) => as(`plate:${pw * (i % 6) + pw / 2},${182 + Math.floor(i / 6) * 105},52`, `<ellipse cx="${pw * (i % 6) + pw / 2}" cy="${182 + Math.floor(i / 6) * 105}" rx="${Math.min(62, pw / 2 - 4)}" ry="46" fill="${W}"/>`)) + rep(s.n, (i) => key("k" + i, cookie(...at(i)))) + (plates ? "" : t(320, 190, "還沒有裝盤", 24));
     },
     read: (s) => { const q = Math.floor(s.n / s.k), m = s.n % s.k, end = s.mode === "each" ? s.i >= q : s.i >= s.n - m; return s.mode === "each" ? `<h2>${s.n} 個餅乾，每盤放 ${s.k} 個</h2>${end ? eq(`可以裝 ${q} 盤${m ? `，剩 ${m} 個` : ""}`) : `<p>現在裝了 ${s.i} 盤，用掉 ${s.i * s.k} 個。</p>`}<p>知道每盤幾個，問可以裝幾盤，叫做「分裝」。${q} 個 ${s.k} 是 ${q * s.k}。</p>` : `<h2>${s.n} 個餅乾，平分給 ${s.k} 盤</h2>${end ? eq(`每盤 ${q} 個${m ? `，剩 ${m} 個` : ""}`) : `<p>每盤已經有 ${s.i / s.k} 個。</p>`}<p>知道有幾盤，問每盤幾個，叫做「平分」。每盤要一樣多才公平。</p>`; },
     task: () => { const k = ri(2, 5), q = ri(2, 4), n = k * q, m = pick(["each", "plates"]); return { t: m === "each" ? `${n} 個餅乾，每盤放 ${k} 個，全部裝完。` : `${n} 個餅乾，平分給 ${k} 盤，全部分完。`, ok: (s) => s.mode === m && s.n === n && s.k === k && s.i === (m === "each" ? q : n) }; },
@@ -114,15 +114,16 @@
   });
 
   // ---------- 認識分數 ----------
-  const cake = (n, on, uneven) => { const cut = uneven ? [0, 70, 150, 230, 300, 360].slice(0, n).concat(360) : seq(n + 1, (i) => (i * 360) / n); return (x, y, R, live) => seq(n, (i) => { const s = pie(x, y, R, cut[i], cut[i + 1], on[i] ? C : W); return live ? tap("p", i, s, `第 ${i + 1} 份`) : s; }).join(""); };
-  const bar = (n, on, x, y, w, h, live) => rep(n, (i) => { const s = r(x + (i * w) / n, y, w / n, h, on[i] ? C : W); return live ? tap("p", i, s, `第 ${i + 1} 份`) : s; });
+  const PC = 'data-mat="maple" data-h="10"', dish = (x, y, R) => as(`dish:${x},${y},${R}`, "");
+  const cake = (n, on, uneven) => { const cut = uneven ? [0, 70, 150, 230, 300, 360].slice(0, n).concat(360) : seq(n + 1, (i) => (i * 360) / n); return (x, y, R, live) => dish(x, y, R) + seq(n, (i) => { const s = pie(x, y, R, cut[i], cut[i + 1], on[i] ? C : W, PC); return live ? tap("p", i, s, `第 ${i + 1} 份`) : s; }).join(""); };
+  const bar = (n, on, x, y, w, h, live) => as(`tray:${x},${y},${w},${h},#fbf4e4`, "") + rep(n, (i) => { const s = r(x + (i * w) / n, y, w / n, h, on[i] ? C : W, PC); return live ? tap("p", i, s, `第 ${i + 1} 份`) : s; });
   const colour = (n, k) => ({ init: () => ({ on: {} }), h: 170, act: { p: (s, i) => (s.on[i] = !s.on[i]) }, draw: (s) => bar(n, s.on, 40, 30, 560, 110, true), ok: (s) => Object.values(s.on).filter(Boolean).length === k });
   add("g2-fraction", {
     init: () => ({ n: 4, on: { 0: true }, kind: "cake", even: true }), h: 340,
     fix: (s) => { for (const k of Object.keys(s.on)) if (k >= s.n) delete s.on[k]; },
     tools: () => [step("n", "切成", 2, 8), sel("kind", "", [["cake", "圓蛋糕"], ["bar", "長蛋糕"]]), sel("even", "", [[true, "切一樣大"], [false, "亂切"]])],
     act: { p: (s, i) => (s.on[i] = !s.on[i]) },
-    draw: (s) => { if (s.kind === "cake") { const w = [0, 75, 130, 220, 260, 300, 318, 340]; const cut = s.even ? seq(s.n + 1, (i) => (i * 360) / s.n) : [...w.slice(0, s.n), 360]; return seq(s.n, (i) => tap("p", i, pie(320, 170, 155, cut[i], cut[i + 1], s.on[i] ? C : W), `第 ${i + 1} 份`)).join(""); } if (s.even) return bar(s.n, s.on, 40, 90, 560, 150, true); const w = seq(s.n, (i) => 1 + ((i * 3) % 4) * 0.7), k = 560 / sum(w); let x = 40; return w.map((v, i) => { const o = tap("p", i, r(x, 90, v * k, 150, s.on[i] ? C : W), `第 ${i + 1} 份`); x += v * k; return o; }).join(""); },
+    draw: (s) => { if (s.kind === "cake") { const w = [0, 75, 130, 220, 260, 300, 318, 340]; const cut = s.even ? seq(s.n + 1, (i) => (i * 360) / s.n) : [...w.slice(0, s.n), 360]; return dish(320, 170, 155) + seq(s.n, (i) => tap("p", i, pie(320, 170, 155, cut[i], cut[i + 1], s.on[i] ? C : W, PC), `第 ${i + 1} 份`)).join(""); } if (s.even) return bar(s.n, s.on, 40, 90, 560, 150, true); const w = seq(s.n, (i) => 1 + ((i * 3) % 4) * 0.7), k = 560 / sum(w); let x = 40; return as("tray:40,90,560,150,#fbf4e4", "") + w.map((v, i) => { const o = tap("p", i, r(x, 90, v * k, 150, s.on[i] ? C : W, PC), `第 ${i + 1} 份`); x += v * k; return o; }).join(""); },
     read: (s) => { const k = Object.values(s.on).filter(Boolean).length; return s.even ? `<h2>一個蛋糕平分成 ${s.n} 份</h2>${eq(`塗了 ${k} 份，是 ${F(k, s.n)} 個`)}<p>其中 1 份是 ${F(1, s.n)} 個蛋糕，讀作「${readNum(s.n)}分之一」。</p><p>切得越多份，每一份越小：${F(1, 2)} 比 ${F(1, 8)} 大。</p>` : "<h2>每一份不一樣大</h2><p>沒有切成一樣大，就不能說一份是幾分之一。分數一定要「平分」。</p>"; },
     task: () => { const n = ri(2, 8), k = ri(1, n - 1); return { t: `平分成 ${n} 份，塗出 ${F(k, n)}。`, ok: (s) => s.even && s.n === n && Object.values(s.on).filter(Boolean).length === k }; },
     quiz: [
@@ -136,7 +137,7 @@
 
   // ---------- 面的大小 ----------
   const FIG = () => { const w = ri(3, 5), h = ri(2, 4), cells = seq(w * h, (i) => [i % w, Math.floor(i / w)]); const cut = ri(0, 2); return cells.slice(0, cells.length - cut); };
-  const fig = (cells, ox, oy, u, f, grid) => { const has = new Set(cells.map((x) => x.join())); return cells.map(([x, y]) => r(ox + x * u, oy + y * u, u, u, f, grid ? "" : 'stroke="none"') + (grid ? "" : [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]].filter((q) => !has.has([x + q[0], y + q[1]].join())).map((q) => l(ox + (x + q[2]) * u, oy + (y + q[3]) * u, ox + (x + q[4]) * u, oy + (y + q[5]) * u)).join(""))).join(""); };
+  const fig = (cells, ox, oy, u, f, grid) => { const has = new Set(cells.map((x) => x.join())), out = cells.map(([x, y]) => r(ox + x * u, oy + y * u, u, u, f, grid ? "" : 'stroke="none"') + (grid ? "" : [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]].filter((q) => !has.has([x + q[0], y + q[1]].join())).map((q) => l(ox + (x + q[2]) * u, oy + (y + q[3]) * u, ox + (x + q[4]) * u, oy + (y + q[5]) * u)).join(""))).join(""); return grid ? out : as(`sheet:${ox},${oy},${u},${f},${cells.map((q) => q.join(".")).join("|")}`, out); };
   const two = () => { let a, b; do { a = FIG(); b = FIG(); } while (Math.abs(a.length - b.length) > 4 || String(a) === String(b)); return { a, b }; };
   add("g2-area", {
     init: () => ({ ...two(), grid: false, over: false, on: "" }), h: 320,

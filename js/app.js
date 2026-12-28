@@ -9578,6 +9578,7 @@
     const p = L.Router.current();
     const book = L.Stories && p.startsWith("story/") ? L.Stories.get(p.slice(6)) : null;
     if (book) return book.g <= 2;
+    if (/^math\/shop\/[12]$/.test(p)) return true;
     if (!L.Units || !/^(unit|town|story|field)(\/|$)/.test(p)) return false;
     const u = L.Units.get(p.slice(5));
     if (u && !p.startsWith("town")) return u.g <= 2;
@@ -9824,9 +9825,46 @@
     if (!id || id === "mine") L.WriteUI.hub(main, deps);
     else L.WriteUI.play(main, deps, id);
   }
+  // 數學實驗室的平面、立體（2026-12-27）：每個人自己選，記在這台裝置，跟學習紀錄沒有關係。
+  // 沒選過就是立體（和名字選單裡的「平面、立體」分開記：那個管的是按鈕和說說）。畫不出來的裝置一律平面
+  const MATH_LOOK = L.Storage.KEY + ":look-math:";
+  let mathFlat = false; // 這台裝置畫不出來
+  const mathCan = () => !mathFlat && Boolean(L.MathRoomUI && L.MathRoomUI.can());
+  function mathLook(st = currentStudent()) {
+    if (!st || !mathCan()) return "flat";
+    const v = deviceGet(MATH_LOOK + st.id);
+    return v === "flat" ? "flat" : "3d";
+  }
+  L.MathLook = () => mathLook(); // 實驗桌（js/lab-bench.js）在框框裡問的
+  const mathLookHTML = (v) => (mathCan() ? `<div class="ml-look" role="group" aria-label="數學實驗室的畫面">${[["flat", "平面"], ["3d", "立體"]].map(([k, name]) => `<button type="button" data-math-look="${k}" aria-pressed="${v === k}">${name}</button>`).join("")}</div>` : "");
+  function bindMathLook(box, done) {
+    box.querySelectorAll("[data-math-look]").forEach((b) => {
+      b.onclick = () => {
+        const st = currentStudent(), v = b.dataset.mathLook;
+        if (!st || v === mathLook(st)) return;
+        deviceSet(MATH_LOOK + st.id, v);
+        box.querySelectorAll("[data-math-look]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mathLook === v)));
+        if (L.Sfx) L.Sfx.play("pick");
+        done(v);
+      };
+    });
+  }
+  let mathRoom = null; // 現在開著的教室
+  // 實驗的照片：和裡面的實驗桌同一套畫法拍的。一個年級拼成一大張（js/lab3d/pics/g1–g6.webp），這裡只露出其中一格
+  const mathPhoto = (u) => {
+    const P = L.MathRoomData.pics,
+      list = (P && P["g" + u.grade]) || [],
+      i = list.indexOf(u.id);
+    if (i < 0) return `<span class="ml-shot"></span>`;
+    const rows = Math.ceil(list.length / P.cols),
+      at = (n, all) => (all > 1 ? (n / (all - 1)) * 100 : 0).toFixed(3) + "%";
+    return `<span class="ml-shot" style="background-image:url(js/lab3d/pics/g${Number(u.grade)}.webp);background-size:${P.cols * 100}% ${rows * 100}%;background-position:${at(i % P.cols, P.cols)} ${at(Math.floor(i / P.cols), rows)}"></span>`;
+  };
   function mathHub() {
     closeMath();
     updateStudentChip();
+    if (mathRoom) mathRoom.stop();
+    mathRoom = null;
     const st = currentStudent();
     if (!st) {
       main.innerHTML = whoHTML(true);
@@ -9837,22 +9875,53 @@
     const grades = [...new Set(d.units.map((u) => u.grade))].sort((a, b) => a - b);
     const prefs = mathPrefs(st.id);
     const last = typeof prefs.unit === "string" ? mathUnit(prefs.unit) : null;
+    const solid = mathLook(st) === "3d";
     // 直接打開 index.html（file://）時，瀏覽器不讓網頁載入模組，大部分的實驗動不了
     const warn =
       L.PWA && L.PWA.installState() === "file"
         ? `<p class="ml-warn">${icon("warning")}<span>現在是直接打開 index.html，大部分的實驗動不了。請雙擊 start.command 打開，或用安裝好的 App。</span></p>`
         : "";
     const again = last
-      ? `<a class="ml-last" href="#math/${E(last.id)}"><span class="ml-last-art f-${L.MathArt.field(last.id)}" aria-hidden="true">${L.MathArt.art(last)}</span><span><small>接著上次的</small><b>${E(last.title)}</b></span></a>`
+      ? `<a class="ml-last" href="#math/${E(last.id)}"><span class="ml-last-art f-${L.MathArt.field(last.id)}" aria-hidden="true">${solid ? mathPhoto(last) : L.MathArt.art(last)}</span><span><small>接著上次的</small><b>${E(last.title)}</b></span></a>`
       : "";
-    // 還沒選年級：手機和直的平板，量角器上面放六張實驗的圖，一個年級一張
-    const peek = `<ul class="ml-peek" aria-label="先看看裡面有什麼">${grades.map((g, i) => { const list = d.units.filter((u) => u.grade === g), u = list[[1, 2, 4, 3, 5, 6][i % 6] % list.length]; return `<li style="--r:${[-2, 1.4, -1, 2, -1.6, 1.2][i % 6]}deg"><a href="#math/${E(u.id)}"><span class="ml-peek-art f-${L.MathArt.field(u.id)}" aria-hidden="true">${L.MathArt.art(u)}</span><b>${E(u.title)}</b></a></li>`; }).join("")}</ul>`;
-    main.innerHTML = `<div class="ml-hub"><header class="ml-hero"><div class="ml-hero-in"><div class="ml-hero-text"><h1><span>數學</span><span>實驗室</span></h1><p class="ml-lead">轉一轉、倒一倒、剪一剪，自己找出答案。</p>${again}</div>${peek}${mathDialHTML(grades)}</div></header>${warn}<section class="ml-units" id="ml-units" aria-live="off"></section></div>`;
-    const box = main.querySelector("#ml-units");
-    mathDial(main.querySelector(".ml-dial"), grades, grades.includes(prefs.grade) ? prefs.grade : kidGrade(st.id, "math"), (g, first) => {
+    const tools = mathLookHTML(solid ? "3d" : "flat");
+    const start = grades.includes(prefs.grade) ? prefs.grade : kidGrade(st.id, "math");
+    const pick = (g, first) => {
       if (!first) mathRemember(st.id, { grade: g });
-      box.innerHTML = mathUnitsHTML(g, last, st.id);
+      main.querySelector("#ml-units").innerHTML = mathUnitsHTML(g, last, st.id, solid);
+    };
+    const units = `${warn}<section class="ml-units" id="ml-units" aria-live="off"></section>`;
+    // 還沒選年級：手機和直的平板先給看六張，一個年級一張
+    const six = grades.map((g, i) => {
+      const list = d.units.filter((u) => u.grade === g);
+      return (solid && list.find((u) => u.id === ["g1-money", "clock", "g3-weight", "g4-cube", "g5-capacity", "g6-pie"][i])) || list[[1, 2, 4, 3, 5, 6][i % 6] % list.length];
     });
+    if (solid) {
+      const first = `<section class="ml-units ml-first" aria-label="先看看裡面有什麼"><ul class="ml-grid">${six.map((u) => `<li class="ml-plate f-${L.MathArt.field(u.id)}"><a class="ml-open-link" href="#math/${E(u.id)}"><span class="ml-art" aria-hidden="true">${mathPhoto(u)}</span><h3>${E(u.title)}</h3></a><p class="ml-tag">${GRADE_NAME[u.grade]}</p></li>`).join("")}</ul></section>`;
+      main.innerHTML = `<div class="ml-hub is-solid">${L.MathRoomUI.html({ E, icon, last: again, tools })}${units}${first}</div>`;
+      mathRoom = L.MathRoomUI.open(main.querySelector(".ml-hero"), {
+        E,
+        start,
+        pick,
+        unit: mathUnit,
+        href: (u) => `#math/${u.id}`,
+        open: (href, from) => {
+          mathFrom = from;
+          L.Router.go(href.slice(1));
+        },
+        // 畫不出來（顯示卡不行、圖下載不到）：換回平面的，不留一塊黑的
+        lost: () => {
+          mathFlat = true;
+          if (L.Router.current() === "math") mathHub();
+        },
+      });
+    } else {
+      // 量角器上面放那六張實驗的圖
+      const peek = `<ul class="ml-peek" aria-label="先看看裡面有什麼">${six.map((u, i) => { return `<li style="--r:${[-2, 1.4, -1, 2, -1.6, 1.2][i % 6]}deg"><a href="#math/${E(u.id)}"><span class="ml-peek-art f-${L.MathArt.field(u.id)}" aria-hidden="true">${L.MathArt.art(u)}</span><b>${E(u.title)}</b></a></li>`; }).join("")}</ul>`;
+      main.innerHTML = `<div class="ml-hub"><header class="ml-hero">${tools}<div class="ml-hero-in"><div class="ml-hero-text"><h1><span>數學</span><span>實驗室</span></h1><p class="ml-lead">轉一轉、倒一倒、剪一剪，自己找出答案。</p>${again}</div>${peek}${mathDialHTML(grades)}</div></header>${units}</div>`;
+      mathDial(main.querySelector(".ml-dial"), grades, start, pick);
+    }
+    bindMathLook(main.querySelector(".ml-hero"), () => mathHub());
   }
   // 選年級的量角器：年級平均排在半圓上，拖指針、點年級、或用左右鍵都可以。中間唸出角度，和它是銳角、直角還是鈍角。
   function mathDialHTML(grades) {
@@ -9947,7 +10016,7 @@
   const mathBest = (sid, u) => (sid && u.quiz && L.MathLab ? L.MathLab.bestOf(state, sid, u.id) : null);
   const mathDots = (b, label = "最好") =>
     `<span class="ml-dots" role="img" aria-label="${label} ${b.r} / ${b.n} 題">${Array.from({ length: b.n }, (_, i) => `<i${i < b.r ? ' class="on"' : ""} style="--i:${i}"></i>`).join("")}</span>`;
-  function mathUnitsHTML(g, last, sid) {
+  function mathUnitsHTML(g, last, sid, solid) {
     const d = mathData(), A = L.MathArt;
     const units = d.units.filter((u) => u.grade === g);
     const terms = [...new Set(units.map((u) => u.term))].sort();
@@ -9957,7 +10026,7 @@
         .map((u, i) => {
           const href = `#math/${E(u.id)}`;
           const best = mathBest(sid, u);
-          return `<li class="ml-plate per-${size[i]} f-${A.field(u.id)}"><a class="ml-open-link" href="${href}"><span class="ml-art" aria-hidden="true">${A.art(u)}</span><h3>${E(u.title)}</h3></a><p class="ml-desc">${E(u.desc).replace(/\n/g, "")}</p>${u.quiz ? `<a class="ml-quiz" href="${href}/quiz"><span>${E(u.quizLabel)}</span>${best ? mathDots(best) : ""}</a>` : ""}${u.tag ? `<p class="ml-tag">${E(u.tag.replace(/\s*·\s*/, "　"))}</p>` : ""}</li>`;
+          return `<li class="ml-plate per-${size[i]} f-${A.field(u.id)}"><a class="ml-open-link" href="${href}"><span class="ml-art" aria-hidden="true">${solid ? mathPhoto(u) : A.art(u)}</span><h3>${E(u.title)}</h3></a><p class="ml-desc">${E(u.desc).replace(/\n/g, "")}</p>${u.quiz ? `<a class="ml-quiz" href="${href}/quiz"><span>${E(u.quizLabel)}</span>${best ? mathDots(best) : ""}</a>` : ""}${u.tag ? `<p class="ml-tag">${E(u.tag.replace(/\s*·\s*/, "　"))}</p>` : ""}</li>`;
         })
         .join("")}</ul>`;
     };
@@ -9967,9 +10036,56 @@
         ? terms.map((t) => `<h3 class="ml-term">${t === 1 ? "上學期" : "下學期"}</h3>${plates(units.filter((u) => u.term === t))}`).join("")
         : plates(units);
     const fields = Object.keys(A.FIELDS).filter((f) => units.some((u) => A.field(u.id) === f));
-    return `<header class="ml-units-head"><h2>${GRADE_NAME[g]}，${units.length} 個實驗</h2><ul class="ml-key" aria-label="顏色代表的領域">${fields.map((f) => `<li class="f-${f}">${A.FIELDS[f]}</li>`).join("")}</ul></header>${body}`;
+    const shop = L.ShopWorkUI && sid ? L.ShopWorkUI.door(g, L.MathLab ? L.MathLab.bestOf(state, sid, L.ShopWork.unit(g)) : null) : "";
+    return `${shop}<header class="ml-units-head"><h2>${GRADE_NAME[g]}，${units.length} 個實驗</h2><ul class="ml-key" aria-label="顏色代表的領域">${fields.map((f) => `<li class="f-${f}">${A.FIELDS[f]}</li>`).join("")}</ul></header>${body}`;
+  }
+  // ---------- 今天你當店長（js/shop-work.js、js/shop-work-ui.js）：便利店裡的數學和看標示，一到六年級各一套 ----------
+  // 成績記在數學實驗室的紀錄裡（單元代號 shop-g1…shop-g6：五件事裡第一次就做對幾件），家長週報、小鎮的火車都看得到
+  function shopWorkPage(rest) {
+    closeMath();
+    updateStudentChip();
+    const st = currentStudent();
+    if (!st) {
+      main.innerHTML = whoHTML(true);
+      bindWho(main);
+      return;
+    }
+    const W = L.ShopWork,
+      grade = Number(rest.split("/")[1]);
+    if (!W || !L.ShopWorkUI) return void L.Router.go("math");
+    if (!(Number.isInteger(grade) && grade >= 1 && grade <= 6)) {
+      history.replaceState(history.state, "", `#math/shop/${kidGrade(st.id, "math") || 1}`);
+      return shopWorkPage(L.Router.current().slice(5));
+    }
+    mathRemember(st.id, { grade });
+    const unit = W.unit(grade);
+    L.ShopWorkUI.open(main, {
+      grade,
+      icon,
+      name: st.name,
+      best: L.MathLab.bestOf(state, st.id, unit),
+      turn: L.MathLab.tries(state, st.id, unit),
+      auto: () => grade <= 2 || Boolean(L.Read && L.Read.pref && L.Read.pref().auto),
+      say: (t) => (L.Read ? L.Read.talk(t, { rate: 0.95 }) : Promise.resolve()),
+      quiet: () => L.Read && L.Read.stop && L.Read.stop(),
+      save: (right, total) => {
+        try {
+          return mutate((s) => {
+            const x = L.MathLab.record(s, st.id, unit, right, total, new Date());
+            L.Profiles.markActive(s, st.id);
+            return { best: x.best, first: x.first, now: L.MathLab.bestOf(s, st.id, unit) };
+          });
+        } catch (e) {
+          notice(`這次的成績沒有記下來：${e.message}`, true);
+          return null;
+        }
+      },
+    });
   }
   function mathUnitPage(rest) {
+    if (mathRoom) mathRoom.stop(); // 進到一個實驗：門口那間教室收起來，記憶體還給裝置
+    mathRoom = null;
+    if (rest === "shop" || rest.startsWith("shop/")) return shopWorkPage(rest);
     const [rawId = "", mode = ""] = rest.split("/");
     let id = "";
     try {
@@ -10060,11 +10176,21 @@
     const st = currentStudent();
     const best = mathBest(st && st.id, u);
     if (L.Read && L.Read.leaveMath) L.Read.leaveMath(true); // 這一條要重畫：先把「念給我聽」拿出來
-    bar.innerHTML = `<a class="ml-back" href="${TRIAL ? "#try" : "#math"}" aria-label="回到${TRIAL ? "試用清單" : "數學實驗室"}">${icon("back")}<span>${TRIAL ? "試用清單" : "數學實驗室"}</span></a><p class="ml-now"><b>${E(u.title)}</b><small>${E(mathWhere(u))}</small></p>${best ? `<p class="ml-best"><span>最好</span>${mathDots(best)}</p>` : ""}${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<span class="ml-tools"></span><nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
+    bar.innerHTML = `<a class="ml-back" href="${TRIAL ? "#try" : "#math"}" aria-label="回到${TRIAL ? "試用清單" : "數學實驗室"}">${icon("back")}<span>${TRIAL ? "試用清單" : "數學實驗室"}</span></a><p class="ml-now"><b>${E(u.title)}</b><small>${E(mathWhere(u))}</small></p>${best ? `<p class="ml-best"><span>最好</span>${mathDots(best)}</p>` : ""}${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<span class="ml-tools"></span>${mathLookHTML(mathLook())}<nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
     const ask = bar.querySelector(".ml-ask");
     if (ask) ask.onclick = () => mathHelp(u, !mathLayer.help);
     if (mathLayer.help && mathLayer.help !== u.id) mathHelp(u, true);
-    mathLayer.el.className = `ml-layer f-${L.MathArt.field(u.id)}`;
+    mathLayer.el.className = `ml-layer f-${L.MathArt.field(u.id)}${mathLook() === "3d" ? " is-solid" : ""}`;
+    // 換平面、立體：框框裡的題目、擺好的東西都不動，只換畫法
+    bindMathLook(bar, (v) => {
+      mathLayer.el.classList.toggle("is-solid", v === "3d");
+      try {
+        const B = mathLayer.frame.contentWindow.Bench;
+        if (B) B.set(v);
+      } catch (_) {
+        /* 讀不到框框裡面：下次打開就是新的 */
+      }
+    });
     mathLayer.frame.title = `${u.title}：${quiz ? u.quizLabel : "動手探索"}`;
     if (L.Read && L.Read.place) L.Read.place(L.Router.current(), document.body.dataset.mode);
   }
@@ -13157,10 +13283,13 @@
       .replace(/(?:file|https?):\/\/[^\s)]*?\/((?:js\/)?[\w.-]+\.js)/g, "$1")
       .slice(0, 2000);
   }
+  // 不是錯誤的「錯誤」：瀏覽器說「大小這一格沒量完，下一格再量」（Windows 的捲軸會佔寬度，比較常遇到），畫面和資料都沒事；
+  // 還有瀏覽器自己裝的外掛出的錯。這兩種不記、也不跳訊息
+  const notOurs = (message, file) => /ResizeObserver loop/i.test(String(message || "")) || /^[a-z-]+-extension:/i.test(String(file || ""));
   function errorLog() {
     try {
       const list = JSON.parse(deviceGet(ERRORS_KEY) || "[]");
-      return Array.isArray(list) ? list : [];
+      return Array.isArray(list) ? list.filter((x) => x && !notOurs(x.message)) : [];
     } catch (_) {
       return [];
     }
@@ -13496,7 +13625,7 @@
     const strip = `<ul class="status-strip">${st.set ? `<li>${icon("shield")}家長密碼已設定</li>` : ""}${cloudOn() ? `<li>${icon("refresh")}<span data-cloud-line>${E(L.CloudUI.line())}</span></li>` : `<li${age === null || age >= BACKUP_REMIND_DAYS ? ' class="attention"' : ""}>${icon("download")}上次備份：${lastBackupText()}</li>`}<li>${icon("sparkle")}AI：${ai.active ? `${E(ai.provider.short)} 自動整理` : "複製貼上"}</li></ul>`;
     main.innerHTML =
       `<header class="page-head desk-head glass-head"><div><p class="kicker">${icon("calendar")}${E(new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" }))}</p><h1>家長專區</h1><p class="lead">${st.set ? "管理孩子的學習內容和資料。孩子只能練習，這裡的功能都要家長密碼。" : "管理孩子的學習內容和資料。建議設定家長密碼，孩子就不會誤觸這裡的功能。"}</p>${strip}</div>${st.set ? `<button id="lock-now" class="secondary">${icon("lock")}立即上鎖</button>` : ""}</header>` +
-      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日新字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section>${L.VoicesUI && !TRIAL && state.students.some((x) => !L.Profiles.isAdult(x)) ? L.VoicesUI.banner(icon) : ""}<section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools">${L.CloudUI && !TRIAL ? L.CloudUI.cardHTML(icon, E) : ""}<article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日新字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}</p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
+      `<div class="stack">${st.set ? "" : `<div class="pin-banner">${icon("shield")}<div><strong>設定家長密碼，讓孩子只能練習</strong><p>設定後，備課、修改單字本、管理孩子和備份資料都要先輸入密碼。</p></div><button type="button" class="button" data-scroll="pin-card">設定密碼</button></div>`}${backupReminderHTML()}<section aria-labelledby="kids-title"><div class="section-title"><h2 id="kids-title">${icon("family")}${anyAdult() ? "家人的學習狀況" : "孩子的學習狀況"}</h2></div>${kidOverviewHTML()}<form id="hub-add-kid" class="add-student card flat"><label for="hub-kid-name">新增一個人（名字或暱稱）</label><div class="inline-row"><input id="hub-kid-name" maxlength="20" autocomplete="off" placeholder="例如：小明、爸爸"><button type="submit">${icon("plus")}新增</button></div>${rolePickHTML("hub-kid-role")}<p class="muted role-note">大人也可以有自己的身份，一起用每日新字自學：從職場常用的字開始，AI 批改用大人的說法。</p></form></section>${L.VoicesUI && !TRIAL && state.students.some((x) => !L.Profiles.isAdult(x)) ? L.VoicesUI.banner(icon) : ""}<section aria-labelledby="tools-title"><div class="section-title"><h2 id="tools-title">${icon("pencil")}教材與工具</h2></div><div class="parent-tools">${L.CloudUI && !TRIAL ? L.CloudUI.cardHTML(icon, E) : ""}<article class="card tool-card"><span class="tool-icon">${icon("pencil")}</span><h3>備課工作室</h3><p>把課本或講義交給 AI 整理成課程，或修改書架上的課程。</p><div class="actions"><a class="button" href="#teacher">開始備課 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("cards")}</span><h3>單字本</h3><p>拍下課本的單字表交給 AI 整理。修改單字、印練習卷在「資料管理」。</p><div class="actions"><a class="button" href="#vocab/new">新增單字本 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("star")}</span><h3>每日新字</h3><p>大人和小孩自學的領域和單字：AI、Business、Procurement 等。可以新增領域、自己加字，或請 AI 幫忙加字。</p><div class="actions"><a class="button secondary" href="#daily/domains">管理領域 ${icon("arrow")}</a></div></article><article class="card tool-card"><span class="tool-icon">${icon("image")}</span><h3>看圖猜字的圖片</h3><p>孩子學的字有內建的圖（用 ChatGPT 畫好、每張都看過），看圖猜字自動出題。哪張不對可以不出。</p><div class="actions"><a class="button secondary" href="#pics">看看有哪些圖 ${icon("arrow")}</a></div></article>${aiCardHTML()}<article class="card tool-card"><span class="tool-icon">${icon("folder")}</span><h3>資料管理</h3><p>孩子、課程和單字本的管理，備份與還原。</p><div class="actions"><a class="button secondary" href="#data">開啟資料管理 ${icon("arrow")}</a></div></article>${L.Trial && !TRIAL ? `<article class="card tool-card"><span class="tool-icon">${icon("play")}</span><h3>試用每個功能</h3><p>用示範內容把每個功能玩一遍。不會動到孩子的資料，結束後回到這裡。</p><div class="actions"><button type="button" class="secondary" id="hub-try">開始試用 ${icon("arrow")}</button></div></article>` : ""}</div></section><section aria-labelledby="settings-title"><div class="section-title"><h2 id="settings-title">${icon("gear")}設定與支援</h2></div><div class="settings-grid"><section class="card" id="pin-card"><h2>${icon("lock")}家長密碼</h2>${pinCardHTML()}</section><section class="card"><h2>${icon("phone")}安裝與資料保存</h2>${installHTML()}<p id="persist-status" class="muted">正在確認瀏覽器是否會長期保留資料……</p><p>上次下載備份：<strong>${lastBackupText()}</strong></p><button class="secondary" data-backup-now>${icon("download")}下載資料備份</button></section>${L.Remind ? remindCardHTML() : ""}${L.Hear ? `<section class="card hear-set" id="hear-card" aria-labelledby="hear-set-title"><h2 id="hear-set-title">${icon("mic")}我念念看：系統聽</h2>${hearSettingsHTML()}</section>` : ""}<section class="card about-row"><h2>${icon("info")}關於與支援</h2><p>${E(Brand.name)} ${E(Brand.edition)} · 版本 ${E(Brand.version)}<span id="build-code"></span></p><p><a href="#about">關於與聯絡方式</a> · <a href="#privacy">隱私權政策</a> · <a href="#terms">使用條款</a></p>${L.PWA.supported() ? `<div class="actions"><button type="button" id="look-update" class="secondary">${icon("refresh")}看看有沒有新版本</button><p id="look-update-says" role="status"></p></div>` : ""}${errors.length ? `<p class="muted">這台裝置記錄了 ${errors.length} 筆程式錯誤。聯絡客服時可以附上錯誤報告（不含孩子的名字或學習內容）。</p><div class="actions"><button id="errors-download" class="secondary">下載錯誤報告</button><button id="errors-clear" class="quiet">清除錯誤紀錄</button></div>` : ""}</section></div></section></div>`;
     main.querySelectorAll("[data-scroll]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -13617,16 +13746,40 @@
       parentHub();
       if (ok) notice("已安裝到這台裝置。");
     });
-    button("errors-download", () =>
+    // 每次更新，版本代碼都不一樣：拿來對照每一台裝置是不是同一版
+    const codeText = (v) => (v ? `（代碼 ${L.PWA.code(v)}）` : "");
+    L.PWA.running().then((v) => {
+      const el = $("#build-code");
+      if (el) el.textContent = codeText(v);
+    });
+    button("look-update", async () => {
+      const b = $("#look-update"),
+        says = (t) => $("#look-update-says") && ($("#look-update-says").textContent = t);
+      b.disabled = true;
+      says("正在看網站上的版本……");
+      const r = await L.PWA.lookForUpdate(() => says("網站上有新版本，正在下載，大概要一分鐘……"));
+      b.disabled = false;
+      says(
+        {
+          same: `✓ 已經是最新的版本，和網站上一樣${codeText(r.site)}。`,
+          ready: `新版本${codeText(r.site)}下載好了，按最上面的「立即更新」就會換上。`,
+          broken: `網站上有新版本${codeText(r.site)}，可是檔案沒有齊，裝不起來。過幾分鐘再按一次；如果是您自己上傳的，看看是不是有一批沒有傳到。`,
+          slow: `網站上有新版本${codeText(r.site)}，還在下載。好了以後，最上面會出現「立即更新」。`,
+          none: `這個瀏覽器沒有存離線版，每次打開的都是網站上的版本${codeText(r.site)}。`,
+        }[r.state] || "現在連不上網站，等有網路的時候再看一次。",
+      );
+    });
+    button("errors-download", async () => {
+      const build = await L.PWA.running();
       download(
         `learning-studio-error-report-${todayStamp()}.json`,
         JSON.stringify(
-          { product: Brand.name, version: Brand.version, errors: errorLog() },
+          { product: Brand.name, version: Brand.version, build: build || undefined, errors: errorLog() },
           null,
           2,
         ),
-      ),
-    );
+      );
+    });
     button("errors-clear", () => {
       parentOnly();
       deviceSet(ERRORS_KEY, null);
@@ -14434,6 +14587,9 @@
     if (listenPlayer) listenStop();
     setShell(routePath);
     updateTrialBar(routePath);
+    // 頁首換了樣子（第一次打開、換成家長的畫面）：先量好再畫，和畫面一樣高的頁（小鎮）才不會先長了兩點、捲軸閃一下又收回去
+    const shell = document.body.dataset.mode + (currentStudent() ? "+" : "");
+    if (shell !== fitted) (fitted = shell), fitTops();
     try {
       renderRoute();
     } finally {
@@ -14553,6 +14709,22 @@
     el.style.height = el.scrollHeight + 2 + "px";
   }
   const growNotes = () => main.querySelectorAll("textarea.ruled").forEach(growNote);
+  // 貼在最上面的東西：頁首、有新版本的提示、試用列。量出實際高度（隨裝置和瀏海不同），一條接一條往下排；
+  // 其他會跟著捲動貼住的內容（單元的步驟、勾選單字的工具列）接在它們下面（--stuck-h），才不會疊在一起
+  let stuck = -1,
+    fitted = "";
+  const topBars = () => [$(".topbar"), $("#update-banner"), $("#trial-bar")].filter(Boolean);
+  function fitTops() {
+    let y = 0;
+    topBars().forEach((x, i) => {
+      if (!x.offsetHeight) return;
+      if (i) x.style.top = y + "px";
+      y += Math.floor(x.getBoundingClientRect().height);
+    });
+    if (y === stuck) return;
+    stuck = y;
+    document.documentElement.style.setProperty("--stuck-h", y + "px");
+  }
   function start() {
     applyBrand();
     if (TRIAL) {
@@ -14561,22 +14733,14 @@
       document.body.dataset.trial = "on";
       bindTrialStop(bar);
     }
-    // 貼在最上面的東西：頁首、有新版本的提示、試用列。量出實際高度（隨裝置和瀏海不同），一條接一條往下排；
-    // 其他會跟著捲動貼住的內容（單元的步驟、勾選單字的工具列）接在它們下面（--stuck-h），才不會疊在一起
-    const tops = [$(".topbar"), $("#update-banner"), $("#trial-bar")].filter(Boolean);
-    const fitTops = () => {
-      let y = 0;
-      tops.forEach((x, i) => {
-        if (!x.offsetHeight) return;
-        if (i) x.style.top = y + "px";
-        y += Math.floor(x.getBoundingClientRect().height);
-      });
-      document.documentElement.style.setProperty("--stuck-h", y + "px");
-    };
     fitTops();
     if (window.ResizeObserver) {
-      const watch = new ResizeObserver(fitTops);
-      tops.forEach((x) => watch.observe(x));
+      // 等下一格再排：量的當下就改高度，捲軸跟著出現或不見，頁首又變寬變窄，瀏覽器會說「量不完」
+      let soon = 0;
+      const watch = new ResizeObserver(() => {
+        if (!soon) soon = requestAnimationFrame(() => ((soon = 0), fitTops()));
+      });
+      topBars().forEach((x) => watch.observe(x));
     } else window.addEventListener("resize", fitTops);
     window.addEventListener("pagehide", () => {
       flushDraft();
@@ -14603,9 +14767,9 @@
     if (L.Dictate && L.Dictate.init) L.Dictate.init({ main, icon });
     // 中文詞不拆成兩行（js/typeset.js）
     if (L.Typeset) L.Typeset.watch(main);
-    window.addEventListener("error", (e) =>
-      logError(e.message, e.error && e.error.stack),
-    );
+    window.addEventListener("error", (e) => {
+      if (!notOurs(e.message, e.filename)) logError(e.message, e.error && e.error.stack);
+    });
     window.addEventListener("unhandledrejection", (e) => {
       const r = e.reason;
       logError(r && r.message ? r.message : String(r), r && r.stack);

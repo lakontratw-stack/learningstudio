@@ -196,6 +196,7 @@
         { sample: "tots", name: "大圖版", line: "還不識字也能自己玩，全部用圖和聲音帶著走。", demos: [{ t: "大圖首頁", d: "聽、寫、想、看，四張大圖", go: "home", who: TOT }, { t: "聽英文找圖片", d: "動物的英文", go: "tot/hear/animals", who: TOT }] },
         { sample: "road", name: "英文路", line: "26 個星期，一個星期一列小火車：認字、聽句子、看小書、動手做。", demos: [{ t: "第一站：動物", d: "五節車廂，一節一件事", go: "tot/hear/w01", who: TOT }, { t: "Where Is Cat?", d: "英文立體小書，看完找圖片", go: "tot/hear/w01-book", who: TOT }] },
         { sample: "shop", name: "說說便利店", line: "走進一間立體的店，聽英文拿東西，拿到櫃台。", demos: [{ t: "幫忙買東西", d: "給小小孩，全部用聽的", go: "tot/hear/store", who: TOT }, { t: "How much is it?", d: "五年級英語，按圖下面的「走進店裡」", go: "unit/e5-shop" }] },
+        { sample: "work", name: "今天你當店長", line: "說說便利店換你顧。算幾瓶，架上就真的來幾瓶；找錯錢，客人會跟你說。", demos: [{ t: "二年級的一天", d: "九九、有效日期、用積木秤重", go: "math/shop/2" }, { t: "五年級的一天", d: "平均、打折、原汁含有率", go: "math/shop/5" }] },
       ],
     },
     {

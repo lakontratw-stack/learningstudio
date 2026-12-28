@@ -1,7 +1,7 @@
 // 四年級：一億以內的數、多位數乘除、公里、小數、小數乘整數、假分數帶分數、等值分數、四邊形、規律、時間計算、立方公分、四則與簡算
 (function () {
   "use strict";
-  const { add, ri, pick, shuf, seq, rep, sum, com, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, tf, pol, poly, key, tap, grab, svg, F, mix, eq, readNum, hm, at, fx, N, NS, FR, CH, OP, near, step, range, sel, btn, S3, pic3 } = MP;
+  const { add, ri, pick, shuf, seq, rep, sum, com, INK, G, Y, B, C, P, W, GL, GY, r, c, l, p, t, tf, pol, poly, key, tap, grab, as, svg, F, mix, eq, readNum, hm, at, fx, N, NS, FR, CH, OP, near, step, range, sel, btn, S3, pic3 } = MP;
 
   const pn = MP.placeNum({ places: ["千萬", "百萬", "十萬", "萬", "千", "百", "十", "個"], start: [0, 2, 5, 0, 3, 0, 0, 0] });
   add("g4-number", {
@@ -42,11 +42,12 @@
   const km = (m) => (m >= 1000 ? `${Math.floor(m / 1000)} 公里${m % 1000 ? ` ${m % 1000} 公尺` : ""}` : `${m} 公尺`);
   const PL = [["家", 0, "🏠"], ["學校", 800, "🏫"], ["公園", 1500, "🌳"], ["圖書館", 2300, "📚"], ["車站", 3400, "🚉"], ["動物園", 5000, "🐘"]];
   const X5 = (m) => 34 + (m / 5000) * 572;
-  const road = (list) => l(34, 170, 606, 170, 'stroke-width="12" stroke="#b9b3a0"') + rep(6, (i) => l(X5(i * 1000), 188, X5(i * 1000), 204) + t(X5(i * 1000), 224, `${i}km`, 19)) + list.map(([n, m, e], i) => t(X5(m), 118 - (i % 2) * 44, e, 34) + t(X5(m), 146 - (i % 2) * 86 + (i % 2 ? -14 : 0), n, 20) + c(X5(m), 170, 6, W)).join("");
+  const TOY = { 家: ["house", 25], 學校: ["school", 38], 公園: ["tree", 25], 圖書館: ["library", 26], 車站: ["station", 36], 動物園: ["elephant", 36] };
+  const road = (list) => as("road:34,606,170,17", l(34, 170, 606, 170, 'stroke-width="12" stroke="#b9b3a0"')) + rep(6, (i) => l(X5(i * 1000), 188, X5(i * 1000), 204) + t(X5(i * 1000), 224, `${i}km`, 19)) + list.map(([n, m, e], i) => (TOY[n] ? as(`figure:${TOY[n][0]},${X5(m)},${i % 2 ? 84 : 98},${TOY[n][1]}`, t(X5(m), 118 - (i % 2) * 44, e, 34)) : t(X5(m), 118 - (i % 2) * 44, e, 34)) + t(X5(m), i % 2 ? 36 : 148, n, 20) + as(`pin:${X5(m)},170,7.5,8,#f3e6cd`, c(X5(m), 170, 6, W))).join("");
   add("g4-km", {
     init: () => ({ a: 0, b: 3, x: 0 }), h: 330,
     tools: () => [sel("a", "從", PL.map((q, i) => [i, q[0]])), sel("b", "到", PL.map((q, i) => [i, q[0]]))],
-    draw: (s) => { const [a, b] = [PL[s.a][1], PL[s.b][1]].sort((x, y) => x - y); return road(PL) + l(X5(a), 170, X5(b), 170, 'stroke="#d2522e" stroke-width="8"') + r(X5(a), 250, Math.max(4, X5(b) - X5(a)), 34, Y) + t(320, 308, km(b - a), 27); },
+    draw: (s) => { const [a, b] = [PL[s.a][1], PL[s.b][1]].sort((x, y) => x - y); return road(PL) + (a === b ? "" : as(`strip:${X5(a)},170,${X5(b)},170,7,#d2522e,5`, l(X5(a), 170, X5(b), 170, 'stroke="#d2522e" stroke-width="8"'))) + r(X5(a), 250, Math.max(4, X5(b) - X5(a)), 34, Y) + t(320, 308, km(b - a), 27); },
     read: (s) => { const d = Math.abs(PL[s.a][1] - PL[s.b][1]); return `<h2>從${PL[s.a][0]}到${PL[s.b][0]}</h2>${eq(`${km(d)}${d >= 1000 ? `<br>＝ ${d} 公尺` : ""}`)}<p>1 公里 ＝ 1000 公尺，記作 1 km。</p><p>走 1 公里大約要 15 分鐘；操場一圈 200 公尺，跑 5 圈就是 1 公里。</p>`; },
     task: () => { const [a, b] = shuf([0, 1, 2, 3, 4, 5]); const d = Math.abs(PL[a][1] - PL[b][1]); return { t: `找出兩個地方，距離剛好是 ${km(d)}。`, ok: (s) => Math.abs(PL[s.a][1] - PL[s.b][1]) === d }; },
     quiz: [
@@ -60,7 +61,7 @@
 
   // ---------- 二位小數 ----------
   const d2 = (v) => (v / 100).toFixed(2);
-  const hund = (v, x, y, w, f = C) => rep(100, (i) => r(x + Math.floor(i / 10) * (w / 10), y + (i % 10) * (w / 10), w / 10, w / 10, i < v ? f : W, 'stroke-width="1"')) + r(x, y, w, w, "none");
+  const hund = (v, x, y, w, f = C) => as(`tray:${x},${y},${w},${w},#fbf4e4`, "") + rep(100, (i) => r(x + Math.floor(i / 10) * (w / 10), y + (i % 10) * (w / 10), w / 10, w / 10, i < v ? f : W, `stroke-width="1" data-h="${i < v ? 8 : 0}"`)) + r(x, y, w, w, "none");
   add("g4-decimal", {
     init: () => ({ v: 36 }), h: 330,
     tools: () => [btn("少 0.1", (s) => (s.v = Math.max(0, s.v - 10))), btn("少 0.01", (s) => (s.v = Math.max(0, s.v - 1))), btn("多 0.01", (s) => (s.v = Math.min(200, s.v + 1))), btn("多 0.1", (s) => (s.v = Math.min(200, s.v + 10)))],
@@ -81,7 +82,7 @@
   add("g4-decimal-times", {
     init: () => ({ a: 4, n: 3, m: false }), h: 330,
     tools: (s) => [step("a", "每份", 1, 15, 1, (v) => (v / 10).toFixed(1)), step("n", "幾份", 2, 6), btn(s.m ? "分開" : "合起來", (x) => (x.m = !x.m))],
-    draw: (s) => { const u = 20, one = (v, x, y, f, id) => rep(v, (i) => key(id + i, r(x + i * u, y, u, 34, f, 'stroke-width="1.4"'))); const cols = [C, Y, G, B, P, GL]; if (!s.m) return rep(s.n, (k) => t(40, 30 + k * 50, `第 ${k + 1} 份`, 19) + one(s.a, 90, 12 + k * 50, cols[k], `p${k}-`)); let j = 0; return rep(s.n, (k) => rep(s.a, (i) => { const x = j++; return key(`p${k}-${i}`, r(30 + (x % 10) * u + Math.floor(x / 10) % 3 * 206, 30 + Math.floor(x / 30) * 70, u, 44, cols[k], 'stroke-width="1.4"')); })) + rep(Math.ceil(s.a * s.n / 10), (b) => r(30 + (b % 3) * 206, 30 + Math.floor(b / 3) * 70, 200, 44, "none", 'stroke-width="3.5"')) + t(320, 312, "粗框是 1，每一小格是 0.1", 22); },
+    draw: (s) => { const u = 20, one = (v, x, y, f, id) => rep(v, (i) => key(id + i, r(x + i * u, y, u, 34, f, 'stroke-width="1.4" data-h="9" data-mat="paint"'))); const cols = [C, Y, G, B, P, GL]; if (!s.m) return rep(s.n, (k) => t(40, 30 + k * 50, `第 ${k + 1} 份`, 19) + one(s.a, 90, 12 + k * 50, cols[k], `p${k}-`)); let j = 0; return rep(s.n, (k) => rep(s.a, (i) => { const x = j++; return key(`p${k}-${i}`, r(20 + (x % 10) * 19.4 + Math.floor(x / 10) % 3 * 210, 30 + Math.floor(x / 30) * 70, 19.4, 44, cols[k], 'stroke-width="1.4" data-h="8" data-mat="paint"')); })) + rep(Math.ceil(s.a * s.n / 10), (b) => as(`tray:${20 + (b % 3) * 210},${30 + Math.floor(b / 3) * 70},194,44,#fbf4e4,10,1,6`, r(20 + (b % 3) * 210, 30 + Math.floor(b / 3) * 70, 194, 44, "none", 'stroke-width="3.5"'))) + t(320, 312, "一個框是 1，每一小格是 0.1", 22); },
     read: (s) => { const v = s.a * s.n; return `<h2>${(s.a / 10).toFixed(1)} × ${s.n}</h2>${eq(`${(s.a / 10).toFixed(1)} × ${s.n} ＝ ${(v / 10).toFixed(1)}`)}<p>${(s.a / 10).toFixed(1)} 是 ${s.a} 個 0.1。${s.a} × ${s.n} ＝ ${v}，一共 ${v} 個 0.1，就是 ${(v / 10).toFixed(1)}。</p><p>先當整數乘，再把小數點放回去。${v % 10 ? "" : `${(v / 10).toFixed(1)} 就是 ${v / 10}。`}</p>`; },
     task: () => { const a = ri(3, 15), n = ri(2, 6); return { t: `算出 ${(a / 10).toFixed(1)} × ${n}，把它們合起來。`, ok: (s) => s.a === a && s.n === n && s.m }; },
     quiz: [
@@ -94,12 +95,12 @@
   });
 
   // ---------- 假分數和帶分數 ----------
-  const wheels = (n, d, y = 110, R = 78) => { const k = Math.max(1, Math.ceil(n / d)), w = Math.min(640 / k, R * 2 + 24), x0 = 320 - (k * w) / 2 + w / 2, R2 = Math.min(R, w / 2 - 6); return rep(k, (i) => rep(d, (j) => MP.pie(x0 + i * w, y, R2, (j * 360) / d, ((j + 1) * 360) / d, i * d + j < n ? C : W))); };
+  const wheels = (n, d, y = 110, R = 78) => { const k = Math.max(1, Math.ceil(n / d)), w = Math.min(640 / k, R * 2 + 24), x0 = 320 - (k * w) / 2 + w / 2, R2 = Math.min(R, w / 2 - 10); return rep(k, (i) => as(`dish:${x0 + i * w},${y},${R2}`, "") + rep(d, (j) => MP.pie(x0 + i * w, y, R2, (j * 360) / d, ((j + 1) * 360) / d, i * d + j < n ? C : W, 'data-mat="maple" data-h="9"'))); };
   add("g4-mixed", {
     init: () => ({ d: 4, n: 7 }), h: 330,
     fix: (s) => { s.n = Math.min(s.n, s.d * 4); },
     tools: () => [step("d", "平分成", 2, 8), btn(`少一份`, (s) => (s.n = Math.max(1, s.n - 1))), btn(`多一份`, (s) => (s.n = Math.min(s.d * 4, s.n + 1)))],
-    draw: (s) => wheels(s.n, s.d) + (() => { const w = 560, W4 = 4 * s.d, x = (v) => 40 + (v / W4) * w; return l(40, 260, 600, 260) + rep(W4 + 1, (i) => l(x(i), i % s.d ? 253 : 244, x(i), i % s.d ? 267 : 276)) + rep(5, (i) => t(x(i * s.d), 300, i, 25)) + key("ptr", p(`M${x(s.n)} 251l-11 -22h22Z`, "#d2522e")); })(),
+    draw: (s) => wheels(s.n, s.d) + (() => { const w = 560, W4 = 4 * s.d, x = (v) => 40 + (v / W4) * w; return as("ruler:14,236,612,86", "") + l(40, 260, 600, 260) + rep(W4 + 1, (i) => l(x(i), i % s.d ? 253 : 244, x(i), i % s.d ? 267 : 276)) + rep(5, (i) => t(x(i * s.d), 300, i, 25)) + key("ptr", p(`M${x(s.n)} 251l-11 -22h22Z`, "#d2522e")); })(),
     read: (s) => { const w = Math.floor(s.n / s.d), m = s.n % s.d; return `<h2>${s.n} 個 ${F(1, s.d)}</h2>${eq(s.n < s.d ? `${F(s.n, s.d)}（真分數）` : m ? `${F(s.n, s.d)} ＝ ${w}${F(m, s.d)}` : `${F(s.n, s.d)} ＝ ${w}`)}<p>${s.n < s.d ? "分子比分母小，比 1 小，叫做真分數。" : `分子${m || s.n > s.d ? "大於" : "等於"}分母，叫做假分數。每 ${s.d} 份湊成 1 個：${s.n} ÷ ${s.d} ＝ ${w}${m ? `…${m}，寫成帶分數 ${w}${F(m, s.d)}` : ""}。`}</p>`; },
     task: () => { const d = ri(3, 8), w = ri(1, 3), m = ri(1, d - 1); return { t: `做出帶分數 ${w}${F(m, d)}，看看是幾個 ${F(1, d)}。`, ok: (s) => s.d === d && s.n === w * d + m }; },
     quiz: [
@@ -116,7 +117,7 @@
     init: () => ({ n: 2, d: 3, k: 1 }), h: 330,
     fix: (s) => { s.n = Math.min(s.n, s.d - 1); },
     tools: (s) => [step("d", "平分成", 2, 6), step("n", "塗", 1, s.d - 1), step("k", "每份再切成", 1, 5)],
-    draw: (s) => { const w = 560, x = 40, bar = (d, n, y, f) => rep(d, (i) => r(x + (i * w) / d, y, w / d, 78, i < n ? f : W, d > 15 ? 'stroke-width="1.5"' : "")); return bar(s.d, s.n, 26, C) + bar(s.d * s.k, s.n * s.k, 176, Y) + l(x + (w * s.n) / s.d, 12, x + (w * s.n) / s.d, 270, 'stroke="#d2522e" stroke-dasharray="7 6"') + t(320, 140, "長度一樣，切法不一樣", 23) + t(320, 300, `${s.n * s.k} / ${s.d * s.k}`, 30, 'class="mp-num"'); },
+    draw: (s) => { const w = 560, x = 40, bar = (d, n, y, f) => as(`tray:${x},${y},${w},78,#fbf4e4`, "") + rep(d, (i) => r(x + (i * w) / d, y, w / d, 78, i < n ? f : W, 'data-mat="maple" data-h="10"' + (d > 15 ? ' stroke-width="1.5"' : ""))); return bar(s.d, s.n, 26, C) + bar(s.d * s.k, s.n * s.k, 176, Y) + l(x + (w * s.n) / s.d, 12, x + (w * s.n) / s.d, 270, 'stroke="#d2522e" stroke-dasharray="7 6"') + t(320, 140, "長度一樣，切法不一樣", 23) + t(320, 300, `${s.n * s.k} / ${s.d * s.k}`, 30, 'class="mp-num"'); },
     read: (s) => `<h2>一樣大的分數</h2>${eq(`${F(s.n, s.d)} ＝ ${F(s.n * s.k, s.d * s.k)}`)}<p>每一份再切成 ${s.k} 小份，全部變成 ${s.d} × ${s.k} ＝ ${s.d * s.k} 份，塗的變成 ${s.n} × ${s.k} ＝ ${s.n * s.k} 份。</p><p>塗的長度沒有變，所以一樣大，叫做等值分數。分子和分母同乘一個數，大小不變。</p>`,
     task: () => { const d = ri(2, 6), n = ri(1, d - 1), k = ri(2, 5); return { t: `找出和 ${F(n, d)} 一樣大、分母是 ${d * k} 的分數。`, ok: (s) => s.n * d === n * s.d && s.d * s.k === d * k }; },
     quiz: [
@@ -138,9 +139,9 @@
     draw: (s) => {
       const q = QD[s.n], col = ["#d2522e", "#287765"], e = seq(4, (i) => [q[i], q[(i + 1) % 4]]), len = e.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
       const P2 = [par(...e[0], ...e[2]), par(...e[1], ...e[3])];
-      let o = poly(q, GL);
-      if (s.m === "par") e.forEach(([a, b], i) => { if (P2[i % 2]) { const dx = b[0] - a[0], dy = b[1] - a[1], k = 60 / Math.hypot(dx, dy); o += l(a[0] - dx * k, a[1] - dy * k, b[0] + dx * k, b[1] + dy * k, `stroke="${col[i % 2]}" stroke-dasharray="9 7"`) + l(a[0], a[1], b[0], b[1], `stroke="${col[i % 2]}" stroke-width="7"`); } });
-      if (s.m === "len") e.forEach(([a, b], i) => { const same = len.findIndex((v) => Math.abs(v - len[i]) < 1.5), n = len.filter((v) => Math.abs(v - len[i]) < 1.5).length; if (n > 1) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = (b[1] - a[1]) / len[i], dy = -(b[0] - a[0]) / len[i]; o += rep(same + 1, (j) => { const tx = ((b[0] - a[0]) / len[i]) * (j - same / 2) * 9, ty = ((b[1] - a[1]) / len[i]) * (j - same / 2) * 9; return l(mx + tx - dx * 14, my + ty - dy * 14, mx + tx + dx * 14, my + ty + dy * 14, 'stroke="#d2522e" stroke-width="5"'); }); } });
+      let o = poly(q, GL, 'data-mat="paint" data-h="9"');
+      if (s.m === "par") e.forEach(([a, b], i) => { if (P2[i % 2]) { const dx = b[0] - a[0], dy = b[1] - a[1], k = 60 / Math.hypot(dx, dy); o += l(a[0] - dx * k, a[1] - dy * k, b[0] + dx * k, b[1] + dy * k, `stroke="${col[i % 2]}" stroke-dasharray="9 7"`) + as(`strip:${a[0]},${a[1]},${b[0]},${b[1]},9,${col[i % 2]},12`, l(a[0], a[1], b[0], b[1], `stroke="${col[i % 2]}" stroke-width="7"`)); } });
+      if (s.m === "len") e.forEach(([a, b], i) => { const same = len.findIndex((v) => Math.abs(v - len[i]) < 1.5), n = len.filter((v) => Math.abs(v - len[i]) < 1.5).length; if (n > 1) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = (b[1] - a[1]) / len[i], dy = -(b[0] - a[0]) / len[i]; o += rep(same + 1, (j) => { const tx = ((b[0] - a[0]) / len[i]) * (j - same / 2) * 9, ty = ((b[1] - a[1]) / len[i]) * (j - same / 2) * 9; const T4 = [mx + tx - dx * 14, my + ty - dy * 14, mx + tx + dx * 14, my + ty + dy * 14]; return as(`strip:${T4},5.5,#d2522e,13`, l(...T4, 'stroke="#d2522e" stroke-width="5"')); }); } });
       if (s.m === "right") q.forEach((v, i) => { const a = q[(i + 3) % 4], b = q[(i + 1) % 4], u1 = [(a[0] - v[0]) / Math.hypot(a[0] - v[0], a[1] - v[1]), (a[1] - v[1]) / Math.hypot(a[0] - v[0], a[1] - v[1])], u2 = [(b[0] - v[0]) / Math.hypot(b[0] - v[0], b[1] - v[1]), (b[1] - v[1]) / Math.hypot(b[0] - v[0], b[1] - v[1])]; if (Math.abs(u1[0] * u2[0] + u1[1] * u2[1]) < 0.01) o += p(`M${v[0] + u1[0] * 26} ${v[1] + u1[1] * 26}l${u2[0] * 26} ${u2[1] * 26}l${-u1[0] * 26} ${-u1[1] * 26}`, "none", 'stroke="#d2522e" stroke-width="5"'); });
       if (s.m === "cut") o += l(...q[0], ...q[2], 'stroke="#d2522e" stroke-width="4"') + l(...q[1], ...q[3], 'stroke="#287765" stroke-width="4"');
       return o;
@@ -158,7 +159,7 @@
 
   // ---------- 圖形的規律 ----------
   const MATCH = { sq: ["正方形", (n) => 3 * n + 1, 3, 4, "每多一個正方形，多 3 根"], tri: ["三角形", (n) => 2 * n + 1, 2, 3, "每多一個三角形，多 2 根"], house: ["小屋", (n) => 5 * n + 1, 5, 6, "每多一間小屋，多 5 根"] };
-  const sticksOf = (k, n, w0 = 600) => { const u = Math.min(74, w0 / (k === "tri" ? n / 2 + 1 : n)), x0 = 320 - (k === "tri" ? ((n + 1) * u) / 4 : (n * u) / 2), y = 210, a = 'stroke-width="6" stroke="#b8793a"', L = (q, z) => l(q[0], q[1], z[0], z[1], a); if (k === "tri") { const h = u * 0.866, P2 = (i) => [x0 + (i * u) / 2, i % 2 ? y - h : y]; return rep(n + 1, (i) => L(P2(i), P2(i + 1))) + rep(n, (i) => L(P2(i), P2(i + 2))); } return L([x0, y], [x0, y - u]) + rep(n, (i) => { const x = x0 + i * u; return L([x + 2, y], [x + u - 2, y]) + L([x + 2, y - u], [x + u - 2, y - u]) + L([x + u, y], [x + u, y - u]) + (k === "house" ? L([x + 2, y - u - 3], [x + u / 2, y - u * 1.6]) + L([x + u / 2, y - u * 1.6], [x + u - 2, y - u - 3]) : ""); }); };
+  const sticksOf = (k, n, w0 = 600) => { const u = Math.min(74, w0 / (k === "tri" ? n / 2 + 1 : n)), x0 = 320 - (k === "tri" ? ((n + 1) * u) / 4 : (n * u) / 2), y = 210, a = 'stroke-width="6" stroke="#b8793a"', L = (q, z) => as(`match:${q[0]},${q[1]},${z[0]},${z[1]}`, l(q[0], q[1], z[0], z[1], a)); if (k === "tri") { const h = u * 0.866, P2 = (i) => [x0 + (i * u) / 2, i % 2 ? y - h : y]; return rep(n + 1, (i) => L(P2(i), P2(i + 1))) + rep(n, (i) => L(P2(i), P2(i + 2))); } return L([x0, y], [x0, y - u]) + rep(n, (i) => { const x = x0 + i * u; return L([x + 2, y], [x + u - 2, y]) + L([x + 2, y - u], [x + u - 2, y - u]) + L([x + u, y], [x + u, y - u]) + (k === "house" ? L([x + 2, y - u - 3], [x + u / 2, y - u * 1.6]) + L([x + u / 2, y - u * 1.6], [x + u - 2, y - u - 3]) : ""); }); };
   add("g4-pattern", {
     init: () => ({ k: "sq", n: 3 }), h: 330,
     tools: () => [sel("k", "排", Object.keys(MATCH).map((x) => [x, MATCH[x][0]])), step("n", "幾個", 1, 10)],
@@ -181,7 +182,7 @@
   add("g4-time", {
     init: () => tdeal({}, "+", "hm"), h: 330,
     tools: (s) => { const z = (x) => Object.assign(x, { after: (q) => tdeal(q) }); return [z(sel("op", "", [["+", "加"], ["-", "減"]])), z(sel("u", "", [["hm", "時分"], ["ms", "分秒"], ["dh", "日時"]])), btn(s.m === 0 ? (s.op === "+" ? "合起來" : `借 1 ${TU[s.u][0]}`) : s.m === 1 ? (s.op === "+" ? `滿 ${TU[s.u][2]} ${TU[s.u][1]}進位` : "減掉") : "算完了", (q) => q.m++, s.m > 1), btn("換一題", (q) => tdeal(q))]; },
-    draw: (s) => { const u = TU[s.u], k = u[2], cell = (x, y, v, f = W) => r(x, y, 150, 60, f, 'rx="6"') + t(x + 75, y + 32, v, 34, 'class="mp-num"'), row = (v, y, f) => cell(170, y, Math.floor(v / k), f) + cell(360, y, v % k, f); const raw = [Math.floor(s.a / k) + Math.floor(s.b / k), (s.a % k) + (s.b % k)], lent = [Math.floor(s.a / k) - 1, (s.a % k) + k], v = s.op === "+" ? s.a + s.b : s.a - s.b; return t(245, 26, u[0], 26) + t(435, 26, u[1], 26) + (s.op === "-" && s.m > 0 ? cell(170, 48, lent[0], Y) + cell(360, 48, lent[1], Y) : row(s.a, 48)) + row(s.b, 122) + t(120, 154, s.op === "+" ? "＋" : "−", 36) + l(100, 200, 540, 200, 'stroke-width="3.5"') + (s.op === "+" ? (s.m === 1 ? cell(170, 218, raw[0]) + cell(360, 218, raw[1], C) : s.m > 1 ? row(v, 218, G) : "") : s.m > 1 ? row(v, 218, G) : "") + (s.op === "+" && s.m === 1 ? t(320, 308, `${raw[1]} ${u[1]}滿 ${k} 了，換成 1 ${u[0]}`, 24) : ""); },
+    draw: (s) => { const u = TU[s.u], k = u[2], cell = (x, y, v, f = W) => r(x, y, 150, 60, f, 'rx="6" data-mat="maple" data-h="10"') + t(x + 75, y + 32, v, 34, 'class="mp-num"'), row = (v, y, f) => cell(170, y, Math.floor(v / k), f) + cell(360, y, v % k, f); const raw = [Math.floor(s.a / k) + Math.floor(s.b / k), (s.a % k) + (s.b % k)], lent = [Math.floor(s.a / k) - 1, (s.a % k) + k], v = s.op === "+" ? s.a + s.b : s.a - s.b; return t(245, 26, u[0], 26) + t(435, 26, u[1], 26) + (s.op === "-" && s.m > 0 ? cell(170, 48, lent[0], Y) + cell(360, 48, lent[1], Y) : row(s.a, 48)) + row(s.b, 122) + t(120, 154, s.op === "+" ? "＋" : "−", 36) + l(100, 200, 540, 200, 'stroke-width="3.5"') + (s.op === "+" ? (s.m === 1 ? cell(170, 218, raw[0]) + cell(360, 218, raw[1], C) : s.m > 1 ? row(v, 218, G) : "") : s.m > 1 ? row(v, 218, G) : "") + (s.op === "+" && s.m === 1 ? t(320, 308, `${raw[1]} ${u[1]}滿 ${k} 了，換成 1 ${u[0]}`, 24) : ""); },
     read: (s) => { const u = TU[s.u], v = s.op === "+" ? s.a + s.b : s.a - s.b; return `<h2>${tw(s.a, u)} ${s.op === "+" ? "＋" : "−"} ${tw(s.b, u)}</h2>${s.m > 1 ? eq(tw(v, u)) : ""}<p>同單位的才能相加減。${s.op === "+" ? `${u[1]}滿 ${u[2]} 就換成 1 ${u[0]}。` : `${u[1]}不夠減，從${u[0]}借 1，變成 ${u[2]} ${u[1]}。`}</p><p>注意：這裡不是滿十進位，是滿 ${u[2]} 進位。</p>`; },
     task: () => { const o = pick(["+", "-"]), u = pick(["hm", "ms", "dh"]); return { t: `選「${o === "+" ? "加" : "減"}」和「${{ hm: "時分", ms: "分秒", dh: "日時" }[u]}」，一步一步算完。`, ok: (s) => s.op === o && s.u === u && s.m > 1 }; },
     quiz: [

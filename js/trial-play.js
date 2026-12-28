@@ -231,6 +231,38 @@
       };
       draw();
     },
+    // 今天你當店長：算幾瓶，架上就真的來幾瓶
+    work(el) {
+      const Q = [["pet3", 7, [2, 3, 4]], ["pet0", 4, [5, 6, 7]], ["pet5", 8, [1, 2, 3]]];
+      let i = 0;
+      const draw = () => {
+        const [k, have, opts] = Q[i],
+          need = 10 - have,
+          one = L.ShopWorkFlat ? L.ShopWorkFlat.thing(k) : "";
+        el.innerHTML = `<div class="ts-work"><div class="ts-rack">${Array.from({ length: 10 }, (_, c) => `<i>${c < have ? one : ""}</i>`).join("")}</div><p>一排放 10 瓶，現在有 ${have} 瓶。還要搬幾瓶？</p><div>${opts.map((n) => `<button type="button" aria-label="${n} 瓶">${n}${n === need ? DOT : ""}</button>`).join("")}</div><span class="ts-why" role="status">算算看，按下去就真的搬來</span></div>`;
+        const why = el.querySelector(".ts-why"),
+          cells = Array.from(el.querySelectorAll(".ts-rack i"));
+        el.querySelectorAll("button").forEach((b, x) => (b.onclick = () => {
+          if (b.classList.contains("is-up")) {
+            i = (i + 1) % Q.length;
+            return draw();
+          }
+          const n = opts[x];
+          cells.forEach((c, at) => {
+            c.className = "";
+            if (at < have) return;
+            c.innerHTML = at < have + n ? one : "";
+            if (at < have + n) (c.style.animationDelay = `${(at - have) * 90}ms`), (c.className = "is-new");
+            else c.className = "is-gap";
+          });
+          el.querySelectorAll("button").forEach((q) => q.classList.remove("is-bad"));
+          void b.offsetWidth;
+          b.classList.add(n === need ? "is-up" : "is-bad");
+          why.textContent = n === need ? "剛剛好！再按一次，換下一排" : n > need ? `放滿了，還多 ${n - need} 瓶` : `還空 ${need - n} 格`;
+        }));
+      };
+      draw();
+    },
     // 說說的小鎮：學會了才有顏色
     town(el) {
       const T = [["n3-air", "空氣和風"], ["n4-insect", "昆蟲的一生"], ["e2-animal", "動物的英文"], ["s5-sea", "大航海的時代"]].filter(([id]) => L.Units.get(id));

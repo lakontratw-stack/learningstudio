@@ -2593,6 +2593,76 @@ body[data-mode="tot"]:has(.tt.is-play) .topbar {
 .ts-shop .is-bad {
   animation: ts-no 320ms ease;
 }
+.ts-work {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 460px);
+}
+.ts-rack {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  padding: 14px 12px 0;
+  border: 8px solid #23292e;
+  border-bottom-width: 15px;
+  border-radius: 8px;
+  background: linear-gradient(#f4fbff, #dbeef7);
+}
+.ts-rack i {
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 24 / 74;
+  border-radius: 6px;
+}
+.ts-rack svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ts-rack .is-new svg {
+  animation: ts-drop 260ms ease-out both;
+  animation-delay: inherit;
+}
+.ts-rack .is-gap {
+  border: 2.5px dashed #b98412;
+  background: rgb(247 201 60 / 0.26);
+}
+@keyframes ts-drop {
+  from { opacity: 0; transform: translateY(-22px); }
+}
+.ts-work p {
+  margin: 0;
+  font-weight: 700;
+}
+.ts-work > div:not(.ts-rack) {
+  display: flex;
+  gap: 14px;
+}
+.ts-work button {
+  position: relative;
+  width: 74px;
+  min-height: 62px;
+  margin: 0;
+  padding: 0;
+  border: 3.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: none;
+  color: var(--ink);
+  font: 800 30px/1 var(--font-sans);
+}
+.ts-work button:hover {
+  background: var(--marker);
+}
+.ts-work .is-up {
+  background: #bfe3a8;
+  animation: ts-yes 420ms var(--ease-spring);
+}
+.ts-work .is-bad {
+  animation: ts-no 320ms ease;
+}
 .ts-town button {
   padding: 0;
 }

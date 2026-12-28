@@ -38,6 +38,9 @@ html[data-f="data"] { --f: #e4daec; }
 
 /* ---------- 整頁 ---------- */
 html[data-f] { background: var(--paper); }
+/* Windows 的捲軸是灰白的一整條：換成細的，跟紙、跟木頭桌面同一個顏色 */
+html[data-f] { scrollbar-width: thin; scrollbar-color: rgba(16, 48, 44, 0.38) var(--paper); }
+html.l3[data-f] { scrollbar-color: rgba(248, 232, 200, 0.5) var(--wood, #5b3a1b); }
 html[data-f] body[data-site-layout] { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65; overflow-x: clip; -webkit-text-size-adjust: 100%; }
 html[data-f] body[data-site-layout] > .site-header, html[data-f] body[data-site-layout] .site-feedback-launcher, html[data-f] body[data-site-layout] .site-feedback-dialog, html[data-f] body[data-site-layout] main .eyebrow { display: none; }
 html[data-f] body[data-site-layout] > main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 40px; }
@@ -76,6 +79,7 @@ html[data-f] body[data-site-layout] :is(#lab-drawing text, #polygon-board text) 
 html[data-f] body[data-site-layout] #polygon-board .outline { fill: var(--f); stroke: var(--ink); }
 html[data-f] body[data-site-layout] #polygon-board :is(.cut, .marker) { stroke: var(--ink); }
 html[data-f] body[data-site-layout] #polygon-board .target[data-state="start"] .marker { fill: var(--ink); }
+html[data-f] body[data-site-layout] #polygon-board .target[data-state="start"] text { fill: var(--sheet); }
 html[data-f] body[data-site-layout] :is(.board-heading, .canvas-top, .panel-heading) h2 { font-size: 22px; }
 html[data-f] body[data-site-layout] :is(.board-heading > span, .badge, .range-hint, .range-labels, .diagram-note, .board-note, .strip-help, .lab-drag-hint, .rounding-note, .field-help, .legend, .result-caption, .control-help, .limit-note, .switch-note, .panel-description, .board-legend, .counting-note > span, .bag-total span, .sample-row, .sample-row button, .hint, .drag-tip, .toggle, summary span) { color: var(--ink2); font-size: 15px; letter-spacing: 0; line-height: 1.6; }
 html[data-f] body[data-site-layout] .canvas-top, html[data-f] body[data-site-layout] .field-label, html[data-f] body[data-site-layout] .result-label, html[data-f] body[data-site-layout] .check, html[data-f] body[data-site-layout] .separation-control label, html[data-f] body[data-site-layout] .point-controls label, html[data-f] body[data-site-layout] .prediction label, html[data-f] body[data-site-layout] .prediction legend, html[data-f] body[data-site-layout] .prediction-feedback, html[data-f] body[data-site-layout] .result-explain, html[data-f] body[data-site-layout] .learning-note, html[data-f] body[data-site-layout] .learning-note p, html[data-f] body[data-site-layout] .tip p, html[data-f] body[data-site-layout] #selection-status, html[data-f] body[data-site-layout] .strip-length, html[data-f] body[data-site-layout] .strip-name, html[data-f] body[data-site-layout] .record-card > p, html[data-f] body[data-site-layout] .teaching-guide, html[data-f] body[data-site-layout] .teaching-guide p, html[data-f] body[data-site-layout] .polygon-note, html[data-f] body[data-site-layout] .angle-total span, html[data-f] body[data-site-layout] .extra-field { color: var(--ink2); font-size: 15px; line-height: 1.65; }
@@ -208,8 +212,13 @@ html[data-f] body[data-site-layout] .question.incorrect h2::before { background:
 html[data-f] body[data-site-layout] .question .question-prompt { min-height: 0; margin: 0 0 14px; font-size: 19px; line-height: 1.75; }
 html[data-f] body[data-site-layout] .question-prompt strong { color: var(--ink); }
 html[data-f] body[data-site-layout] .question .question-visual { box-sizing: border-box; max-width: none; margin: 0 0 16px; padding: 16px; border-radius: 6px; background: var(--sheet); }
+/* 尺子小挑戰「哪個比較長」：兩枝尺上下排，才大得看得到毫米 */
+html[data-f] body[data-site-layout][data-quiz="g3-millimeter"] .question-visual .grade3-pair { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+html[data-f] body[data-site-layout][data-quiz="g3-millimeter"] .question-visual .grade3-pair > div { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; }
+/* 尺面放大圖：只看放大鏡底下那一段，不要整枝尺跑出來 */
+html[data-f] body[data-site-layout] .grade3-detail svg { height: auto; border-radius: 6px; overflow: hidden; }
 html[data-f] body[data-site-layout] .question .question-visual svg { max-height: 280px; }
-html[data-f] body[data-site-layout][data-quiz="g4-charts"] .question .question-visual text[font-size="9"] { font-size: 9px; }
+html[data-f] body[data-site-layout]:is([data-quiz="g4-charts"], [data-quiz="g4-angle"]) .question .question-visual text[font-size="9"] { font-size: 9px; }
 html[data-f] body[data-site-layout][data-quiz="g4-charts"] .question .question-visual svg { max-height: 420px; }
 html[data-f] body[data-site-layout] :is(.choice-list, .options) { gap: 8px; margin: 0 0 14px; }
 html[data-f] body[data-site-layout] .choice-list legend, html[data-f] body[data-site-layout] .thought, html[data-f] body[data-site-layout] .strip-status, html[data-f] body[data-site-layout] .strip-output p, html[data-f] body[data-site-layout] .side-numbers small { color: var(--ink2); font-size: 15px; }

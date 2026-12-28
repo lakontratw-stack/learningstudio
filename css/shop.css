@@ -48,7 +48,6 @@
   overflow: hidden;
   inset: 0;
   color: var(--ink);
-  --k: 0;
   --tile: clamp(62px, 9.6vmin, 92px);
 }
 .mart-view,
@@ -73,19 +72,60 @@
   pointer-events: none;
 }
 
-/* ---------- 2 還在開店：招牌和窗戶一盞一盞亮 ---------- */
+/* ---------- 2 開店：街角的照片，燈一盞一盞亮起來 ---------- */
 .mart-load {
   position: absolute;
   z-index: 5;
-  background: #25304c;
+  overflow: hidden;
+  background: #0b111c;
   inset: 0;
-  transition: opacity 620ms ease;
+  container-type: size;
+  transition: opacity 700ms ease;
 }
-.mart-load.is-off { opacity: 0; pointer-events: none; }
-.mart-front { display: block; width: 100%; height: 100%; }
-.mart-front text { opacity: clamp(0.16, calc(var(--k) * 6 - var(--i)), 1); }
-.mart-glass rect { fill: #fff1c6; opacity: clamp(0.1, calc(var(--k) * 7 - var(--i)), 1); }
-.mart-wet { opacity: 0.3; }
+.mart-load.is-off,
+.mart-load.is-in { opacity: 0; pointer-events: none; }
+.mart-load.is-in { transition: opacity 620ms ease 160ms; }
+/* 照片拍得比畫面高，鏡頭的角度跟著畫面的形狀走，和立體的店對得起來（play.js 的 fov0） */
+.mart-open {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  left: calc(50% + clamp(0px, (80cqh - 100cqw) * 0.6627, 9.94cqh));
+  aspect-ratio: 1.3614;
+  height: 161.6%;
+  height: max(clamp(100cqh, 125.6cqw, 161.6cqh), 73.46cqw);
+  transform: translate(-50%, -50%);
+  transform-origin: 48% 51%;
+}
+.mart-load.is-in .mart-open { transform: translate(-50%, -50%) scale(1.8); transition: transform 1000ms cubic-bezier(0.6, 0.05, 0.75, 0.5); }
+.mart-open img { position: absolute; width: 100%; height: 100%; inset: 0; }
+.mart-open img + img { opacity: 0; }
+/* 一：招牌（和路上的倒影），像日光燈一樣閃兩下才亮；二：左邊的櫥窗；三：整間店 */
+.mart-open .mo-1 {
+  -webkit-mask-image: linear-gradient(180deg, transparent 34%, #000 36.5%, #000 42%, transparent 45%, transparent 69%, #000 74%, #000 88%, transparent 93%);
+  mask-image: linear-gradient(180deg, transparent 34%, #000 36.5%, #000 42%, transparent 45%, transparent 69%, #000 74%, #000 88%, transparent 93%);
+}
+.mart-open .mo-2 {
+  -webkit-mask-image: radial-gradient(ellipse 18% 17% at 29% 51%, #000 48%, transparent);
+  mask-image: radial-gradient(ellipse 18% 17% at 29% 51%, #000 48%, transparent);
+}
+.mart-load[data-on="1"] .mo-1,
+.mart-load[data-on="2"] .mo-1,
+.mart-load[data-on="3"] .mo-1 { opacity: 1; animation: mo-flick 620ms linear; }
+.mart-load[data-on="2"] .mo-2,
+.mart-load[data-on="3"] .mo-2 { opacity: 1; animation: mo-flick 480ms linear; }
+.mart-load[data-on="3"] .mo-3 { opacity: 1; transition: opacity 420ms ease-out; }
+@keyframes mo-flick {
+  0% { opacity: 0; }
+  9%, 15% { opacity: 0.85; }
+  22%, 40% { opacity: 0.12; }
+  47%, 55% { opacity: 1; }
+  63% { opacity: 0.4; }
+  72%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mart-load[data-on] .mart-open img { animation: none; transition: opacity 300ms linear; }
+}
 
 /* ---------- 3 說說說要什麼 ---------- */
 .mart-ask {
@@ -328,10 +368,9 @@
   margin: 0 0 18px;
   border: 4px solid var(--ink);
   border-radius: 24px;
-  background: #7a5f7c;
+  background: #14202a;
   color: var(--ink);
 }
-.mart-door .mart-front { --k: 1; }
 .mart-door img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; transition: scale 900ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 .mart-door:hover img { scale: 1.035; }
 .mart-door:focus-visible { outline: 5px solid #2f7fc6; outline-offset: 4px; }
@@ -482,4 +521,151 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mart-meow { animation: none; }
+}
+
+/* ---------- 9 立體的店：按鈕是店裡會有的東西（琺瑯牌、銅鈕、小燈泡、貼著的紙） ---------- */
+.tt.is-mart,
+.mart-full {
+  --en: linear-gradient(165deg, #fffef8, #f6eedb 58%, #e6dbc0);
+  --en-ring: inset 0 0 0 2.5px #143f39, inset 0 0 0 5.5px #fbf5e6, inset 0 0 0 7px rgb(20 63 57 / 0.5);
+  --en-drop: 0 1px 1px rgb(0 0 0 / 0.5), 0 9px 18px rgb(0 0 0 / 0.42);
+  --lit: radial-gradient(circle at 50% 34%, #fff4c4, #fbcb49 58%, #dd9a1d);
+}
+.mart:not(.is-flat) .mart-ways button {
+  padding: 11px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--en);
+  box-shadow: var(--en-ring), var(--en-drop);
+}
+.mart:not(.is-flat) .mart-ways button::before,
+.mart:not(.is-flat) .mart-pay::before {
+  position: absolute;
+  z-index: 1;
+  border-radius: 13px;
+  background: linear-gradient(158deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.12) 34%, transparent 46%);
+  content: "";
+  inset: 5px;
+  pointer-events: none;
+}
+.mart:not(.is-flat) .mart-ways button:hover { background: linear-gradient(165deg, #fffbe8, #ffeeb8 62%, #efd58c); }
+.mart:not(.is-flat) .mart-ways button[aria-current="true"] {
+  background: var(--lit);
+  box-shadow: inset 0 0 0 2.5px #6d430b, inset 0 0 0 5.5px #ffe9a6, inset 0 0 0 7px rgb(109 67 11 / 0.45), var(--en-drop), 0 0 30px 2px rgb(255 196 84 / 0.55);
+}
+.mart:not(.is-flat) .mart-ways button:active { translate: 0 2px; }
+.mart:not(.is-flat) .mart-pay {
+  padding: 17px 15px 13px;
+  border: 0;
+  background: radial-gradient(circle at 36% 26%, #fff6d0, #f8cf5a 36%, #dfa02b 74%, #a86d17);
+  box-shadow: inset 0 0 0 3px #6d430b, inset 0 0 0 7px #ffe7a0, inset 0 0 0 9px rgb(109 67 11 / 0.55), 0 2px 2px rgb(0 0 0 / 0.5), 0 14px 26px rgb(0 0 0 / 0.46), 0 0 34px 2px rgb(255 196 84 / 0.38);
+}
+.mart:not(.is-flat) .mart-pay::before { border-radius: 50%; inset: 9px; }
+.mart:not(.is-flat) .mart-pay:hover { background: radial-gradient(circle at 36% 26%, #fffbe6, #ffdc75 36%, #ecb03a 74%, #b87a1e); }
+.mart:not(.is-flat) .mart-pay:active { translate: 0 3px; }
+.mart:not(.is-flat) .mart-tick {
+  border: 0;
+  background: radial-gradient(circle at 36% 28%, #9fe08c, #4ca24c 52%, #2b7236);
+  box-shadow: inset 0 0 0 2.5px #173f22, inset 0 0 0 4.5px rgb(222 255 214 / 0.75), 0 4px 8px rgb(0 0 0 / 0.42);
+  z-index: 2;
+}
+.mart:not(.is-flat) .mart-num {
+  border: 0;
+  background: var(--en);
+  box-shadow: var(--en-ring), var(--en-drop);
+}
+.is-mart .mart:not(.is-flat) .tt-lis > span {
+  border: 0;
+  background: var(--lit);
+  box-shadow: inset 0 0 0 2.5px #6d430b, inset 0 0 0 4.5px rgb(255 240 190 / 0.8), 0 4px 9px rgb(0 0 0 / 0.42);
+}
+.is-mart .mart:not(.is-flat) .tt-slow { border: 0; background: var(--en); box-shadow: inset 0 0 0 2.5px #143f39, inset 0 0 0 4.5px #fbf5e6, var(--en-drop); }
+.is-mart .tt-home,
+.mart-full .mart-x {
+  border: 0;
+  background: var(--en);
+  box-shadow: inset 0 0 0 2.5px #143f39, inset 0 0 0 5px #fbf5e6, var(--en-drop);
+}
+.is-mart .tt-home:hover,
+.mart-full .mart-x:hover { background: var(--lit); }
+/* 做完幾張單子：一排小燈泡，做完一張亮一顆 */
+.is-mart .tt-bar {
+  gap: 13px;
+  padding: 9px 15px;
+  background: linear-gradient(#33261b, #1c140e);
+  box-shadow: inset 0 0 0 1.5px rgb(214 168 84 / 0.5), inset 0 2px 5px rgb(0 0 0 / 0.6), 0 6px 14px rgb(0 0 0 / 0.36);
+}
+.is-mart .tt-bar i {
+  width: 19px;
+  height: 19px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #a59a80, #57503f 38%, #2c281f 78%);
+  box-shadow: 0 0 0 2px #15100b, 0 0 0 3px rgb(214 168 84 / 0.55);
+}
+.is-mart .tt-bar i.is-ok {
+  background: radial-gradient(circle at 42% 38%, #fffdf0, #ffe08a 42%, #f3a51f 88%);
+  box-shadow: 0 0 0 2px #3a2408, 0 0 0 3px rgb(255 214 130 / 0.9), 0 0 15px 4px rgb(255 186 74 / 0.75);
+}
+.is-mart .tt-bar i.is-on {
+  background: radial-gradient(circle at 42% 38%, #fff3cf, #d9a64a 46%, #8a5a17 90%);
+  box-shadow: 0 0 0 2px #3a2408, 0 0 0 3.5px #f7c93c, 0 0 9px 1px rgb(255 186 74 / 0.4);
+}
+/* 說說要什麼：釘在牆上的一張單子 */
+.mart:not(.is-flat) .mart-note,
+.mart-full .mart-paper {
+  border: 0;
+  border-radius: 3px;
+  background-color: #fffcf0;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 12px 24px rgb(0 0 0 / 0.42);
+}
+.mart:not(.is-flat) .mart-note { padding: 15px 18px 11px; rotate: -0.7deg; }
+.mart:not(.is-flat) .mart-note::before,
+.mart-full .mart-paper::before {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 78px;
+  height: 23px;
+  margin-left: -39px;
+  background: linear-gradient(90deg, rgb(222 190 104 / 0.86), rgb(236 209 134 / 0.78) 50%, rgb(218 184 96 / 0.86));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.22);
+  clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 3% 100%, 97% 100%, 100% 80%, 97% 60%, 100% 40%, 97% 20%, 100% 0);
+  content: "";
+  rotate: -1.4deg;
+}
+.mart:not(.is-flat) .mart-note { position: relative; }
+.mart-full .mart-paper { margin-top: 6px; padding-top: 18px; }
+/* 說英文：櫃台上的一塊牌子 */
+.mart-full .mart-talk,
+.mart-full .mart-end > div {
+  border: 0;
+  border-radius: 20px;
+  background: var(--en);
+  box-shadow: inset 0 0 0 3px #143f39, inset 0 0 0 7px #fbf5e6, inset 0 0 0 8.5px rgb(20 63 57 / 0.4), 0 2px 2px rgb(0 0 0 / 0.4), 0 20px 40px rgb(0 0 0 / 0.5);
+}
+.mart-full .mart-talk { padding: 24px 28px 26px; }
+.mart-full .mart-end > div { padding: 28px 34px 30px; }
+.mart-full .mart-end li { background: rgb(255 252 242 / 0.8); box-shadow: 0 1px 3px rgb(60 40 10 / 0.18); }
+.mart-full .mart-ear { border: 0; background: var(--lit); box-shadow: inset 0 0 0 2.5px #6d430b, inset 0 0 0 4.5px rgb(255 240 190 / 0.8), 0 4px 9px rgb(0 0 0 / 0.3); }
+.mart-full .mart-picks button {
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffef8, #f4ecd8);
+  box-shadow: inset 0 0 0 1.5px rgb(20 63 57 / 0.55), 0 4px 0 #c3b58f, 0 8px 14px rgb(40 26 8 / 0.26);
+  transition: translate 90ms ease, box-shadow 90ms ease, background 140ms ease;
+}
+.mart-full .mart-picks button:hover:not(:disabled) { background: linear-gradient(180deg, #fff8dc, #ffe59a); }
+.mart-full .mart-picks button:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px rgb(20 63 57 / 0.55), 0 1px 0 #c3b58f; translate: 0 3px; }
+.mart-full .mart-tag {
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(175deg, #fff6c9, #ffdf72);
+  box-shadow: inset 0 0 0 1.5px rgb(109 67 11 / 0.6), 0 6px 14px rgb(0 0 0 / 0.42);
+}
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .mart:not(.is-flat) .mart-ways button { padding: 8px; border-radius: 14px; }
+  .mart:not(.is-flat) .mart-ways button::before { border-radius: 10px; }
+  .is-mart .tt-bar { gap: 9px; }
+  .is-mart .tt-bar i { width: 15px; height: 15px; }
 }

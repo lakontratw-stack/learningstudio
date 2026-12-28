@@ -102,6 +102,59 @@
     await reg.update();
     return true;
   }
+  // ---------- 這台裝置用的是哪一版、網站上是哪一版 ----------
+  // 版本代碼照全部檔案的內容算出來（tools/build.cjs），寫在 sw.js 裡，離線快取的名字也帶著它。畫面上只給後面那一段
+  const code = (v) => String(v || "").split("-").pop();
+  const versionIn = (text) => (/const VERSION = "([^"]+)"/.exec(String(text || "")) || [])[1] || "";
+  // 現在用的這一版：先存的那一份。新的下載好了、還沒換上的時候，會有第二份排在後面
+  async function running() {
+    try {
+      const reg = supported() && (await navigator.serviceWorker.getRegistration());
+      if (!reg || !reg.active || !g.caches) return "";
+      const head = "learning-studio:" + reg.scope + ":";
+      return ((await g.caches.keys()).find((k) => k.startsWith(head)) || head).slice(head.length);
+    } catch (_) {
+      return "";
+    }
+  }
+  async function onSite() {
+    try {
+      const res = await g.fetch("sw.js?now=" + Date.now(), { cache: "no-store" });
+      return res.ok ? versionIn(await res.text()) : "";
+    } catch (_) {
+      return "";
+    }
+  }
+  // 現在就去看有沒有新版本。state：
+  // same 一樣新、ready 新的下載好了、broken 網站上的檔案不齊（裝不起來）、slow 還在下載、offline 連不上、none 沒有存離線版
+  // tell(state)：要下載的時候先說一聲（"loading"）
+  async function lookForUpdate(tell, ms = 180000) {
+    const here = await running();
+    if (!supported()) return { state: "none", here, site: "" };
+    const site = await onSite();
+    if (!site) return { state: "offline", here, site };
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg || !reg.active || !here) return { state: "none", here, site };
+    if (here === site) return { state: "same", here, site };
+    if (tell) tell("loading");
+    try {
+      if (!reg.installing && !reg.waiting) await reg.update();
+    } catch (_) {
+      return { state: "offline", here, site };
+    }
+    const worker = reg.installing;
+    if (!worker) return { state: reg.waiting ? "ready" : "slow", here, site };
+    const state = await new Promise((done) => {
+      const see = () => {
+        if (worker.state === "redundant") done("broken");
+        else if (worker.state !== "installing") done("ready");
+      };
+      worker.addEventListener("statechange", see);
+      setTimeout(() => done("slow"), ms);
+      see();
+    });
+    return { state, here, site };
+  }
   // 請瀏覽器把資料當成「要保留」：空間不足時比較不會被自動清掉。
   async function persist() {
     try {
@@ -142,6 +195,9 @@
     hasUpdate,
     applyUpdate,
     checkForUpdate,
+    running,
+    lookForUpdate,
+    code,
     persist,
     persisted,
     on,

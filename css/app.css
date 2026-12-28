@@ -151,6 +151,15 @@ html {
   scroll-padding-top: calc(var(--stuck-h) + 16px);
   scroll-padding-bottom: calc(var(--bar-h) + 16px);
 }
+/* 捲軸：Windows 的捲軸會佔寬度，是灰白的一整條，還會蓋到框框的圓角。換成跟紙同一個顏色，畫面裡面的框用細的
+   （Mac、平板的捲軸本來就浮在上面，看起來一樣）。:where 不加份量，已經自己設定過的地方照舊 */
+html {
+  scrollbar-color: rgba(16, 48, 44, 0.38) var(--paper);
+}
+:where(body *) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 48, 44, 0.38) transparent;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -22333,6 +22342,16 @@ button.ty-time[aria-checked="true"] {
 .n5 .ty-plate:nth-child(n + 3),
 .n3 .ty-plate {
   grid-column: span 2;
+}
+/* 剩一個落單的：橫著放，圖在左、字在右 */
+@media (min-width: 761px) {
+  .ty-grid:not(.n5, .n3) .ty-plate:last-child:nth-child(odd) {
+    display: grid;
+    align-items: center;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
 }
 .ty-stage {
   position: relative;

@@ -96,10 +96,12 @@ const lessons={
       if(id==='check')message=triangleInfo(state.points).kind===state.target
         ? `做對了！請找出圖上決定分類的角。` : '觀察最大的角，再選範例或移動頂點。';
     },
-    start(target){
+    start(target,x,y){
+      // 手指沒有剛好按在圓點上也可以：抓最近的那一個頂點（邊線會蓋住圓點的正中間）
       const vertex=target.closest('[data-vertex]');
-      if(!vertex)return null;
-      state.vertex=Number(vertex.dataset.vertex);
+      const [far,index]=state.points.map((p,i)=>[Math.hypot(p[0]-x,p[1]-y),i]).sort((a,b)=>a[0]-b[0])[0];
+      if(!vertex&&far>22)return null;
+      state.vertex=vertex?Number(vertex.dataset.vertex):index;
       return {};
     },
     move(x,y){

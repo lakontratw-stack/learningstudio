@@ -83,8 +83,10 @@
       units: Array.from(units.values()),
     };
   }
-  // 單元的名稱和年級（js/mathlab-data.js）；拿掉的單元只剩代號
+  // 單元的名稱和年級（js/mathlab-data.js）；拿掉的單元只剩代號。shop-g1…shop-g6 是便利店的「今天你當店長」（js/shop-work.js）
   function unitInfo(id) {
+    const shop = /^shop-g([1-6])$/.exec(id);
+    if (shop) return { id, title: `今天你當店長（${"一二三四五六"[shop[1] - 1]}年級）`, short: "當店長", grade: Number(shop[1]) }; // short：小鎮火車的車廂上寫的
     const d = L.MathLabData;
     const u = d && Array.isArray(d.units) ? d.units.find((x) => x.id === id) : null;
     return u ? { id, title: u.title, grade: u.grade } : { id, title: id, grade: 0 };

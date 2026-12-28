@@ -169,6 +169,8 @@
       if (e.key === "Escape") close();
     };
     document.documentElement.classList.add("has-pad");
+    // 紙的大小變了（例如手持機變高），畫好的字留著
+    if (g.ResizeObserver) (pad.ro = new ResizeObserver(() => pad && size())).observe(canvas);
     place();
     bind();
     tools();
@@ -176,13 +178,17 @@
   }
   function close() {
     if (!pad) return;
+    if (pad.ro) pad.ro.disconnect();
     pad.el.remove();
     pad = null;
     document.documentElement.classList.remove("has-pad", "pad-side", "pad-below");
     paint();
   }
   let btn = null;
-  const paint = () => btn && btn.setAttribute("aria-pressed", String(Boolean(pad)));
+  const paint = () => {
+    if (btn) btn.setAttribute("aria-pressed", String(Boolean(pad)));
+    if (L.Scratch.changed) L.Scratch.changed(Boolean(pad)); // 今天你當店長：店要讓出位置
+  };
   // 換頁：同一個單元裡換題目不收；換到別的地方就收起來
   const unitOf = (path) => String(path || "").split("/").slice(0, 2).join("/");
   function onRoute(path) {
@@ -196,5 +202,5 @@
     btn.onclick = () => (pad ? close() : open(d.path()));
     g.addEventListener("resize", place);
   }
-  L.Scratch = { init, open, close, onRoute, place, isOpen: () => Boolean(pad) };
+  L.Scratch = { init, open, close, onRoute, place, isOpen: () => Boolean(pad), changed: null };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -88,7 +88,7 @@ html[data-f] body[data-site-layout] main:not(#_) .mp-step button { width: 46px; 
   .quiz-bottom { flex-direction: column; align-items: stretch; }
   .mp-tools { gap: 10px 14px !important; }
   .mp-task { grid-template-columns: 20px minmax(0, 1fr); }
-  .mp-task button { grid-column: 2; justify-self: start; padding: 0 !important; min-height: 32px !important; }
+  .mp-task button { grid-column: 2; justify-self: start; padding: 0 10px 0 0 !important; min-height: 44px !important; margin: -6px 0 !important; }
   .mp-tags span { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
