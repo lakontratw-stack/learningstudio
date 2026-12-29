@@ -66,16 +66,28 @@
     });
   }
   let reloading = false;
-  let requested = false; // 這個分頁按了「立即更新」
+  let requested = null; // 這個分頁要換新版：按了「立即更新」，或是自己換（換上的那一刻再問一次能不能重新載入）
+  const TOLD = "learning-studio:updated"; // 剛換好：重新載入以後說一聲
+  const TRIED = "learning-studio:auto-update"; // 上一次自己換是什麼時候
+  const tab = (key, value) => {
+    try {
+      if (value === undefined) return g.sessionStorage.getItem(key);
+      if (value === null) g.sessionStorage.removeItem(key);
+      else g.sessionStorage.setItem(key, value);
+    } catch (_) { /* 私密瀏覽、空間滿了：記不住也不影響 */ }
+    return null;
+  };
   function register() {
     if (!supported()) return Promise.resolve(null);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (reloading || !waitingWorker) return; // 第一次安裝時接手頁面，不必重新載入
-      if (requested) {
+      if (requested && requested()) {
         reloading = true;
+        tab(TOLD, "1");
         g.location.reload();
         return;
       }
+      requested = null;
       // 別的分頁已經換上新版：這裡不自動重新載入（避免清掉正在寫的內容），請使用者自己重新整理。
       waitingWorker = null;
       emit("activated");
@@ -90,17 +102,65 @@
   }
   const hasUpdate = () => Boolean(waitingWorker);
   function applyUpdate() {
+    return swap(() => true);
+  }
+  function swap(ok) {
     if (!waitingWorker) return false;
-    requested = true;
+    requested = ok;
     waitingWorker.postMessage({ type: "SKIP_WAITING" });
     return true;
   }
-  async function checkForUpdate() {
-    if (!supported()) return false;
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return false;
-    await reg.update();
-    return true;
+  // 剛才是不是換了新版（只問得到一次）
+  function justUpdated() {
+    const yes = tab(TOLD) === "1";
+    if (yes) {
+      tab(TOLD, null);
+      tab(TRIED, String(Date.now() - REST + 60000)); // 換成功了：再有新的，隔一分鐘就可以
+    }
+    return yes;
+  }
+  // ---------- 自己換成新版（2026-12-29） ----------
+  // 新版本在背景下載好，calm() 說現在換不會打斷人，就直接換上，不用按。
+  // 別的分頁有人做到一半：不換（換了，那一頁之後才載入的檔案會是新版的，對不起來）。
+  // 試過一次沒有換成：十分鐘內不再試，不會一直重新載入。
+  const REST = 10 * 60 * 1000;
+  let line = null,
+    heard = false;
+  function answer(busy) {
+    if (typeof g.BroadcastChannel !== "function") return;
+    // 同一個網站放了兩份 App，各問各的
+    line = new g.BroadcastChannel("learning-studio:" + String(g.location.pathname || "/").replace(/[^/]*$/, ""));
+    line.onmessage = (e) => {
+      if (e.data === "busy?" && busy()) line.postMessage("busy");
+      if (e.data === "busy") heard = true;
+    };
+  }
+  function othersBusy(ms = 200) {
+    if (!line) return Promise.resolve(false);
+    heard = false;
+    line.postMessage("busy?");
+    return new Promise((done) => setTimeout(() => done(heard), ms)); // 睡著的分頁不會回答，就當作沒有人在用
+  }
+  async function autoUpdate(calm) {
+    const last = Number(tab(TRIED)) || 0;
+    if (!waitingWorker || requested || !calm() || Math.abs(Date.now() - last) < REST) return false;
+    if ((await othersBusy()) || !waitingWorker || requested || !calm()) return false;
+    tab(TRIED, String(Date.now()));
+    return swap(calm);
+  }
+  // 平板上的 App 常常好幾天都沒有真的關掉，瀏覽器就不會去看有沒有新版本：叫回來的時候看一下，一小時最多一次
+  let checked = Date.now();
+  async function checkForUpdate(gap = 0) {
+    if (!supported() || Date.now() - checked < gap) return false;
+    checked = Date.now();
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return false;
+      await reg.update();
+      return true;
+    } catch (_) {
+      return false; // 沒有網路
+    }
   }
   // ---------- 這台裝置用的是哪一版、網站上是哪一版 ----------
   // 版本代碼照全部檔案的內容算出來（tools/build.cjs），寫在 sw.js 裡，離線快取的名字也帶著它。畫面上只給後面那一段
@@ -194,7 +254,11 @@
     register,
     hasUpdate,
     applyUpdate,
+    autoUpdate,
+    answer,
+    justUpdated,
     checkForUpdate,
+    REST,
     running,
     lookForUpdate,
     code,

@@ -1005,8 +1005,7 @@
     }
 
     // ---------- 點得到的範圍：線和線中間也算 ----------
-    function hit(x) {
-      const b = x.getBBox();
+    function hit(x, b = x.getBBox()) {
       const q = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       q.setAttribute("class", "hit");
       q.setAttribute("x", b.x);
@@ -1023,7 +1022,8 @@
       if (L.TotsUI && L.TotsUI.jelly) L.TotsUI.jelly(root.querySelector(".tn-sun > g"), 1);
       d.en(w.en);
     });
-    world.querySelectorAll(".tn-unit,.tn-friend,.tn-thing:not([data-x='tiles'])").forEach(hit);
+    // 先全部量好，再一起放：量一個、放一個，整張圖每次都要重排，打開小鎮會多等好幾秒
+    Array.from(world.querySelectorAll(".tn-unit,.tn-friend,.tn-thing:not([data-x='tiles'])"), (x) => [x, x.getBBox()]).forEach(([x, b]) => hit(x, b));
     const act = (q) => {
       let x = q.target.closest("[data-u],[data-x],[data-f]"),
         leaf = q.target.closest("[data-w]");

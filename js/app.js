@@ -13054,6 +13054,7 @@
   const ONBOARD_KEY = "learning-studio-lite-v2:onboarded";
   const BACKUP_KEY = "learning-studio-lite-v2:last-backup";
   const ERRORS_KEY = "learning-studio-lite-v2:errors";
+  const UPDATE_KEY = "learning-studio-lite-v2:update-ready"; // 新版本下載好了，等下次打開換上
   const INTRO_KEY = "learning-studio-lite-v2:family-intro";
   const BACKUP_REMIND_DAYS = 14;
   // 孩子寫到一半的說明：自動存在這台裝置（不放進資料備份），換頁、重新整理都還在
@@ -14951,7 +14952,7 @@
     }
     if (backfilled && !$("#notice").textContent) notice(`集章本補上了以前做完的 ${backfilled} 個章（每日新字和單字練習）。`);
     // 網頁 App：離線快取、新版本提示、安裝按鈕
-    L.PWA.register();
+    const registered = L.PWA.register();
     const banner = $("#update-banner");
     const showBanner = (text, label) => {
       if (!banner) return;
@@ -14959,13 +14960,51 @@
       $("#update-now").textContent = label;
       banner.hidden = false;
     };
-    L.PWA.on("update", () => showBanner("有新版本可以使用。", "立即更新"));
-    L.PWA.on("activated", () =>
+    // 新版本下載好了，什麼時候可以自己換（2026-12-29）：剛打開、還沒碰過畫面；或是離開十分鐘以上再回來，停在選單那幾頁。
+    // 做到一半的時候不動，只在上面說一聲，下次打開再換
+    const MENUS = ["home", "town", "vocab", "play", "brain", "write", "unit", "story", "math", "stamps"];
+    let fresh = true, // 打開以後還沒碰過
+      rested = false, // 離開一陣子剛回來，還沒碰過
+      touched = Date.now(),
+      left = 0,
+      stale = false; // 別的分頁已經換好了，這裡重新整理就是新的
+    const typed = () => Array.from(main.querySelectorAll("input,textarea")).some((x) => x.value !== x.defaultValue || x.checked !== x.defaultChecked); // 有打到一半、勾到一半的
+    const onMenu = () => MENUS.includes(L.Router.current()) && !typed();
+    const calm = () => !TRIAL && !document.hidden && (fresh || (rested && onMenu()));
+    for (const type of ["pointerdown", "keydown", "wheel", "input"])
+      document.addEventListener(type, () => ((fresh = rested = false), (touched = Date.now())), { capture: true, passive: true });
+    L.PWA.answer(() => !fresh && !onMenu() && Date.now() - touched < 30 * 60000);
+    const renew = async () => {
+      if (!stale) return L.PWA.autoUpdate(calm);
+      if (calm()) location.reload();
+      return calm();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return void (left = Date.now());
+      if (left && Date.now() - left > L.PWA.REST) rested = true;
+      renew();
+      L.PWA.checkForUpdate(3600000);
+    });
+    let decided;
+    const swapped = new Promise((done) => (decided = done)); // 上次就下載好的新版，這次有沒有換上
+    const later = () => {
+      deviceSet(UPDATE_KEY, "1");
+      showBanner("有新版本，下次打開會換上。", "立即更新");
+    };
+    L.PWA.on("update", async () => {
+      const going = await renew();
+      decided(going);
+      if (!going) return later();
+      setTimeout(() => L.PWA.hasUpdate() && later(), 6000); // 照理這時已經重新載入了；沒有換成，就照以前的樣子說一聲
+    });
+    L.PWA.on("activated", () => {
+      stale = true;
       showBanner(
-        "新版本已經在另一個分頁更新好了。把手上的事做完後，重新整理這個頁面就會使用新版本。",
+        "新版本已經換好了。把手上的事做完後，重新整理這個頁面就會使用新版本。",
         "重新整理",
-      ),
-    );
+      );
+    });
+    if (L.PWA.justUpdated() && !$("#notice").textContent) notice("已經換成最新的版本。");
     const updateNow = $("#update-now");
     if (updateNow)
       updateNow.onclick = () => {
@@ -15002,10 +15041,22 @@
     };
     // 選了立體的人：圖先載好再畫第一頁（最多等 0.8 秒），才不會先閃一下平面的
     const me = currentStudent();
-    if (L.Look && me && L.Look.get(me.id) === "3d") {
-      L.Look.load().then(begin, begin);
-      setTimeout(begin, 800);
-    } else begin();
+    const open = () => {
+      if (L.Look && me && L.Look.get(me.id) === "3d") {
+        L.Look.load().then(begin, begin);
+        setTimeout(begin, 800);
+      } else begin();
+    };
+    // 上次就下載好新版了：先換上再畫第一頁，才不會畫了又重來。平常打開不用等
+    if (deviceGet(UPDATE_KEY)) {
+      deviceSet(UPDATE_KEY, null);
+      const late = setTimeout(open, 1200);
+      registered.then(() => (L.PWA.hasUpdate() ? swapped : false)).then((going) => {
+        clearTimeout(late);
+        if (going) setTimeout(open, 4000);
+        else open();
+      });
+    } else open();
     // 自動同步：以前登入過就接著同步。沒有打開的家庭，什麼都不會載入、也不會連出去
     if (L.Cloud && !TRIAL) {
       L.Cloud.on(cloudChanged);

@@ -1,7 +1,7 @@
 (function (g) {
   "use strict";
   const L = (g.LS = g.LS || {}), doc = g.document;
-  if (!doc || !L.UnitScenes || !L.UnitScenes.draw) return;
+  if (!doc || !L.UnitScenes || !L.UnitScenes.draw || typeof MutationObserver === "undefined") return;
   // 國小教室：選「立體」的人，「看」的圖放到實驗桌上（2026-12-29）。
   // 圖怎麼變成木板小劇場在 js/unit-stage.js，每一課自己的模型和動作在 js/unit-shows.js；這裡只管什麼時候放、放多大。
   // 選「平面」的人完全沒有變；平板畫不出立體、檔案載不到、顯示卡收回畫布的時候，也會自己回到原來的圖。
