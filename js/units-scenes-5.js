@@ -512,6 +512,7 @@
     }, "primary");
     toggle(ctl, "拿抹布擦地", false, (v) => ((wipe = v), (cv.style.cursor = v ? "grab" : ""), cap(v ? "在橘色的路上擦一擦，看螞蟻會怎麼樣" : "")));
     btn(ctl, "重來", () => (reset(), start(), say2()));
+    root.live = () => ({ ants, food, smell, wide: GW, tall: GH, nest }); // 立體畫面（js/unit-shows.js）看的
     reset();
     paint();
     say2();

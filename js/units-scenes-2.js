@@ -348,6 +348,7 @@
       if (b) (list = list.filter((o) => o !== b)), pop(b), start();
     });
     paint(0);
+    root.live = () => ({ list, bits, shape, blow, hard, puff: (r) => (free(r, 0.5), start()) }); // 立體畫面（js/unit-shows.js）看的
   };
 
   // ---------- 浮還是沉：先猜，再放下去 ----------

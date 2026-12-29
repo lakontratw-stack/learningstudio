@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時，等使用者按「立即更新」才換上。
 "use strict";
-const VERSION = "1.0.0-99a46ce9db";
+const VERSION = "1.0.0-efaed7972c";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -39,6 +39,7 @@ const PRECACHE = [
   "./css/town-glass.css",
   "./css/look.css",
   "./css/cloud.css",
+  "./css/unit-bench.css",
   "./js/trial.js",
   "./js/brand.js",
   "./js/validator.js",
@@ -129,6 +130,9 @@ const PRECACHE = [
   "./js/units-scenes.js",
   "./js/units-scenes-2.js",
   "./js/units-scenes-5.js",
+  "./js/unit-stage.js",
+  "./js/unit-shows.js",
+  "./js/unit-bench.js",
   "./js/teach.js",
   "./js/teach-12.js",
   "./js/teach-34.js",
@@ -224,6 +228,13 @@ const PRECACHE = [
   "./js/lab3d/pics/g4.webp",
   "./js/lab3d/pics/g5.webp",
   "./js/lab3d/pics/g6.webp",
+  "./js/lab3d/pics/pen.webp",
+  "./js/lab3d/pics/u1.webp",
+  "./js/lab3d/pics/u2.webp",
+  "./js/lab3d/pics/u3.webp",
+  "./js/lab3d/pics/u4.webp",
+  "./js/lab3d/pics/u5.webp",
+  "./js/lab3d/pics/u6.webp",
   "./js/lab3d/room.webp",
   "./js/lab3d/seal.webp",
   "./js/lab3d/stamp.webp",
