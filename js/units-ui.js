@@ -267,11 +267,12 @@
   // run：這一次連對幾題（{ n, miss }）；more：這一題的事（第幾題、以前錯過今天再考一次）
   function ask(at, z, head, next, u, run = {}, more = {}) {
     const opts = shuffle(z[1].map((x, i) => ({ x, ok: i === 0 })));
-    at.innerHTML = `<div class="un-ask"><p class="un-count">${head}</p><h2 class="zy-on">${zt(z[0], u)}</h2><ul class="un-opts">${opts.map((o) => `<li><button type="button" class="un-opt zy-on${/^[\u3105-\u312fˊˇˋ˙]+$/.test(o.x) ? " is-zy" : ""}" data-read${lang(o.x)}>${zt(o.x, u)}</button></li>`).join("")}</ul><div class="un-why" role="status"></div></div>`;
+    at.innerHTML = `<div class="un-ask"><div class="un-count"><p>${head}</p>${L.Sure ? L.Sure.toggle() : ""}</div><h2 class="zy-on">${zt(z[0], u)}</h2><ul class="un-opts">${opts.map((o) => `<li><button type="button" class="un-opt zy-on${/^[\u3105-\u312fˊˇˋ˙]+$/.test(o.x) ? " is-zy" : ""}" data-read${lang(o.x)}>${zt(o.x, u)}</button></li>`).join("")}</ul><div class="un-why" role="status"></div></div>`;
     const bs = Array.from(at.querySelectorAll(".un-opt")),
       why = at.querySelector(".un-why"),
       t0 = g.performance ? g.performance.now() : 0;
-    bs.forEach((b, i) => (b.onclick = () => {
+    // 一、二年級：先選（念給他聽），再確定（js/sure.js）
+    const answer = (i, b) => {
       if (b.closest(".is-shown")) return;
       const ok = opts[i].ok;
       const cheer = ok && L.Joy ? L.Joy.say({ streak: (run.n || 0) + 1, back: Boolean(run.miss), think: L.Cheer.isThink("quiz", g.performance.now() - t0), ...more }) : null;
@@ -290,7 +291,20 @@
         : `<p class="${ok ? "is-ok" : "is-bad"}"><b>${ok ? "答對了" : `答案是「${d.E(z[1][0])}」`}</b><span class="zy-on">${plainZ(z[2])}</span></p>`;
       if (cheer) L.Joy.mark(b);
       next(ok, why);
-    }));
+    };
+    if (!L.Sure) return bs.forEach((b, i) => (b.onclick = () => answer(i, b)));
+    const list = at.querySelector(".un-opts"),
+      wire = () => L.Sure.wire(bs, { list, commit: answer, say: (i) => (/[\u3400-\u9fffA-Za-z]/.test(opts[i].x) ? opts[i].x.replace(/\{[^}]*\}/g, "") : "") }),
+      set = at.querySelector(".sure-set");
+    let sure = wire();
+    set.onclick = () => {
+      L.Sure.set(!L.Sure.on());
+      set.setAttribute("aria-checked", String(L.Sure.on()));
+      sfx("tap");
+      if (list.classList.contains("is-shown")) return;
+      sure.off();
+      sure = wire();
+    };
   }
   function quiz(at, run, go) {
     const list = run.list, // 這一次考題目庫裡的哪幾題：每次來都不一樣

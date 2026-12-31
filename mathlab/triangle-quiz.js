@@ -1,7 +1,7 @@
 import {generateTriangleQuiz,gradeTriangleQuestion} from './triangle-quiz-core.js';
 import {classifySides} from './triangle-core.js';
 const $=id=>document.getElementById(id);
-let questions=[],results=[],picked=[],submitted=false;
+let questions=[],results=[],picked=[];
 function angleDiagram(q){
  const [a,b]=q.angles.map(v=>v*Math.PI/180),base=200,x=base*Math.sin(b)*Math.cos(a)/Math.sin(a+b),y=base*Math.sin(b)*Math.sin(a)/Math.sin(a+b);
  const scale=Math.min(1,165/Math.max(y,1),220/(Math.max(base,x)-Math.min(0,x)));const offset=140-(Math.min(0,x)+Math.max(base,x))*scale/2;
@@ -27,7 +27,7 @@ function explanation(q){
 }
 function choices(i,options){return `<fieldset class="choice-list"><legend>選擇你的答案</legend>${options.map(([value,label])=>`<label><input type="radio" name="answer-${i}" value="${value}"><span>${label}</span></label>`).join('')}</fieldset>`;}
 function buildSet(){
- questions=generateTriangleQuiz();results=Array(6).fill(null);picked=[];submitted=false;
+ questions=generateTriangleQuiz();results=Array(6).fill(null);picked=[];
  $('questions').innerHTML=questions.map((q,i)=>{
  const isAngle=!!q.angles;const title=isAngle?'角度計算':q.type==='sides'?'三邊判斷':q.type==='strips'?'選邊條操作':'找錯與說明';
  let visual=isAngle?`<div class="question-visual">${angleDiagram(q)}</div>`:q.type==='sides'?`<div class="side-numbers">${q.sides.map(v=>`<span>${v} <small>cm</small></span>`).join('')}</div>`:'';
@@ -36,9 +36,9 @@ function buildSet(){
  else if(q.type==='sides')inputs=choices(i,[['yes','可以圍成三角形'],['no','不能圍成三角形']]);
  else if(q.type==='strips')inputs=`<div class="strip-picker">${q.strips.map((v,j)=>`<button class="strip-option" type="button" data-strip="${j}" aria-label="邊條 ${j+1}，${v} 公分" aria-pressed="false"><span>${j+1}</span><span class="strip-track"><span class="strip-wood" style="width:${v/30*100}%"></span></span><small>${v} cm</small></button>`).join('')}</div><p class="strip-status" id="strip-status" role="status">已選 0 / 3 條</p><div class="strip-output" id="strip-output"></div>`;
  else {const [a,b,c]=q.sides;visual=`<blockquote class="thought">小明說：「${b} ＋ ${c} ＞ ${a}，所以這三條邊一定能圍成三角形。」</blockquote>`;const opts=[['unchecked',`不對。還要檢查 ${a} ＋ ${b}；它${a+b===c?'等於':'小於'} ${c}，不能圍成。`],['one','對。只要任選一組兩邊和大於第三邊，就一定可以。'],['sum','不對。三邊長度的總和必須等於 180 cm。']];for(let k=opts.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[opts[k],opts[j]]=[opts[j],opts[k]];}inputs=choices(i,opts);}
- return `<article class="question" id="question-${i}"><div class="question-top"><span class="question-number">0${i+1}</span><span class="question-kind">${title}</span></div><h2>第 ${i+1} 題${q.type==='isosceles'?' · 等腰三角形':q.type==='right'?' · 直角三角形':''}</h2><p class="question-prompt">${prompt(q)}</p>${visual}<form data-question="${i}" novalidate>${inputs}<button class="check-answer" type="submit" hidden>${q.type==='strips'?'檢查並組合':'檢查答案'}</button><p class="feedback" id="feedback-${i}" role="status" aria-live="polite"></p></form><details class="solution" hidden><summary>查看解題說明</summary><div></div></details></article>`;
+ return `<article class="question" id="question-${i}"><div class="question-top"><span class="question-number">0${i+1}</span><span class="question-kind">${title}</span></div><h2>第 ${i+1} 題${q.type==='isosceles'?' · 等腰三角形':q.type==='right'?' · 直角三角形':''}</h2><p class="question-prompt">${prompt(q)}</p>${visual}<form data-question="${i}" novalidate>${inputs}<button class="check-answer" type="submit">${q.type==='strips'?'檢查並組合':'檢查答案'}</button><p class="feedback" id="feedback-${i}" role="status" aria-live="polite"></p></form><details class="solution" hidden><summary>查看解題說明</summary><div></div></details></article>`;
  }).join('');
- $('questions').querySelectorAll('form').forEach(f=>{const i=+f.dataset.question;f.onsubmit=e=>{e.preventDefault();if(submitted)grade(i);};f.oninput=()=>clearResult(i);});
+ $('questions').querySelectorAll('form').forEach(f=>{const i=+f.dataset.question;f.onsubmit=e=>{e.preventDefault();grade(i);const solution=f.parentElement.querySelector('.solution');solution.querySelector('div').innerHTML=explanation(questions[i]);solution.hidden=results[i]===null;};f.oninput=()=>clearResult(i);});
  document.querySelectorAll('[data-strip]').forEach(b=>b.onclick=()=>{const j=+b.dataset.strip;picked=picked.includes(j)?picked.filter(v=>v!==j):[...picked,j];clearResult(4);$('strip-output').innerHTML='';document.querySelectorAll('[data-strip]').forEach(el=>{const selected=picked.includes(+el.dataset.strip);el.setAttribute('aria-pressed',String(selected));el.disabled=picked.length===3&&!selected;});$('strip-status').textContent=`已選 ${picked.length} / 3 條${picked.length?'：'+picked.map(j=>questions[4].strips[j]+' cm').join('、'):''}`;});
  updateScore();
 }
@@ -47,7 +47,7 @@ function stripResult(values){const {a,b,c,valid,equal}=classifySides(values);let
  if(valid){const x=(a*a+c*c-b*b)/(2*c),height=Math.sqrt(Math.max(0,a*a-x*x));drawing=`<path d="M ${left} 185 L ${left+x*scale} ${185-height*scale} L ${right} 185 Z" fill="#e4eedb" stroke="#65895d" stroke-width="3"/>`;}else drawing=`<path d="M ${left} 140 L ${left+a*scale} 140" stroke="#448464" stroke-width="6"/><path d="M ${right-b*scale} 140 L ${right} 140" stroke="#c9a04d" stroke-width="6"/><path d="M ${left} 185 L ${right} 185" stroke="#6d97b6" stroke-width="6"/><text x="140" y="95" text-anchor="middle" fill="#9b762e" font-size="12">${equal?'只能排成一直線':`還差 ${c-a-b} cm，接不到`}</text>`;
  return `<svg viewBox="0 0 280 215" role="img" aria-label="${a}、${b}、${c} 公分，${valid?'可以':'不能'}圍成三角形">${drawing}</svg><p>你選的是 ${a}、${b}、${c} cm。<br>${[[a,b,c],[a,c,b],[b,c,a]].map(([x,y,z])=>`${x} ＋ ${y} ＝ ${x+y} ${x+y>z?'＞':x+y===z?'＝':'＜'} ${z} ${x+y>z?'✓':'✗'}`).join('<br>')}<br>${valid?'三組比較都成立，可以圍成！':equal?'剛好相等，只能排成一直線。':'兩條短邊合起來還不夠長，請換一條試試。'}</p>`;
 }
-function grade(i){if(!submitted)return;const q=questions[i];let answer,missing=false;
+function grade(i){const q=questions[i];let answer,missing=false;
  if(q.angles){const raw=$(`answer-${i}`).value;answer=Number(raw);missing=!/^\d+$/.test(raw.trim())||!Number.isInteger(answer)||answer<1||answer>179;}
  else if(q.type==='strips'){answer=picked;missing=picked.length!==3;}
  else {const el=document.querySelector(`[name="answer-${i}"]:checked`);missing=!el;answer=q.type==='sides'?(el?.value==='yes'):el?.value;}
@@ -58,12 +58,12 @@ function grade(i){if(!submitted)return;const q=questions[i];let answer,missing=f
 }
 function updateScore(){const checked=results.filter(v=>v!==null).length,correct=results.filter(v=>v===true).length;$('score').textContent=checked?`已檢查 ${checked} / 6 題 · 答對 ${correct} 題${correct===6?'，全部答對了！':''}`:'準備好了嗎？從第 1 題開始吧！';}
 $('new-set').onclick=buildSet;$('check-all').onclick=()=>{
- submitted=true;
  questions.forEach((q,i)=>{
   grade(i);
   const card=$(`question-${i}`),solution=card.querySelector('.solution');
-  card.querySelector('.check-answer').hidden=false;
   solution.querySelector('div').innerHTML=explanation(q);
   solution.hidden=false;solution.open=true;
  });
-};buildSet();
+};
+globalThis.QUIZ=()=>questions; // 這一組題目，給「先想一小步」用（../js/steps.js）
+buildSet();

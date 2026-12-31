@@ -83,6 +83,7 @@
             "<p><strong>跟讀錄音（我念念看）：</strong>孩子按下按鈕後，App 用麥克風錄下他念的句子。錄音只放在這個畫面的記憶體裡，用來播放對照，並在裝置上檢查聲音大小、快慢和停頓；不會存下來，不會放進資料備份，換頁就丟掉。</p>" +
             "<p><strong>家人錄的聲音（你的聲音）：</strong>家長按下錄音，App 才用麥克風錄下家長說的那句話，一句最長八秒，存在這台裝置，孩子答對的時候放給他聽。不做語音辨識，也不會傳出去（見第二點）。</p>" +
             "<p><strong>用說的回答：</strong>孩子按「用說的」時，App 用同樣的語音辨識把聲音變成文字，聲音不錄下來，只留下文字，孩子可以自己改。用裝置還是雲端，照家長在「我念念看：系統聽」的設定。</p>" +
+            "<p><strong>聽你家的琴（音樂教室）：</strong>按「用麥克風聽」以後，App 只算出現在是哪個音，不錄音、不存、不傳出去；離開那一頁就關掉麥克風。拍下來的譜（自己的譜）只留在那台裝置，不會上傳、不會同步，也不在資料備份裡。</p>" +
             "<p><strong>系統聽每個字（語音辨識）：</strong>預設只用瀏覽器在裝置上的語音辨識，聲音不會離開這台裝置；瀏覽器不能在裝置上辨識時，就不比對。家長在家長專區選了「也可以用瀏覽器的雲端辨識」後，孩子念的聲音會交給瀏覽器的語音服務轉成文字（例如 Chrome 是 Google、Safari 是 Apple、Edge 是 Microsoft），適用該公司的隱私權政策；我們收不到這些聲音和文字，App 也不保存辨識結果。</p>",
         ) +
         section(
@@ -90,7 +91,7 @@
           "<p>家裡有兩台以上的裝置時，家長可以用自己的 Google 帳號開一個 Firebase 專案，再到「自動同步」登入。登入以後，每台裝置的紀錄會直接送到你自己的專案，再送到家裡的其他裝置；不經過我們，我們也看不到。沒有打開的話，App 不會連到 Firebase。</p>" +
             list([
               "會放上去的：孩子的名字或暱稱、喜歡的事、課程、單字本、第二點列出的學習紀錄（包含孩子寫的句子和說明），還有每台裝置的名稱和上次同步的時間。",
-              "不會放上去的：觀察本的照片、跟讀的錄音、家人錄的聲音、自己匯入的看圖猜字圖片、家長密碼、AI 設定和金鑰、程式錯誤紀錄。",
+              "不會放上去的：觀察本的照片、跟讀的錄音、家人錄的聲音、自己拍的譜、自己匯入的看圖猜字圖片、家長密碼、AI 設定和金鑰、程式錯誤紀錄。",
               "資料由 Google 的 Firebase 保管，存放的地區是你開資料庫時選的，適用 Google 的 Firebase 條款和隱私權政策。登入的 email 和密碼也由 Firebase 保管。傳送時會加密；存好的內容，有這個專案權限的人（你自己，和你加進專案的人）看得到。",
               "雲端每天留一份舊的樣子，最多三十份，弄錯了可以回到那一天。刪掉一個孩子時，留底裡還會有他以前的紀錄，等三十份都換過才會不見。",
               "想停止：在「自動同步」按「這台不要再同步」。想全部刪掉：按「刪除雲端的資料」，連留底一起刪除，也可以直接在 Firebase 刪掉整個專案。每台裝置上的紀錄都還在。",
@@ -224,6 +225,7 @@
             "注音的讀音：依教育部《國語辭典簡編本》（創用 CC 姓名標示－禁止改作 3.0 臺灣）；辭典沒收的詞，參考小麥注音輸入法的詞庫（McBopomofo，MIT 授權）。課文裡的多音字是程式判斷的，偶爾會標錯。",
             "立體故事書：故事和圖都是為這個 App 寫的、畫的（小圖用到 Microsoft Fluent Emoji）。故事裡的事實，像停電時老電話還能用、澎湖的石牆菜園、電波到月球要多久，都查證過。",
             "世說新語：原文是南朝宋劉義慶編的《世說新語》（著作權早已過期），照四部叢刊影印的本子校對；白話故事、解釋、題目和圖都是為這個 App 寫的、畫的。原書很短，人的表情和小動作是想像的。",
+            "音樂教室：歌都是傳統歌謠，或 1929 年以前就出版的曲子，早就沒有保護期；來歷寫在每一首歌的說明裡。五首空靈鼓小曲是自己寫的。鋼琴的聲音是 <a href=\"https://archive.org/details/SalamanderGrandPianoV3\" target=\"_blank\" rel=\"noopener noreferrer\">Salamander Grand Piano</a>，Alexander Holm 錄的（<a href=\"https://creativecommons.org/licenses/by/3.0/\" target=\"_blank\" rel=\"noopener noreferrer\">CC BY 3.0</a>），剪短過；樂譜的記號取自 Bravura（SIL Open Font License 1.1）。<a href=\"js/music/LICENSE.txt\" target=\"_blank\" rel=\"noopener\">授權全文</a>。",
             "大圖版和小鎮的圖：Microsoft Fluent Emoji（MIT 授權，<a href=\"js/kid-pics.LICENSE.txt\" target=\"_blank\" rel=\"noopener\">授權全文</a>），加了墨色的外框；有的是自己畫的。",
             "說說便利店的招牌、商品包裝都是自己編、自己畫的，沒有真的品牌。包裝上的小圖用到 Microsoft Fluent Emoji 3D（MIT 授權，授權全文同上）；印在招牌和包裝上的字用 jf 粉圓、芫荽、朱古力黑體、仙人掌明體、Noto CJK（都是 SIL Open Font License 1.1）。",
             "小鎮的天氣：<a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Weather data by Open-Meteo.com</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener noreferrer\">CC BY 4.0</a>）。天氣的名字和圖是換算過的；日出、日落和太陽多高是 App 自己照縣市的位置算的。",

@@ -128,7 +128,7 @@
       on = alive(t);
     d.quiet();
     const door = (k) => `<a class="tt-door is-${k}" href="#tot/${k}" data-go="tot/${k}" aria-label="${WORD[k][0]}"><svg viewBox="${VIEW[k]}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${ART[k]()}</svg><b class="tt-word">${zy(...WORD[k])}</b></a>`;
-    root.innerHTML = `<section class="tt-front"><h1 class="visually-hidden" tabindex="-1">${d.E(d.name)}的大圖首頁</h1><div class="tt-grid">${["hear", "write", "think", "see"].map(door).join("")}</div><button type="button" class="tt-me" aria-label="說說的小鎮">${L.Art.mascot("hello")}</button></section>`;
+    root.innerHTML = `<section class="tt-front"><h1 class="visually-hidden" tabindex="-1">${d.E(d.name)}的大圖首頁</h1><div class="tt-grid">${["hear", "write", "think", "see"].map(door).join("")}</div><button type="button" class="tt-me" aria-label="說說的小鎮">${L.Art.mascot("hello")}</button>${d.pal ? d.pal() : ""}</section>`;
     bindOpen(root);
     const me = root.querySelector(".tt-me");
     const doors = Array.from(root.querySelectorAll(".tt-door"));
@@ -242,6 +242,7 @@
     f.body.innerHTML =
       (road ? road.html : "") +
       (L.ShopUI ? L.ShopUI.tile() : "") +
+      drumTile() +
       (road ? `<h2 class="tt-sub">自己選</h2>` : "") +
       `<div class="tt-shelf">${again}${sets.map(tile).join("")}</div>` +
       `<h2 class="tt-sub"><span class="tt-subpic" aria-hidden="true">${pic("#ball-red")}${pic("#hat-blue")}</span>兩個字、三個字一起聽</h2><div class="tt-shelf">${D.COMBOS.map(combo).join("")}</div>` +
@@ -833,6 +834,20 @@
     });
   }
 
+  // ---------- 敲敲鼓（2026-12-31）：音樂教室的空靈鼓，走進來才載入（js/music/tot.js） ----------
+  const DRUM = `<svg viewBox="-130 -128 260 262" aria-hidden="true"><ellipse cy="18" rx="118" ry="112" fill="rgba(16,48,44,.22)"/><circle cy="8" r="120" fill="#1f4f57" stroke="#10302c" stroke-width="6"/><circle r="120" fill="#2f6f79" stroke="#10302c" stroke-width="6"/>${[180, 140, 220, 95, 265, 50, 310, 0].map((a, i) => `<path class="tdd" style="--i:${i}" transform="rotate(${a})" d="M-22 -86a22 22 0 0 1 44 0l-7 40h-30z" fill="${i === 2 ? "#f7c93c" : "#5a98a2"}" stroke="#10302c" stroke-width="5" stroke-linejoin="round"/>`).join("")}</svg>`;
+  const drumTile = () => (L.Music ? `<a class="td-door" href="#tot/hear/drum" data-go="tot/hear/drum" aria-label="敲敲鼓">${DRUM}<span class="td-pics">${["star", "tiger-face", "honeybee", "ewe", "shortcake", "snowman-without-snow"].map((p) => `<i>${pic(p)}</i>`).join("")}</span></a>` : "");
+  function drumPage(root, deps, id) {
+    d = deps;
+    const f = frame(root, "hear", { back: "tot/hear", cls: "is-play is-drum", say: () => d.zh("敲敲看，每一片的聲音都不一樣。按一張圖，就有一首歌。") });
+    f.body.innerHTML = `<div class="td-wait">${DRUM}</div>`;
+    L.Music.load().then((ok) => {
+      if (!f.on()) return;
+      if (!ok) return d.go("tot/hear");
+      L.MusicTot.play(f, d, kit, id);
+    });
+  }
+
   // ---------- 想 ----------
   const GAMES = [
     ["sequence", "找規律"], ["matrix", "九宮格"], ["pieces", "拼拼看"], ["recall", "記住順序"], ["tangram", "七巧板"], ["sudoku", "小數獨"],
@@ -1212,6 +1227,7 @@
     also = "";
     const [area, ...rest] = path.split("/"),
       id = plain(rest.join("/"));
+    if (L.Music && /^hear\/drum(?:\/|$)/.test(path)) return drumPage(root, deps, id.slice(5));
     if (area === "hear") return id ? hearSet(root, deps, id) : hear(root, deps);
     if (area === "write") return id ? trace(root, deps, id) : write(root, deps);
     if (area === "see") {

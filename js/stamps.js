@@ -15,7 +15,7 @@
   // 頭上、臉上、脖子各穿一樣。只有小孩有（大人自己學沒有）。
   const TYPES = ["daily", "vocab", "course", "quest", "write", "unit", "hear", "story", "field"]; // 新的種類加在後面：順序是資料格式的一部分
   const LABEL = { daily: "新字", vocab: "單字", course: "課程", quest: "任務", write: "寫字", unit: "國小", hear: "英聽", story: "故事", field: "觀察" };
-  const NAME = { daily: "每日新字", vocab: "單字練習", course: "課程概念", quest: "每週任務", write: "寫字練習", unit: "國小教室", hear: "聽英文", story: "立體故事書", field: "出門任務" };
+  const NAME = { daily: "每日新字", vocab: "單字練習", course: "課程、音樂", quest: "每週任務", write: "寫字練習", unit: "國小教室", hear: "聽英文", story: "立體故事書", field: "出門任務" };
   const MAX_DAYS = 800;
   const MAX_DONE = 30;
   const GOAL_MIN = 3;

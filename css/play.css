@@ -2287,6 +2287,10 @@ body[data-mode="tot"]:has(.tt.is-play) .topbar {
   --stamp: #8a5a12;
   --stamp-rgb: 138, 90, 18;
 }
+.day-stamp.ds-music {
+  --stamp: #b9472c;
+  --stamp-rgb: 185, 71, 44;
+}
 .day-stamp.ds-brain {
   --stamp: #7a3f8c;
   --stamp-rgb: 122, 63, 140;

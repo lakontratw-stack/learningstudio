@@ -407,7 +407,7 @@
   }
 
   // 哪些頁面有「念給我聽」：讀和練習的頁面。電影課、放著聽有自己的聲音；家長的頁面不放
-  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|story$|story\/shishuo(?:\/\d+)?$|field$|stamps$|vocab$|vocab\/practice$|vocab\/test\/|daily|play|try$)/;
+  const PAGES = /^(?:home$|student$|learn\/|exam|brain|math|unit|write$|music$|story$|story\/shishuo(?:\/\d+)?$|field$|stamps$|pal$|vocab$|vocab\/practice$|vocab\/test\/|daily|play|try$)/;
   function place(path, mode) {
     if (!dock) return;
     const st = deps.student();
@@ -498,6 +498,7 @@
   }
   Object.assign(L.Read, {
     padButton: () => dock.querySelector(".rd-pad"),
+    young: () => Boolean(deps && deps.young && deps.student() && deps.young()), // 現在這一頁是不是一、二年級的內容
     init, onRoute, frame, place, leaveMath, stop, play, talk, blocks, voice, pref, setPref, applyZy,
     plan: (fn) => (custom = fn),
     playing: () => Boolean(now),

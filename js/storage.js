@@ -252,6 +252,16 @@
       if (!L.Field) bad("缺少出門任務模組");
       L.Field.validateStore(s.field, students);
     }
+    // 紙夥伴和每天的努力（可有可無，2026-12-30 起）
+    if (s.grow !== undefined) {
+      if (!L.Pal) bad("缺少夥伴模組");
+      L.Pal.validateStore(s.grow, students);
+    }
+    // 音樂課（可有可無，2026-12-31 起；自己拍的譜不在這裡，在 js/music/shelf.js 的 IndexedDB）
+    if (s.music !== undefined) {
+      if (!L.Music) bad("缺少音樂課模組");
+      L.Music.validateStore(s.music, students);
+    }
     // 每日新字（可有可無：還沒用過的資料沒有這一欄）
     if (s.daily !== undefined) {
       if (!L.Daily || !L.Vocab) bad("缺少每日新字模組");

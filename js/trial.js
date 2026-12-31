@@ -100,7 +100,7 @@
     const T = JSON.parse(JSON.stringify(L.TrialData));
     const s = L.Storage.defaultState();
     const born = ago(now, 8).toISOString();
-    s.students.push({ id: KID, name: "示範小朋友", createdAt: born, currentCourse: null }, { id: ADULT, name: "示範大人", createdAt: born, currentCourse: null, role: "adult" }, { id: TOT, name: "小小孩", createdAt: born, currentCourse: null });
+    s.students.push({ id: KID, name: "示範小朋友", createdAt: ago(now, 40).toISOString(), currentCourse: null }, { id: ADULT, name: "示範大人", createdAt: born, currentCourse: null, role: "adult" }, { id: TOT, name: "小小孩", createdAt: born, currentCourse: null });
     s.currentStudent = KID;
     for (const c of T.courses) s.courses.push({ ...c, createdAt: born });
     for (const x of T.sets) {
@@ -115,6 +115,10 @@
     L.Daily.setup(s, KID, { level: "kid", domains: T.domains.map((d) => d.id) }, new Date(born));
     for (const n of [4, 3, 1]) dailyDay(s, KID, ago(now, n));
     for (const n of [3, 1]) dailyDay(s, ADULT, ago(now, n));
+    // 紙夥伴：八天前選的，學一點、多摺幾摺（後面每學一樣，照那一天記下來）
+    L.Pal.choose(s, KID, { k: "fox", c: 0, n: "小橘" }, new Date(born));
+    s.grow[KID].pal.b = 0;
+    L.Pal.choose(s, TOT, { k: "elephant", c: 3 }, new Date(born));
     // 單字本：練過幾個字，有對有錯
     T.sets[0].document.words.slice(0, 7).forEach((w, i) => L.Vocab.record(s, KID, L.Vocab.key(w.word), i !== 2 && i !== 5, ago(now, 3)));
     L.Stamps.award(s, KID, "vocab", ago(now, 3));
@@ -140,11 +144,22 @@
     L.Games.finish(s, KID, "memory", 14, "memory-word", ago(now, 1));
     L.Brain.finish(s, KID, "sequence", 1, 3, 95, ago(now, 1));
     L.Brain.finish(s, KID, "sudoku", 1, 2, 120, ago(now, 1));
+    // 前幾週也做過：家長看得到同一個單元從不熟到熟（js/growth.js）
+    for (const [id, right, n] of [["multiplication", 2, 38], ["clock", 3, 31], ["g3-area", 3, 30], ["multiplication", 4, 24], ["g3-area", 5, 23], ["clock", 4, 17], ["g3-divide", 2, 16], ["g3-divide", 3, 9]]) {
+      L.MathLab.record(s, KID, id, right, 5, ago(now, n));
+      L.Profiles.markActive(s, KID, ago(now, n));
+      if (n < 26) L.Pal.note(s, KID, { w: 5 - right || 1, r: n < 10 ? 2 : 1, s: 1 }, ago(now, n));
+    }
+    L.MathLab.record(s, KID, "multiplication", 5, 5, ago(now, 4));
     L.MathLab.record(s, KID, "clock", 4, 5, ago(now, 3));
+    L.MathLab.record(s, KID, "g3-divide", 4, 5, ago(now, 2));
     L.MathLab.record(s, KID, "g5-volume", 5, 5, ago(now, 1));
-    // 國小教室和寫字：讀過兩個單元，寫過一組字
+    // 國小教室和寫字：讀過四個單元，寫過一組字
     L.Units.setGrade(s, KID, 3);
+    L.Units.finish(s, KID, "n3-plant", { right: 2, total: 4, wrong: [0, 1] }, ago(now, 24));
+    L.Units.finish(s, KID, "s3-class", { right: 4, total: 4 }, ago(now, 4));
     L.Units.finish(s, KID, "s3-role", { right: 4, total: 4 }, ago(now, 3));
+    L.Units.finish(s, KID, "n3-animal", { right: 3, total: 4, wrong: [2] }, ago(now, 2));
     L.Units.finish(s, KID, "n3-plant", { right: 3, total: 4, wrong: [1], say: "根會抓住泥土，也會吸水。莖把水送到葉子。" }, ago(now, 1));
     L.Stamps.award(s, KID, "unit", ago(now, 1));
     L.Write.setGrade(s, KID, 3);
@@ -156,6 +171,11 @@
     L.Stamps.award(s, KID, "story", ago(now, 1));
     L.Field.add(s, KID, "shadow", "中午的影子最短，只有我的一半。", false, ago(now, 3, 12));
     L.Stamps.award(s, KID, "field", ago(now, 3));
+    // 音樂教室：鋼琴會一首、另一首會第一句；空靈鼓會了半首
+    L.Music.learn(s, KID, { id: "bell", got: [0, 1, 2, 3], total: 4, whole: true, pct: 88 }, ago(now, 3));
+    L.Music.learn(s, KID, { id: "rain", inst: "drum", got: [0, 1], total: 4 }, ago(now, 2));
+    L.Music.learn(s, KID, { id: "star", got: [0], total: 3 }, ago(now, 1));
+    for (const [n, sec] of [[3, 640], [2, 380], [1, 510]]) L.Music.time(s, KID, sec, ago(now, n));
     // 大圖版：聽懂了十二個英文字，一個一個搬進他的小鎮
     L.Tots.setOn(s, TOT, true);
     const words = L.Tots.words().filter((w) => ["animals", "fruit"].includes(w.set)).slice(0, 12);
@@ -164,6 +184,14 @@
     L.Profiles.markActive(s, TOT, ago(now, 2));
     L.Stamps.award(s, TOT, "hear", ago(now, 2));
     L.Stamps.backfill(s, TOT, now);
+    // 紙夥伴：現在幾摺；上次看他的時候還小一點，打開就長大給他看
+    L.Pal.note(s, KID, { w: 3, r: 2, s: 2 }, ago(now, 3));
+    L.Pal.note(s, KID, { w: 1, r: 1, s: 1, f: 2 }, ago(now, 1));
+    for (const id of [KID, TOT]) {
+      L.Pal.touch(s, id, ago(now, 1));
+      const step = L.Pal.look(s, id, now).step;
+      if (step > 1) L.Pal.seen(s, id, step - 1);
+    }
     // 集章本：集滿 20 個章換獎勵
     L.Stamps.backfill(s, KID, now);
     L.Stamps.backfill(s, ADULT, now);
@@ -191,7 +219,8 @@
         { sample: "story", name: "立體故事書", line: "打開來，紙片自己站起來。走到一半，換你決定接下來怎麼做。旁邊還有一個書架，放《世說新語》。", demos: [{ t: "小蝸牛的傘", d: "一年級，兩個結局", go: "story/g1-umbrella" }, { t: "望梅止渴", d: "《世說新語》的故事，讀完看原文", go: "story/g1-plum" }] },
         { sample: "school", name: "國小教室", line: "一到六年級的國語、英語、生活、自然、社會。讀完，換你教說說。", demos: [{ t: "磁鐵的力量", d: "三年級自然", go: "unit/n3-magnet" }, { t: "種子長大了", d: "一年級生活，標上注音", go: "unit/l1-seed" }] },
         { sample: "daily", name: "每日新字", line: "每天學 3 個新字，每個字寫一句話。", demos: [{ t: "今天的新字", d: "從 Food 和點心兩個領域挑", go: "daily/today", who: KID }, { t: "大人的新字", d: "從 AI 和 Business 挑", go: "daily/today", who: ADULT }] },
-        { sample: "clock", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },
+        { sample: "music", name: "音樂教室", line: "彈鋼琴、敲空靈鼓。聽一遍、一個一個來，學會一句，紙捲就打一排洞。", demos: [{ t: "小星星", d: "會了第一句，接著練第二句", go: "music/star", who: KID }, { t: "雨滴", d: "空靈鼓的小曲子，11 音就敲得完", go: "music/rain", who: KID }] },
+        { sample: "clock", name: "數學實驗室", line: "轉一轉、拖一拖，自己找出答案，再做五題小挑戰。卡住了，先想一小步。", demos: [{ t: "長方體的體積", d: "五年級，立體積木", go: "math/g5-volume" }, { t: "時鐘的小挑戰", d: "五題，成績會進週報", go: "math/clock/quiz" }] },
         { sample: "token", name: "AI 小旅行", line: "用玩的認識 AI 怎麼讀字、怎麼猜字。", demos: [{ t: "切成小塊", d: "第 1 站", go: "ai-tour/1" }, { t: "字的地圖", d: "第 2 站", go: "ai-tour/2" }] },
         { sample: "tots", name: "大圖版", line: "還不識字也能自己玩，全部用圖和聲音帶著走。", demos: [{ t: "大圖首頁", d: "聽、寫、想、看，四張大圖", go: "home", who: TOT }, { t: "聽英文找圖片", d: "動物的英文", go: "tot/hear/animals", who: TOT }] },
         { sample: "road", name: "英文路", line: "26 個星期，一個星期一列小火車：認字、聽句子、看小書、動手做。", demos: [{ t: "第一站：動物", d: "五節車廂，一節一件事", go: "tot/hear/w01", who: TOT }, { t: "Where Is Cat?", d: "英文立體小書，看完找圖片", go: "tot/hear/w01-book", who: TOT }] },
@@ -214,6 +243,7 @@
       title: "放鬆一下",
       items: [
         { sample: "town", name: "說說的小鎮", line: "每讀完一個單元，鎮上就多一樣那一課的東西。", demos: [{ t: "走進小鎮", d: "學過的先蓋給你看", go: "town" }, { t: "從天空看", d: "整個鎮變成一顆轉得動的星球", go: "town/sky" }] },
+        { sample: "pal", name: "紙夥伴", line: "一張色紙，學會越多就多摺幾摺，慢慢變成一隻動物。", demos: [{ t: "小橘長大了", d: "再學幾樣，又會多一個地方", go: "pal", who: KID }, { t: "小小孩的小象", d: "沒有字，全部用聽的", go: "pal", who: TOT }] },
         { sample: "field", name: "出門任務", line: "放下平板，去看、去摸、去問。回來貼進自己的立體書。", demos: [{ t: "今天的三個任務", d: "選一個就好", go: "field" }, { t: "打開觀察本", d: "自己做的一本立體書", go: "field/book" }] },
         { sample: "memory", name: "小遊戲", line: "用學過的字玩，一共 11 種。", demos: [{ t: "解釋猜謎", d: "看英文解釋猜字", go: "play/riddle" }, { t: "語塊翻翻牌", d: "翻牌配對英文和中文", go: "play/memory" }] },
         { sample: "brain", name: "動腦", line: "不考學校的東西，一共 10 種邏輯遊戲。", demos: [{ t: "找規律", d: "下一個圖形是哪一個", go: "brain/sequence" }, { t: "小數獨", d: "每一列、每一行都不重複", go: "brain/sudoku" }] },

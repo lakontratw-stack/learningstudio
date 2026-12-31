@@ -61,6 +61,13 @@
     };
   }
   const build = (parts) => L.Merge.join(new Map([...parts].filter(([k]) => L.Merge.knownPart(k)).map(([k, x]) => [k, JSON.parse(x.json)])));
+  // 自動同步上線以後才有的紀錄種類（新的加在後面）。舊版的底裡會有它不認得的紀錄，可是沒有放進這台；
+  // 換成新版以後第一次同步，要當成「還沒收到的」重新讀一次，不然會以為是這台刪掉的，連雲端的一起刪掉
+  const LATER = ["grow", "music"];
+  const unread = (key, knows) => {
+    const store = key.startsWith("kid:") ? key.slice(key.lastIndexOf(":") + 1) : "";
+    return LATER.includes(store) && !(knows || []).includes(store);
+  };
   // 這台裡面有沒有東西（全新的裝置沒有）
   const isEmpty = (s) => !s.students.length && !s.courses.length && !(s.vocab && s.vocab.sets.length);
 
@@ -82,7 +89,7 @@
         ready ||
         (async () => {
           const x = (await Promise.resolve(store.load()).catch(() => null)) || {};
-          if (x.base) base = new Map(x.base);
+          if (x.base) base = new Map(x.base.filter(([k]) => !unread(k, x.knows)));
           if (x.pending) {
             pending = { cid: x.pending.cid, parts: new Map(x.pending.parts), gone: x.pending.gone };
             restart = true;
@@ -91,7 +98,7 @@
     const alive = () => {
       if (closed) throw oops("CLOSED", "已經停止同步了。");
     };
-    const save = () => (alive(), store.save({ base: base ? [...base] : null, pending: pending ? { cid: pending.cid, parts: [...pending.parts], gone: pending.gone } : null }));
+    const save = () => (alive(), store.save({ knows: LATER, base: base ? [...base] : null, pending: pending ? { cid: pending.cid, parts: [...pending.parts], gone: pending.gone } : null }));
     const quietly = (p) => p.catch(() => {}); // 清掉沒有人用的內容：沒清成也沒關係
 
     function check(head) {

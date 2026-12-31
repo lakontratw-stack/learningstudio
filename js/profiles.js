@@ -170,6 +170,8 @@
     if (s.town) delete s.town[id];
     if (s.reading) delete s.reading[id];
     if (s.field) delete s.field[id];
+    if (s.grow) delete s.grow[id];
+    if (s.music) delete s.music[id];
     if (s.currentStudent === id) s.currentStudent = null;
   }
   function select(s, id) {

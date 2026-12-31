@@ -37,7 +37,7 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+3400, U+3853, U+4AA1, U+4DBF, U+4EBB, U+4EE1, U+4F0E, U+505F, U+5249, U+5261, U+52D6, U+548D, U+54D0, U+54DE, U+5530, U+5577, U+55B5, U+55BF, U+55DD, U+5649, U+564C, U+5660, U+5693, U+56D7, U+57D5, U+5A35, U+5C87, U+5E58, U+5FC4, U+5FFB, U+600D, U+6026, U+60D4, U+6114, U+618B, U+61A8, U+624C, U+6294, U+638E, U+63BE, U+63E0, U+6427, U+64E3, U+686E, U+6877, U+6911, U+696F, U+69B1, U+6B12, U+6B46, U+6C03, U+6C0B, U+6C35, U+6CEB, U+6DDD, U+6E39, U+6F09, U+70DD, U+718F, U+724B, U+73A0, U+7460, U+7487, U+74AA, U+752F, U+7708, U+795C, U+79D5, U+7C0F, U+7C1F, U+7CB2, U+7CD7, U+7E47, U+7FE5, U+823A, U+8278, U+8279, U+82FB, U+83C7, U+8401, U+84F1, U+84F4, U+854E, U+8557, U+85A4, U+85FF, U+8640, U+871E, U+875F, U+87AF, U+8806, U+8966, U+8AE0, U+8CE8, U+8E16, U+8E27, U+8E2E, U+8E30, U+8E4D, U+8F46, U+8F64, U+8FA1, U+8FA4, U+8FB6, U+9076, U+90D7, U+93A9, U+95C7, U+97D9, U+97DE, U+9857, U+98E0, U+9A24, U+9AF2, U+9B93, U+9E8F, U+9F4E, U+9F4F;
+  unicode-range: U+3400, U+3853, U+4AA1, U+4DBF, U+4EBB, U+4EE1, U+4F0E, U+505F, U+5249, U+5261, U+52D6, U+548D, U+54D0, U+54DE, U+5530, U+5575, U+5577, U+55B5, U+55BF, U+55DD, U+5649, U+564C, U+5660, U+5693, U+56D7, U+57D5, U+5A35, U+5C87, U+5E58, U+5FC4, U+5FFB, U+600D, U+6026, U+60D4, U+6114, U+618B, U+61A8, U+624C, U+6294, U+638E, U+63BE, U+63E0, U+6427, U+64E3, U+686E, U+6877, U+6911, U+696F, U+69B1, U+6B12, U+6B46, U+6C03, U+6C0B, U+6C35, U+6CEB, U+6DDD, U+6E39, U+6F09, U+70DD, U+718F, U+724B, U+73A0, U+7460, U+7487, U+74AA, U+752F, U+7708, U+795C, U+79D5, U+7B70, U+7C0F, U+7C1F, U+7CB2, U+7CD7, U+7E47, U+7FE5, U+823A, U+8278, U+8279, U+82AB, U+82FB, U+837D, U+83C7, U+8401, U+84F1, U+84F4, U+854E, U+8557, U+85A4, U+85FF, U+8640, U+871E, U+875F, U+87AF, U+8806, U+8966, U+89DA, U+8AE0, U+8CE8, U+8E16, U+8E27, U+8E2E, U+8E30, U+8E4D, U+8F46, U+8F64, U+8FA1, U+8FA4, U+8FB6, U+9076, U+90D7, U+93A9, U+95C7, U+97D9, U+97DE, U+9857, U+98E0, U+9A24, U+9AF2, U+9B93, U+9E8F, U+9F4E, U+9F4F;
 }
 
 /* ---------- 2 設計變數 ---------- */
@@ -21431,14 +21431,18 @@ button.ml-grade[aria-checked="true"]:hover:not(:disabled) {
   color: var(--ink-2);
   font-size: var(--fs-xs);
 }
-.ml-best {
+/* 最好的一次：放在年級旁邊，上面那一條才放得下單元的名字（2026-12-30） */
+.ml-now small {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--fs-xs);
-  font-weight: 700;
+  gap: 10px;
+}
+.ml-best .ml-dots {
+  gap: 4px;
+}
+.ml-best .ml-dots i {
+  width: 11px;
+  height: 11px;
 }
 .ml-bar.is-new .ml-dots i.on {
   animation: ml-pop 420ms calc(var(--i) * 90ms) var(--ease-spring) backwards;
@@ -21586,8 +21590,7 @@ body.ml-open #notice:not(:empty) {
   .ml-bar {
     flex-wrap: wrap;
   }
-  .ml-back span,
-  .ml-best > span:first-child {
+  .ml-back span {
     display: none;
   }
   .ml-back {
@@ -21595,11 +21598,29 @@ body.ml-open #notice:not(:empty) {
     justify-content: center;
   }
   .ml-switch {
-    flex: 1 1 100%;
+    flex: 1 1 60%;
+    order: 4;
     margin-left: 6px;
   }
   .ml-switch a {
     flex: 1;
+  }
+  /* 第一排留給單元的名字；「看不懂？」放到第二排 */
+  .ml-bar .ml-ask {
+    order: 5;
+  }
+  .ml-now b {
+    font-size: 18px;
+  }
+}
+/* 平板直的拿：念給我聽、注音、計算紙只留圖示，單元的名字才放得下 */
+@media (min-width: 761px) and (max-width: 1160px) {
+  .ml-back span {
+    display: none;
+  }
+  .ml-back {
+    padding: 0;
+    justify-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -23390,4 +23411,14 @@ body:not([data-mode="parent"]) .student-chip {
 body:not([data-mode="parent"], [data-theme="night"]) main > .page-head,
 .today-hero {
   border-bottom: 4px solid var(--ink);
+}
+/* 頁首和手機下面的選單（2026-12-30）：差一點點不是 1。立體的畫（WebGL 的畫布）被它們蓋住一截的時候，
+   有的瀏覽器會把「看不到的那一截」切錯頭尾，畫面就缺一塊；不是完全不透明的東西，瀏覽器就不切。
+   家長專區沒有立體的畫，選單是毛玻璃：加了會糊不起來，所以不加 */
+body:not([data-mode="parent"]) .topbar { opacity: 0.999; }
+@media (max-width: 1023px) { body:not([data-mode="parent"]) .tabs { opacity: 0.999; } }
+/* 家長專區在手機和直的平板：頁首沒有毛玻璃，半透明會看到後面捲過去的字，改成實色 */
+@media (max-width: 1023px) {
+  body[data-mode="parent"] .topbar { background: #0e322e; }
+  body[data-mode="parent"] .tabs { background: #fffdf8; }
 }

@@ -502,6 +502,39 @@
       .slice(-400),
   });
 
+  // 紙夥伴和每天的努力：摺數、看過第幾階取多的；選了哪一隻，用比較晚選的；每天答錯幾題、再試幾題加起來
+  K.grow = (cx, b, m, t) => {
+    const out = {};
+    if (m.pal || t.pal) {
+      const last = !m.pal ? t.pal : !t.pal || time(m.pal.at) > time(t.pal.at) ? m.pal : t.pal;
+      out.pal = { ...clone(last), b: m.pal && t.pal ? Math.min(m.pal.b, t.pal.b) : last.b };
+    }
+    for (const k of ["n", "s"]) if (m[k] !== U || t[k] !== U) out[k] = Math.max(num(m[k]), num(t[k]));
+    if (m.old !== U || t.old !== U) out.old = count3(cx, at(b, "old"), m.old, t.old, 99999);
+    if (m.days || t.days)
+      out.days = sorted(
+        map3(cx, at(b, "days"), m.days, t.days, (c, x, y, z) => {
+          const d = {};
+          for (const k of ["w", "r", "s", "f"]) if (y[k] !== U || z[k] !== U) d[k] = count3(c, at(x, k), y[k], z[k], 999);
+          if (y.n !== U || z.n !== U) d.n = Math.max(num(y.n), num(z.n));
+          return d;
+        }),
+        400,
+      );
+    return out;
+  };
+
+  // 音樂課：會了哪幾句兩邊都留、彈完幾次加起來、分數留最好的；認音的次數加起來；自己作的曲、設定用比較晚改的
+  K.music = (cx, b, m, t) => {
+    const out = {}, late = (y, z) => clone(time(y.at) >= time(z.at) ? y : z);
+    if (m.s || t.s) out.s = map3(cx, at(b, "s"), m.s, t.s, (c, x, y, z) => [y[0] | z[0], y[1] | z[1], count3(c, x && x[2], y[2], z[2], 9999), Math.max(y[3], z[3]), y[4] > z[4] ? y[4] : z[4]]);
+    if (m.r || t.r) out.r = map3(cx, at(b, "r"), m.r, t.r, (c, x, y, z) => [0, 1].map((i) => count3(c, x && x[i], y[i], z[i], 9999)));
+    if (m.my || t.my) out.my = list3(cx, at(b, "my"), arr(m.my), arr(t.my), (x) => x.id, (_, __, y, z) => late(y, z)).slice(-400);
+    if (m.o || t.o) out.o = !m.o ? clone(t.o) : !t.o ? clone(m.o) : late(m.o, t.o);
+    if (m.days || t.days) out.days = sorted(map3(cx, at(b, "days"), m.days, t.days, (c, x, y, z) => [count3(c, x && x[0], y[0], z[0], 86400), count3(c, x && x[1], y[1], z[1], 999)]), 400);
+    return out;
+  };
+
   // ---------- 課程的進度 ----------
   // 讀完的概念是照順序的一段：用讀得比較遠的那一邊；連連看、作答、說明兩邊都留
   function progress(doc) {
@@ -563,6 +596,8 @@
     town: (v, ids) => L.Town.validateStore(v, ids),
     reading: (v, ids) => L.Stories.validateStore(v, ids),
     field: (v, ids) => L.Field.validateStore(v, ids),
+    grow: (v, ids) => L.Pal.validateStore(v, ids),
+    music: (v, ids) => L.Music.validateStore(v, ids),
   };
   function fits(store, sid, v) {
     if (!CHECK[store]) return true;

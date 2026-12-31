@@ -640,6 +640,81 @@
       };
       draw();
     },
+    // 紙夥伴：點一下多摺幾摺，長出下一個地方
+    pal(el) {
+      const N = L.PalUI.GREW;
+      let n = 0,
+        busy = false;
+      const draw = () => {
+        el.innerHTML = `<div class="ts-pal" style="${L.PalUI.tone(0)}">${L.PalUI.fig({ k: "fox", c: 0 }, n, { live: 1 })}<div class="ts-col"><p class="ts-ask">${n ? N[n] : "一張色紙"}</p><button type="button" class="ts-btn">${n < 9 ? `學會了，再摺${DOT}` : "從頭摺一次"}</button></div></div>`;
+        const b = el.querySelector("button"),
+          f = el.querySelector("pal-fig");
+        b.onclick = async () => {
+          if (busy) return;
+          busy = true;
+          if (n < 9) await f.grow(++n);
+          else n = 0;
+          busy = false;
+          if (!el.isConnected) return;
+          draw();
+          el.querySelector("button").focus({ preventScroll: true });
+        };
+      };
+      draw();
+    },
+    // 音樂教室：敲亮著的那一片，敲對一個，紙捲上就多一個洞（〈小星星〉第一句）
+    music(el) {
+      const TUNE = [0, 0, 4, 4, 5, 5, 4],
+        MIDI = [72, 74, 76, 77, 79, 81, 83, 84],
+        AT = [180, 140, 220, 95, 265, 50, 310, 0]; // 1 在最靠近自己的地方，左右輪流往上
+      let n = 0;
+      const petal = (i) => `<g class="tm-p${TUNE[n] === i ? " is-next" : ""}" data-k="${i}" transform="rotate(${AT[i]})"><path d="M-21 -84a21 21 0 0 1 42 0l-7 38h-28z"/><g transform="translate(0 -82) rotate(${-AT[i]})"><text y=".36em">${i === 7 ? 1 : i + 1}</text>${i === 7 ? '<circle cy="-13" r="2.2"/>' : ""}</g></g>`;
+      const say = () => (n === 0 ? "敲亮著的那一片" : n < 7 ? `敲對 ${n} 個了` : "第一句會了");
+      const strip = () => TUNE.map((k, i) => `<i class="${i < n ? "is-on" : ""}" style="left:${8 + i * 12.6}%;bottom:${14 + (k / 5) * 58}%"></i>`).join("");
+      // 真的鼓聲：先悄悄載入，還沒載好就用簡單的合成音
+      const quiet = setTimeout(() => el.isConnected && L.Music && L.Music.load(), 900);
+      const ring = (i) => {
+        const S = L.MusicSound;
+        if (!S) return;
+        S.wake();
+        S.load("drum");
+        S.note("drum", MIDI[i], { vel: 0.8 });
+      };
+      const draw = () => {
+        el.innerHTML = `<div class="ts-drum"><svg viewBox="-128 -128 256 262" role="group" aria-label="空靈鼓"><ellipse class="tm-sh" cy="16" rx="116" ry="112"/><circle class="tm-side" cy="7" r="120"/><circle class="tm-body" r="120"/>${AT.map((_, i) => petal(i)).join("")}</svg><div class="ts-col"><p class="ts-ask" aria-live="polite">${say()}</p><div class="tm-roll" aria-hidden="true">${strip()}</div>${n >= 7 ? '<button type="button" class="ts-link">再敲一次</button>' : ""}</div></div>`;
+        el.querySelectorAll(".tm-p").forEach((p) => {
+          p.setAttribute("role", "button");
+          p.setAttribute("tabindex", "0");
+          p.setAttribute("aria-label", `敲 ${Number(p.dataset.k) === 7 ? "高音 1" : Number(p.dataset.k) + 1}${p.classList.contains("is-next") ? "，現在敲這一片" : ""}`);
+          const go = (e) => {
+            e.preventDefault();
+            const i = Number(p.dataset.k),
+              ok = n < 7 && TUNE[n] === i,
+              keys = e.type === "keydown";
+            clearTimeout(quiet);
+            ring(i);
+            if (ok) {
+              n++;
+              draw();
+            }
+            const now = el.querySelector(`[data-k="${i}"]`);
+            now.classList.add("is-hit");
+            setTimeout(() => now.classList.remove("is-hit"), 420);
+            if (keys) (el.querySelector(".is-next") || el.querySelector(".ts-link") || now).focus({ preventScroll: true });
+          };
+          p.addEventListener("pointerdown", go);
+          p.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && go(e));
+        });
+        const r = el.querySelector(".ts-link");
+        if (r) r.onclick = () => {
+          n = 0;
+          draw();
+          el.querySelector(".is-next").focus({ preventScroll: true });
+        };
+      };
+      draw();
+      if (L.Music && !L.Music.ready()) el.addEventListener("pointerenter", () => L.Music.load(), { once: true });
+    },
     // 集章本：蓋章，說說就有新東西穿（門檻照 js/stamps.js 的衣櫃）
     stamps(el) {
       let n = 0;

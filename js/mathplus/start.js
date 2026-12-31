@@ -5,6 +5,9 @@
     if (window.Bench && window.Bench.wear) window.Bench.wear();
     MP.start(document.body.dataset.siteLayout === "quiz" ? "quiz" : "lab");
     if (window.Bench) window.Bench.go();
+    // 小挑戰卡住的時候，先想一小步（js/steps.js）
+    const meta = window.Steps && document.body.dataset.unit && window.LS.MathPlus.get(document.body.dataset.unit);
+    if (meta) window.Steps.begin(meta.grade);
   };
   // 平面的時候，可以轉的立體形體用 kit3d.js 畫；立體的實驗桌自己會畫，就不用載
   let kit = null;

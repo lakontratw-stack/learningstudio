@@ -145,7 +145,11 @@
         `<h2 class="zy-on" tabindex="-1">${bad.length ? "換一種教法，再教他一次。" : i ? "這個呢？你會怎麼教？" : "你會怎麼教他？"}</h2>` +
         `<ul class="tc-opts">${list.map((k) => `<li><button type="button" class="tc-opt zy-on" data-k="${k}"${bad.includes(k) ? " disabled" : ""}${lang(x.a[k])}>${zt(x.a[k])}${bad.includes(k) ? '<span class="tc-was">這樣教，他考錯了</span>' : ""}</button></li>`).join("")}</ul>` +
         (bad.length ? peek() : "");
-      askBox.querySelectorAll(".tc-opt:not(:disabled)").forEach((b) => (b.onclick = () => pick(i, Number(b.dataset.k), b)));
+      // 一、二年級：先選（念給他聽），再確定（js/sure.js）
+      const bs = Array.from(askBox.querySelectorAll(".tc-opt:not(:disabled)")),
+        go = (_, b) => pick(i, Number(b.dataset.k), b);
+      if (L.Sure) L.Sure.wire(bs, { list: askBox.querySelector(".tc-opts"), cls: "is-teach", label: "就這樣教他", commit: go, speak: (n) => o.talk(x.a[Number(bs[n].dataset.k)].replace(/\{[^}]*\}/g, "")) });
+      else bs.forEach((b) => (b.onclick = () => go(0, b)));
       const h = askBox.querySelector("h2");
       h.focus({ preventScroll: true });
     }

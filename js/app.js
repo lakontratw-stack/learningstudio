@@ -132,6 +132,13 @@
       );
     const next = clone(state);
     const result = fn(next);
+    // 學會了新的東西：夥伴多幾摺（js/pal.js；記錯了也不能擋住真正的紀錄）
+    if (L.Pal && next.currentStudent)
+      try {
+        L.Pal.touch(next, next.currentStudent);
+      } catch (_) {
+        /* 下次再算 */
+      }
     try {
       commit(next);
     } catch (error) {
@@ -195,7 +202,7 @@
     if (st && L.Merge && HUBS.has(path.replace(/^(story\/shishuo)\/\d+$/, "$1"))) view.kid = L.Merge.STORES.map((k) => L.Merge.readStore(state, k, st.id) || null);
     return JSON.stringify(view);
   }
-  const HUBS = new Set(["home", "student", "stamps", "play", "brain", "story", "story/shishuo", "field", "unit", "write", "math", "vocab", "daily", "daily/map"]);
+  const HUBS = new Set(["home", "student", "stamps", "pal", "play", "brain", "story", "story/shishuo", "field", "unit", "write", "math", "vocab", "daily", "daily/map", "music"]);
   // 輸入框裡的文字屬於哪位學生、哪一節；換了就不把文字搬過去。
   function inputContext() {
     const path = L.Router.current(),
@@ -1517,7 +1524,7 @@
                       ? `「${E(finished)}」整門課完成了！${promotedNew ? "今天來認識新的字吧。" : state.courses.length > started.length ? "到書架挑下一門課吧。" : "可以回頭複習，說給家人聽。"}`
                       : "今天想學什麼呢？";
     // 計畫有幾站，右邊就放幾張卡（一樣高）；其他的排在下面
-    const cards = [...pairCards(st), week, side].filter(Boolean),
+    const cards = [L.PalUI && L.PalUI.card && !L.Profiles.isAdult(st) ? L.PalUI.card(palDeps(st)) : "", ...pairCards(st), week, side].filter(Boolean),
       beside = Math.min(steps.length, 3);
     const helloHTML = `<p class="today-date">${E(date)}</p><h1 class="display greet">${hello}，<span class="who-name">${E(st.name)}${Art.doodle("underline")}</span></h1><p class="lead">${lead}</p>${state.students.length > 1 ? `<p class="switch">不是${E(st.name)}？<button type="button" class="link-btn" data-open-who>換人</button></p>` : ""}`;
     // 整條小鎮就是頭圖（零件沒載入時用原來的色塊）
@@ -5416,6 +5423,14 @@
     watch.observe(sheet);
     setTimeout(() => watch.disconnect(), 2500);
   }
+  // 答錯的有沒有再試（家長看得到）：今天第一次答錯記一題，後來答對了再記一題。同一題一天只算一次
+  const missed = new Map(); // "學生|哪一題" → [哪一天, 改對了沒有]
+  function tried(s, what, ok) {
+    if (!L.Pal) return;
+    const sid = s.currentStudent, key = sid + "|" + what, day = L.Pal.dayKey(new Date()), was = missed.get(key);
+    if (!ok && (!was || was[0] !== day)) (missed.set(key, [day, false]), L.Pal.note(s, sid, { w: 1 }));
+    else if (ok && was && was[0] === day && !was[1]) ((was[1] = true), L.Pal.note(s, sid, { r: 1 }));
+  }
   function answerVocab(choice, typed) {
     const q = vocabSession && vocabSession.items[vocabSession.position];
     if (!q || q.result) return;
@@ -5455,6 +5470,7 @@
       if (daily) L.Daily.recordReview(s, s.currentStudent, q.key, correct, new Date(), climb);
       else L.Vocab.record(s, s.currentStudent, q.key, correct, new Date(), climb);
       L.Profiles.markActive(s, s.currentStudent);
+      tried(s, "word|" + q.key, correct);
     });
     q.result = { correct, chosen: choice, typed: put ? put.text : typed || "", ...(put ? { raw: typed } : {}), ...(dictated || {}) };
     // 鼓勵：連對、照真的發生的事換著說（聽寫保留「每個字都寫對了！」這種帶著資訊的話）
@@ -9539,6 +9555,35 @@
     if (L.Router.current() === "vocab/practice") vocabPractice();
     else L.Router.go("vocab/practice");
   }
+  // 音樂教室（js/music.js；其他的檔在 js/music/，走進來才載入）
+  function musicPage(sub) {
+    updateStudentChip();
+    const st = currentStudent();
+    if (!st) {
+      main.innerHTML = whoHTML(true);
+      bindWho(main);
+      return;
+    }
+    const deps = {
+      ...palDeps(st),
+      cheer: () => L.Joy && L.Joy.confetti && L.Joy.confetti(),
+      // 今天第一次彈會一句、彈完一首：蓋一個「課程」的章（不另外開新的章：還沒更新的裝置不認得，會合不起來）
+      stamp: () => {
+        const got = mutate((s) => (L.Profiles.markActive(s, st.id), L.Stamps ? L.Stamps.award(s, st.id, "course", new Date()) : null));
+        if (got) stampMoment(got);
+      },
+    };
+    const show = () => L.MusicUI.page(main, deps, sub);
+    if (L.Music.ready()) return show();
+    const path = L.Router.current();
+    main.innerHTML = `<section class="mu mu-wait" aria-busy="true"><p role="status">正在打開琴蓋</p></section>`;
+    L.Music.load().then((ok) => {
+      if (L.Router.current() !== path) return;
+      if (ok) return show();
+      main.innerHTML = `<div class="empty">${Art.mascot("curious")}<h2>音樂教室沒有打開</h2><p>可能是網路斷了，等一下再試一次</p><div class="actions center"><button type="button" class="button" id="music-again">再試一次</button><a class="button secondary" href="#student">回課程</a></div></div>`;
+      button("music-again", () => render());
+    });
+  }
   const isLate = (st, hour = new Date().getHours()) => !L.Profiles.isAdult(st) && (hour >= 21 || hour < 5);
   // 課程頁最上面：一棟切開來的學校（js/school-ui.js），五間房間就是五個地方，畫的是孩子自己的紀錄。
   // 大人的名下也要看得到：家長會先用自己的帳號看過，再讓孩子用（「今天」的建議只給孩子）
@@ -9571,7 +9616,16 @@
       built: town && town.n ? `蓋好 ${town.n} 樣東西` : "每讀完一個單元，多一樣東西",
       pic: field && field.pic,
       pages: field ? (pages ? `觀察本有 ${pages} 頁` : "放下平板，去看、去摸、去問") : "",
+      ...musicRoomData(st),
     });
+  }
+  // 音樂教室的門口：學到一半的是哪一首、會了幾首、紙捲上的洞打到哪裡（js/music.js 的小抄，不用載入整份歌）
+  function musicRoomData(st) {
+    if (!L.Music) return {};
+    const can = L.Music.look(state, st.id).can.length,
+      half = L.Music.half(state, st.id),
+      got = half ? half.got : can ? 1 : 0;
+    return { tune: L.Music.DOOR.map(([a, b]) => [a, b, got > a]), can, played: half ? `接著練「${half.n}」` : can ? `會彈 ${can} 首了` : "鋼琴、空靈鼓，自己彈彈看" };
   }
   // 這一頁是不是給一、二年級看的（決定要不要先標注音）
   function youngPage() {
@@ -9650,6 +9704,32 @@
     }
     if (id === "sky" && L.TownSky && L.TownSky.can()) return void L.TownSky.page(main, townDeps(st), L.TownSky.from);
     L.TownUI.page(main, townDeps(st), id === "sky" ? "" : id);
+  }
+  // ---------- 紙夥伴（js/pal.js、js/pal-ui.js）：一張色紙，學會越多就多摺幾摺 ----------
+  const palDeps = (st) => ({
+    icon,
+    E,
+    sid: st.id,
+    tot: totOn(st),
+    adult: L.Profiles.isAdult(st),
+    solid: () => Boolean(L.Look && L.Look.get(st.id) === "3d"),
+    state: () => state,
+    mutate,
+    notice,
+    go: (h) => L.Router.go(h),
+    zh: (text) => (L.Read && L.Read.talk ? L.Read.talk(text, { rate: 0.95 }) : Promise.resolve(false)),
+    quiet: () => L.Read && L.Read.stop && L.Read.stop(),
+  });
+  if (L.PalUI && L.PalUI.setup) L.PalUI.setup(() => { const st = currentStudent(); return st && L.Pal ? palDeps(st) : null; });
+  function palPage() {
+    updateStudentChip();
+    const st = currentStudent();
+    if (!st) {
+      main.innerHTML = whoHTML(true);
+      bindWho(main);
+      return;
+    }
+    L.PalUI.page(main, palDeps(st));
   }
   // ---------- 立體故事書（js/stories*.js、js/story-ui.js；立體的畫面在 js/world3d.js） ----------
   function storyDeps(st) {
@@ -9775,6 +9855,7 @@
           return got ? `<span class="sm-stamp ds-field">${icon(STAMP_ICON.field)}<b>${E(got.label)}</b></span>` : "";
         },
         town: (from) => L.TotsUI.open(from, "town"),
+        pal: () => (L.PalUI && L.PalUI.door ? L.PalUI.door(palDeps(st)) : ""),
         brain: (root, type, lv, tot) => brainStart(root, st, type, lv, { back: "#tot/think", auto: true, tot }),
         // 聽完一輪、寫完一個：今天還沒有這種章就蓋一個。印章直接蓋在「做完了」的畫面上（不跳出一張都是字的卡片）
         stamp: (area) => {
@@ -10176,7 +10257,7 @@
     const st = currentStudent();
     const best = mathBest(st && st.id, u);
     if (L.Read && L.Read.leaveMath) L.Read.leaveMath(true); // 這一條要重畫：先把「念給我聽」拿出來
-    bar.innerHTML = `<a class="ml-back" href="${TRIAL ? "#try" : "#math"}" aria-label="回到${TRIAL ? "試用清單" : "數學實驗室"}">${icon("back")}<span>${TRIAL ? "試用清單" : "數學實驗室"}</span></a><p class="ml-now"><b>${E(u.title)}</b><small>${E(mathWhere(u))}</small></p>${best ? `<p class="ml-best"><span>最好</span>${mathDots(best)}</p>` : ""}${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<span class="ml-tools"></span>${mathLookHTML(mathLook())}<nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
+    bar.innerHTML = `<a class="ml-back" href="${TRIAL ? "#try" : "#math"}" aria-label="回到${TRIAL ? "試用清單" : "數學實驗室"}">${icon("back")}<span>${TRIAL ? "試用清單" : "數學實驗室"}</span></a><p class="ml-now"><b>${E(u.title)}</b><small><span>${E(mathWhere(u))}</span>${best ? `<span class="ml-best">${mathDots(best)}</span>` : ""}</small></p>${L.MathHelp && L.MathHelp.get(u.id) ? `<button type="button" class="ml-ask" aria-expanded="${Boolean(mathLayer.help)}">看不懂？</button>` : ""}<span class="ml-tools"></span>${mathLookHTML(mathLook())}<nav class="ml-switch" aria-label="這個單元"><a href="#math/${E(u.id)}"${quiz ? "" : ' aria-current="page"'}>動手探索</a>${u.quiz ? `<a href="#math/${E(u.id)}/quiz"${quiz ? ' aria-current="page"' : ""}>${E(u.quizLabel)}</a>` : ""}</nav>`;
     const ask = bar.querySelector(".ml-ask");
     if (ask) ask.onclick = () => mathHelp(u, !mathLayer.help);
     if (mathLayer.help && mathLayer.help !== u.id) mathHelp(u, true);
@@ -10287,25 +10368,41 @@
     if (!box || !win || !win.MutationObserver) return;
     let set = null;
     let run = cheerRun(); // 連對幾題
+    let round = 0; // 第幾組題目
     const last = new WeakMap(); // 每張卡片最後一次檢查：1 對、-1 錯
+    const walked = new WeakSet(); // 用過「先想一小步」的卡片
+    // 答錯、再試、用一小步想：記給家長看。存不下也沒關係，題目照做
+    const jot = (list) => {
+      if (!list.length || !currentStudent()) return;
+      try {
+        mutate((s) => list.forEach(([what, c]) => (what === "s" ? L.Pal && L.Pal.note(s, s.currentStudent, { s: 1 }) : tried(s, `math|${unit.id}|${round}|${set.cards.indexOf(c)}`, what === "ok"))));
+      } catch (_) {
+        /* 下一題再說 */
+      }
+    };
     const scan = () => {
       const cards = Array.from(box.children);
       if (!cards.length) return;
       if (!set || set.cards.length !== cards.length || set.cards.some((c, i) => c !== cards[i])) {
         set = { cards, first: new Map(), done: false };
+        round++;
         run = cheerRun();
         const done = mathLayer && mathLayer.el.querySelector(":scope > .ml-done"); // 再出一組：上一組的成績收起來
         if (done) done.remove();
       }
-      const hits = [];
+      const hits = [],
+        notes = [];
       for (const c of cards) {
+        if (c.dataset.steps > 0 && !walked.has(c)) (walked.add(c), notes.push(["s", c]));
         const now = c.classList.contains("correct") ? 1 : c.classList.contains("incorrect") ? -1 : 0;
         if (now !== 1) L.Joy.wipe(c); // 改了答案：圈先擦掉
         if (!now || now === last.get(c)) continue;
         if (now === 1) hits.push({ card: c, retry: last.get(c) === -1 });
         else Object.assign(run, { n: 0, miss: true });
+        if (now === -1 || last.get(c) === -1) notes.push([now === 1 ? "ok" : "no", c]);
         last.set(c, now);
       }
+      jot(notes);
       if (hits.length) mathCheer(hits, run);
       for (const c of cards) {
         if (set.first.has(c)) continue;
@@ -10316,7 +10413,7 @@
       set.done = true;
       mathSave(unit, Array.from(set.first.values()).filter(Boolean).length, cards.length, run.best);
     };
-    new win.MutationObserver(scan).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    new win.MutationObserver(scan).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-steps"] });
     scan();
   }
   // 題目裡要圈起來的地方：選的那一個；填空的是那幾格合起來；用手做的題目圈「第幾題」
@@ -10356,6 +10453,9 @@
   // 一組題目都檢查過了：成績、值得高興的事、跟家人擊掌，從下面升上來。題目還在後面，關掉就可以看解題說明
   function mathDone(unit, right, total, best, res) {
     if (!mathLayer) return;
+    // 現在還錯著的題目（已經改對的不算）
+    const page = mathLayer.el.querySelector(".ml-frame"),
+      left = page && page.contentDocument ? page.contentDocument.querySelectorAll("#questions > .incorrect").length : 0;
     const list = [];
     const add = (id, text) => list.push({ id, word: "", text, tell: `「${unit.title}」${text}` });
     if (right === total) add("perfect", `${total} 題，第一次就全部答對`);
@@ -10366,7 +10466,7 @@
     if (old) old.remove();
     const box = document.createElement("div");
     box.className = "ml-done";
-    box.innerHTML = `${L.Joy.glad(list, { ask: `「${unit.title}」要怎麼做？教我一題` })}${right < total ? '<p>答錯的題目，看看解題說明，改對了再檢查一次</p>' : ""}<button type="button" class="ml-done-x" aria-label="關掉">${icon("x")}</button>`;
+    box.innerHTML = `${L.Joy.glad(list, { ask: `「${unit.title}」要怎麼做？教我一題` })}${left ? `<p>還有 ${left} 題沒答對。先想一小步，再檢查一次</p>` : ""}<button type="button" class="ml-done-x" aria-label="關掉">${icon("x")}</button>`;
     mathLayer.el.append(box);
     box.querySelector(".ml-done-x").onclick = () => box.remove();
     if (L.Sfx) L.Sfx.play("done");
@@ -13142,6 +13242,7 @@
   const PARENT_ROUTES = ["parent", "teacher", "data", "cloud", "voices", "vocab/new", "ai", "daily/domains", "pics"];
   const isParentRoute = (path) =>
     PARENT_ROUTES.includes(path) ||
+    path.startsWith("change/") ||
     path.startsWith("edit/") ||
     path.startsWith("vocab/edit/") ||
     path.startsWith("daily/domain/");
@@ -13466,7 +13567,7 @@
     const { keys, rows } = L.WeekReport.days(state, k.id, now);
     if (!rows.length) return "";
     const day = (key) => "日一二三四五六"[new Date(...key.split("-").map((x, i) => Number(x) - (i === 1 ? 1 : 0))).getDay()];
-    const ICON = { ...STAMP_ICON, math: "math", brain: "brain" };
+    const ICON = { ...STAMP_ICON, math: "math", brain: "brain", music: "note" };
     return `<div class="kw" role="img" aria-label="${E(rows.map((x) => `${x.name}：${x.on.map((on, i) => (on ? (i === 6 ? "今天" : `星期${day(keys[i])}`) : "")).filter(Boolean).join("、")}`).join("；"))}"><div class="kw-row is-head"><span></span>${keys.map((key, i) => `<b${i === 6 ? ' class="is-today"' : ""}>${i === 6 ? "今" : day(key)}</b>`).join("")}</div>${rows
       .map((x, r) => `<div class="kw-row"><span>${x.name}</span>${x.on.map((on, i) => `<i${i === 6 ? ' class="is-today"' : ""}>${on ? `<span class="day-stamp ds-${x.type}" style="--d:${i};--r:${r}">${icon(ICON[x.type])}</span>` : ""}</i>`).join("")}</div>`)
       .join("")}</div>`;
@@ -13499,6 +13600,10 @@
         fd = rep.field;
       if (sb) tiles.push(tile("讀故事書", sb.n, `次・${sb.books.length} 本`));
       if (fd) tiles.push(tile("出門任務", fd.n, "個"));
+      const mu = rep.music;
+      if (mu) tiles.push(tile("音樂教室", mu.mins, `分鐘${mu.can ? `・會彈 ${mu.can} 首` : ""}`));
+      const tr = rep.tries;
+      if (tr && tr.w) tiles.push(tile("答錯以後，當天改對", Math.min(tr.r, tr.w), `/ ${tr.w} 題`));
       const v = d && d.verdicts;
       const fb =
         v && v.great + v.fix + v.retry
@@ -13539,7 +13644,11 @@
       const walk = fd
         ? `<div class="kr-math kr-field"><h4>出門任務的觀察本</h4><ul class="fd-shots">${fd.items.map((x, i) => `<li class="fd-shot" style="--r:${i % 2 ? 1.2 : -1.2}deg"><figure>${x.photo ? `<img data-photo="${E(x.k)}" alt="${E(x.title)}" />` : ""}<figcaption><b>${E(x.title)}</b>${x.text ? `<p>${E(x.text)}</p>` : ""}</figcaption></figure></li>`).join("")}</ul></div>`
         : "";
-      body = `${weekPictureHTML(k, now)}<dl class="kr-grid">${tiles.join("")}</dl>${fb}${tricky}${say}${road}${ear}${units}${books}${walk}${math}${hand}`;
+      // 音樂教室：練了哪幾首、會了幾句（2026-12-31 起）
+      const tunes = mu && mu.songs.length
+        ? `<div class="kr-math kr-music"><h4>音樂教室</h4><ul>${mu.songs.slice(0, 8).map((x) => `<li><span class="kr-unit"><b>${E(x.n)}</b><small>${[["鋼琴", x.p], ["空靈鼓", x.d]].filter(([, n]) => n).map(([t, n]) => (x.k && n >= x.k ? `${t}整首會了` : `${t}會 ${n} 句`)).concat(x.best ? [`跟著拍子 ${x.best} 分`] : []).join("，") || "開始練了"}</small></span>${x.k ? `${mathDots({ r: Math.min(x.k, Math.max(x.p, x.d)), n: x.k }, "會了")}<span class="kr-n">${Math.min(x.k, Math.max(x.p, x.d))} / ${x.k}</span>` : ""}</li>`).join("")}</ul><p class="kr-tip">請${E(k.name)}彈給你聽。彈錯了不用提醒，聽完說一句你喜歡哪一段</p></div>`
+        : "";
+      body = `${weekPictureHTML(k, now)}<dl class="kr-grid">${tiles.join("")}</dl>${fb}${tricky}${say}${road}${ear}${units}${books}${walk}${math}${tunes}${hand}`;
     }
     return `<details class="kid-report"><summary>${icon("chart")}<span class="kr-title">這週的學習報告</span><small>${E(R.md(rep.from))}～${E(R.md(rep.to))}</small></summary><div class="kr-body">${body}<div class="actions"><button type="button" class="secondary small" data-copy-report="${E(k.id)}">${icon("copy")}複製這週摘要</button></div><div class="kr-copy-area"></div></div></details>`;
   }
@@ -13551,7 +13660,8 @@
         (b.onclick = safe(async () => {
           const k = state.students.find((x) => x.id === b.dataset.copyReport);
           if (!k) return;
-          const text = L.WeekReport.text(L.WeekReport.build(state, k.id, new Date()), k.name);
+          const one = L.Growth ? L.Growth.build(state, k.id, new Date()).one : null;
+          const text = L.WeekReport.text(L.WeekReport.build(state, k.id, new Date()), k.name) + (one ? `\n・這週可以陪${k.name}做的一件事：${one.title}。${one.how}` : "");
           try {
             await navigator.clipboard.writeText(text);
             notice("已複製這週摘要，可以貼到 LINE 或訊息給家人。");
@@ -13567,6 +13677,31 @@
         })),
     );
   }
+  // ---------- 這三個月（js/growth.js、js/growth-ui.js） ----------
+  // 每張卡片上的一行：這週可以陪他做什麼、進去看跨週的圖
+  function changeLine(k, now) {
+    if (!L.Growth || !L.GrowthUI) return "";
+    let one = null;
+    try {
+      one = L.Growth.build(state, k.id, now).one;
+    } catch (_) {
+      /* 算不出來就只放連結 */
+    }
+    return `<a class="kid-change" href="#change/${encodeURIComponent(k.id)}">${one ? `<small>這週可以陪${E(k.name)}</small><b>${E(one.title)}</b>` : ""}<span>看這三個月的變化${icon("next")}</span></a>`;
+  }
+  function changePage(id) {
+    const k = state.students.find((x) => x.id === id);
+    if (!k) return L.Router.go("parent");
+    const q = L.Growth.build(state, k.id, new Date());
+    main.innerHTML = crumbTo("#parent", "家長專區") + pageHead(`${E(k.name)}，這三個月`, E(L.Growth.lead(q))) + L.GrowthUI.html(q, k.name, { E, icon });
+    L.GrowthUI.bind(main, {
+      go: (href) => {
+        // 孩子的頁面：先換成這個孩子
+        if (state.currentStudent !== k.id) mutate((s) => L.Profiles.select(s, k.id));
+        L.Router.go(href.slice(1));
+      },
+    });
+  }
   function kidOverviewHTML() {
     const now = new Date();
     if (!state.students.length)
@@ -13579,7 +13714,7 @@
         const days = L.Profiles.week(state, k.id, now);
         const on = days.filter((d) => d.on).length;
         const voice = latestVoice(k);
-        return `<article class="card kid-card${L.Profiles.isAdult(k) ? " is-adult" : ""}"><div class="kid-head">${avatar(k, "lg")}<div><h3>${E(k.name)}${roleTag(k)}</h3><span class="kid-last" data-cloud-kid="${E(k.id)}">${(cloudOn() && E(L.CloudUI.kidLine(k.id))) || (last ? "最近學習：" + dayText(last) : sum.concepts ? `已完成 ${sum.concepts} 個概念` : "還沒開始練習")}</span></div>${state.currentStudent === k.id ? '<span class="badge soft">目前學生</span>' : ""}</div><div class="kid-week">${weekHTML(days)}<small>${on} / 7 天</small></div><dl class="kid-stats"><div><dt>完成概念</dt><dd>${sum.concepts}<small> 個</small></dd></div><div><dt>熟練單字</dt><dd>${o.mastered}<small> 個</small></dd></div><div><dt>今天要複習</dt><dd>${o.due}<small> 個</small></dd></div></dl>${dailyKidLine(k)}${examKidLine(k)}${totKidLine(k)}${o.wrong ? `<p class="kid-due">錯題本裡有 ${o.wrong} 個字，可以陪${E(k.name)}再練一次。</p>` : ""}${voice ? `<details class="kid-voice"><summary>${icon("chat")}讀讀${E(k.name)}怎麼說「${E(voice.title)}」</summary><blockquote>${E(voice.text)}</blockquote></details>` : `<p class="kid-voice empty-voice">${icon("chat")}還沒有寫下自己的說明</p>`}${weekReportHTML(k, now)}</article>`;
+        return `<article class="card kid-card${L.Profiles.isAdult(k) ? " is-adult" : ""}"><div class="kid-head">${avatar(k, "lg")}<div><h3>${E(k.name)}${roleTag(k)}</h3><span class="kid-last" data-cloud-kid="${E(k.id)}">${(cloudOn() && E(L.CloudUI.kidLine(k.id))) || (last ? "最近學習：" + dayText(last) : sum.concepts ? `已完成 ${sum.concepts} 個概念` : "還沒開始練習")}</span></div>${state.currentStudent === k.id ? '<span class="badge soft">目前學生</span>' : ""}</div><div class="kid-week">${weekHTML(days)}<small>${on} / 7 天</small></div><dl class="kid-stats"><div><dt>完成概念</dt><dd>${sum.concepts}<small> 個</small></dd></div><div><dt>熟練單字</dt><dd>${o.mastered}<small> 個</small></dd></div><div><dt>今天要複習</dt><dd>${o.due}<small> 個</small></dd></div></dl>${changeLine(k, now)}${dailyKidLine(k)}${examKidLine(k)}${totKidLine(k)}${o.wrong ? `<p class="kid-due">錯題本裡有 ${o.wrong} 個字，可以陪${E(k.name)}再練一次。</p>` : ""}${voice ? `<details class="kid-voice"><summary>${icon("chat")}讀讀${E(k.name)}怎麼說「${E(voice.title)}」</summary><blockquote>${E(voice.text)}</blockquote></details>` : `<p class="kid-voice empty-voice">${icon("chat")}還沒有寫下自己的說明</p>`}${weekReportHTML(k, now)}</article>`;
       })
       .join("")}</div>`;
   }
@@ -14450,8 +14585,11 @@
     math: "math",
     write: "student",
     unit: "student",
+    music: "student",
     tot: "home",
     town: "home",
+    change: "parent",
+    pal: "home",
     story: "student",
     field: "student",
     parent: "parent",
@@ -14476,11 +14614,11 @@
     const top = path.split("/")[0];
     document.body.dataset.theme = "day";
     document.body.dataset.mode =
-      path === "vocab/practice" || path === "daily/today" || /^exam\/[^/]+\/quiz$/.test(path) || path.startsWith("film/") || path.startsWith("math/") || path.startsWith("write/") || (path.startsWith("story/") && !/^story\/shishuo(?:\/|$)/.test(path)) || path === "field/book"
+      path === "vocab/practice" || path === "daily/today" || /^exam\/[^/]+\/quiz$/.test(path) || path.startsWith("film/") || path.startsWith("math/") || path.startsWith("write/") || path.startsWith("music/") || (path.startsWith("story/") && !/^story\/shishuo(?:\/|$)/.test(path)) || path === "field/book"
         ? "focus"
         : isParentRoute(path) && !Lock.required()
           ? "parent"
-          : top === "tot" || ((path === "home" || top === "town") && totOn(currentStudent()))
+          : top === "tot" || ((path === "home" || top === "town" || top === "pal") && totOn(currentStudent()))
             ? "tot"
             : "kid";
     document.body.dataset.view = top || "home";
@@ -14579,6 +14717,8 @@
     if (L.TotsUI && L.TotsUI.stop) L.TotsUI.stop();
     if (L.TownUI && L.TownUI.stop) L.TownUI.stop();
     if (L.TownSky && L.TownSky.leave) L.TownSky.leave();
+    if (L.PalUI && L.PalUI.leave) (L.PalUI.leave(), L.PalUI.reset());
+    if (L.MusicUI) L.MusicUI.leave(); // 離開音樂教室：停掉聲音、麥克風
     // 離開數學實驗室的單元：拿掉蓋在上面的框框
     if (mathLayer && !routePath.startsWith("math/")) closeMath();
     // 換頁：蓋章的動畫不留到下一頁
@@ -14628,6 +14768,7 @@
         renderedUnlocked = Lock.isSet();
       }
       if (path === "parent") parentHub();
+      else if (path.startsWith("change/")) changePage(decodeURIComponent(path.slice(7)));
       else if (path === "teacher") teacher();
       else if (path.startsWith("edit/")) {
         const id = decodeURIComponent(path.slice(5));
@@ -14649,6 +14790,8 @@
       else if (path === "say") sayPage();
       else if (path === "mic-check") micCheckPage();
       else if (path === "stamps") stampsPage();
+      else if (path === "pal") palPage();
+      else if (path === "music" || path.startsWith("music/")) musicPage(path.slice(6));
       else if (path === "listen") listenPage(null);
       else if (path.startsWith("listen/")) listenPage(decodeURIComponent(path.slice(7)));
       else if (path === "exam") examListPage();
@@ -14962,7 +15105,7 @@
     };
     // 新版本下載好了，什麼時候可以自己換（2026-12-29）：剛打開、還沒碰過畫面；或是離開十分鐘以上再回來，停在選單那幾頁。
     // 做到一半的時候不動，只在上面說一聲，下次打開再換
-    const MENUS = ["home", "town", "vocab", "play", "brain", "write", "unit", "story", "math", "stamps"];
+    const MENUS = ["home", "town", "pal", "vocab", "play", "brain", "write", "unit", "story", "math", "stamps"];
     let fresh = true, // 打開以後還沒碰過
       rested = false, // 離開一陣子剛回來，還沒碰過
       touched = Date.now(),

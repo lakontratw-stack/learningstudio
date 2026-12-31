@@ -455,7 +455,7 @@
     ready(list, o);
     const some = pending.list.length > 0;
     const mood = some ? { fixed: "hug", again: "hug", mastered: "hat", left: "hat", gap: "wow", perfect: "horn", streak: "pom", finish: "heart", think: "heart", letters: "clap" }[pending.list[0].id] || "clap" : "clap";
-    return `<section class="jy-glad${some ? "" : " is-plain"}${o.tall ? " is-tall" : ""}${o.art === false ? " no-art" : ""}${o.fresh === false ? "" : " is-new"}" aria-labelledby="jy-glad-h">${o.art === false ? "" : `<span class="jy-glad-art" aria-hidden="true">${figure(mood, { wear: wear() })}</span>`}<div class="jy-glad-in"><h2 id="jy-glad-h">${some ? "值得高興的事" : "做完了！"}</h2>${some ? `<ul>${pending.list.map(item).join("")}</ul>` : ""}</div>${o.family === false ? "" : `<button type="button" class="jy-fam" data-family>${handIcon()}<span>跟家人擊掌</span></button>`}</section>`;
+    return `<section class="jy-glad${some ? "" : " is-plain"}${o.tall ? " is-tall" : ""}${o.art === false ? " no-art" : ""}${o.fresh === false ? "" : " is-new"}" aria-labelledby="jy-glad-h">${o.art === false ? "" : `<span class="jy-glad-art" aria-hidden="true">${figure(mood, { wear: wear() })}</span>`}<div class="jy-glad-in"><h2 id="jy-glad-h">${some ? "值得高興的事" : "做完了！"}</h2>${some ? `<ul>${pending.list.map(item).join("")}</ul>` : ""}${L.PalUI && L.PalUI.line ? L.PalUI.line(o.fresh !== false) : ""}</div>${o.family === false ? "" : `<button type="button" class="jy-fam" data-family>${handIcon()}<span>跟家人擊掌</span></button>`}</section>`;
   }
 
   // ---------- 跟家人擊掌：一人一隻手，同時拍在螢幕上 ----------

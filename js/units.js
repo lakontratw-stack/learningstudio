@@ -170,6 +170,7 @@
     w.log.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
     const oldest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - LOG_DAYS + 1));
     w.log = w.log.filter((x) => x.d >= oldest).slice(-LOG_MAX);
+    if (L.Pal && right < total) L.Pal.note(s, sid, { w: total - right }, now); // 第一次答錯幾題（家長看得到後來有沒有再試）
     return { first: !old, best: !old || right > old.r };
   }
   // 自己說的話：寫到一半先存著（讀完以後才算紀錄）
@@ -191,6 +192,7 @@
     const w = store(s, sid);
     if (!own(w.q, key)) return null;
     const lv = ok ? w.q[key][0] + 1 : 0;
+    if (lv === 1 && L.Pal) L.Pal.note(s, sid, { f: 1 }, now); // 以前答錯，今天答對了
     if (lv >= GAP.length) {
       delete w.q[key];
       return { done: true };

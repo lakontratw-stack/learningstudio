@@ -512,34 +512,35 @@
       v.tries = 0;
       v.words.innerHTML = `<div class="sy-quiz"><p class="sy-count" role="img" aria-label="第 ${n + 1} 題，共 3 題">${[0, 1, 2].map((i) => `<i class="${i < n ? "is-done" : i === n ? "is-now" : ""}"></i>`).join("")}</p><h2 class="zy-on" data-say="${E(q)}">${E(q)}</h2><div class="sy-opts">${mix(n).map((k) => `<button type="button" class="sy-opt zy-on" data-k="${k}" data-say="${E(opts[k])}"><span>${E(opts[k])}</span></button>`).join("")}</div><div class="sy-why" role="status"></div></div>`;
       const btns = [...v.words.querySelectorAll(".sy-opt")];
-      btns.forEach(
-        (b) =>
-          (b.onclick = () => {
-            if (b.disabled) return;
-            hush();
-            const ok = b.dataset.k === "0";
-            if (ok) {
-              if (!v.tries) v.score++;
-              btns.forEach((x) => (x.disabled = true));
-              b.classList.add("is-right");
-              sfx("right", n + 1);
-              if (v.book && !still()) v.book.cheer();
-              v.words.querySelector(".sy-why").innerHTML = `<p class="zy-on">${E(why)}</p><button type="button" class="button sy-on">${n < 2 ? "下一題" : "看結果"}</button>`;
-              const go2 = v.words.querySelector(".sy-on");
-              go2.onclick = () => go(v.i + 1);
-              go2.focus({ preventScroll: true });
-              go2.scrollIntoView({ block: "nearest" });
-              if (v.auto) zh(why);
-            } else {
-              v.tries++;
-              b.disabled = true;
-              b.classList.add("is-wrong");
-              sfx("wrong");
-              v.words.querySelector(".sy-why").innerHTML = `<p class="zy-on">再想一想。想不起來，可以<button type="button" class="sy-look">翻回去看故事</button></p>`;
-              v.words.querySelector(".sy-look").onclick = () => ((v.back = v.i), go(0, -1));
-            }
-          }),
-      );
+      // 一、二年級：先選（念給他聽），再確定（js/sure.js）；答錯可以再選一次
+      const answer = (_, b) => {
+        if (b.disabled) return;
+        hush();
+        const ok = b.dataset.k === "0";
+        if (ok) {
+          if (sure) sure.off();
+          if (!v.tries) v.score++;
+          btns.forEach((x) => (x.disabled = true));
+          b.classList.add("is-right");
+          sfx("right", n + 1);
+          if (v.book && !still()) v.book.cheer();
+          v.words.querySelector(".sy-why").innerHTML = `<p class="zy-on">${E(why)}</p><button type="button" class="button sy-on">${n < 2 ? "下一題" : "看結果"}</button>`;
+          const go2 = v.words.querySelector(".sy-on");
+          go2.onclick = () => go(v.i + 1);
+          go2.focus({ preventScroll: true });
+          go2.scrollIntoView({ block: "nearest" });
+          if (v.auto) zh(why);
+        } else {
+          v.tries++;
+          b.disabled = true;
+          b.classList.add("is-wrong");
+          sfx("wrong");
+          v.words.querySelector(".sy-why").innerHTML = `<p class="zy-on">再想一想。想不起來，可以<button type="button" class="sy-look">翻回去看故事</button></p>`;
+          v.words.querySelector(".sy-look").onclick = () => ((v.back = v.i), go(0, -1));
+        }
+      };
+      const sure = L.Sure ? L.Sure.wire(btns, { list: v.words.querySelector(".sy-opts"), cls: "is-story", keep: true, commit: answer, speak: (i) => (hush(), zh(btns[i].dataset.say)) }) : null;
+      if (!sure) btns.forEach((b, i) => (b.onclick = () => answer(i, b)));
       talkSoon();
     }
     function endView() {

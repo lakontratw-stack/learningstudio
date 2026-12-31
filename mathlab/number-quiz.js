@@ -39,7 +39,7 @@ export const numberQuizFactories={
       multi('選出所有可行分法',`有 ${n} 個圓點。每群放幾個才會剛好分完？請選出所有可行選項。`,options,valid,`${join(valid)} 都能整除 ${n}。`),
       number('補上配對因數',`${g} × □ ＝ ${total}，□ 裡應填幾？`,size,`${total} ÷ ${g} ＝ ${size}。`),
       number('找漏掉的因數',`${n} 的因數已列出 ${join(all.filter(d=>d!==missing))}，還少哪一個？`,missing,`完整的因數有 ${join(all)}。`)
-    ];
+    ].map(q=>({...q,d:{i,g,size,total,n,all,missing,remainder,options,valid}}));
   },
   'common-factors'(i){
     const [a,b]=pairs[i], fa=factors(a),fb=factors(b),common=fa.filter(n=>b%n===0),greatest=common.at(-1);
@@ -51,7 +51,7 @@ export const numberQuizFactories={
       choice('選可行的分組數',`有 ${a} 顆草莓和 ${b} 顆葡萄。分給幾人，兩種水果都能平分？`,`${greatest} 人`,invalid.map(n=>`${n} 人`),`${a} 和 ${b} 都能被 ${greatest} 整除。`),
       number('找最大公因數',`${a} 和 ${b} 的公因數有 ${join(common)}。最大的是幾？`,greatest,`比較共同因數，最大的是 ${greatest}。`),
       {kind:'把分組結果說清楚',prompt:`${a} 顆草莓和 ${b} 顆葡萄平分給 ${greatest} 人，每人各得到幾顆？`,fields:['草莓（顆）','葡萄（顆）'],answer:[a/greatest,b/greatest],solution:`兩種水果各除以 ${greatest}，每人得到 ${a/greatest} 顆草莓和 ${b/greatest} 顆葡萄。`}
-    ];
+    ].map(q=>({...q,d:{i,a,b,fa,fb,common,greatest,bag,invalid}}));
   },
   'common-multiples'(i){
     const [a,b]=jumps[i], common=range(a*b).find(n=>n%a===0&&n%b===0),end=2*common;
@@ -62,7 +62,7 @@ export const numberQuizFactories={
       number('找第一次共同落點',`從 0 出發，每次分別跳 ${a} 格和 ${b} 格。離開 0 後，第一次都踩到哪個數？`,common,`第一個正的共同落點是 ${common}。`),
       number('找下一個共同落點',`每次跳 ${a} 格和每次跳 ${b} 格的人都踩到 ${common}。下一個共同落點在哪裡？`,end,`再經過 ${common} 格，兩人會在 ${end} 再次踩到同一個數。`),
       number('生活週期題',`兩盞燈現在同時亮起。一盞每 ${a} 秒亮一次，另一盞每 ${b} 秒亮一次。幾秒後第一次再同時亮起？`,common,`${a} 和 ${b} 的最小公倍數是 ${common}，所以是 ${common} 秒。`)
-    ];
+    ].map(q=>({...q,d:{i,a,b,common,end,options}}));
   }
 };
 

@@ -26,7 +26,7 @@ function angles(s){
       protractor(n===90?50:n,correctTool),'從另一側的 0° 開始讀',['把量角器中心對準頂點','讓 0° 線和金色邊重合'],'從和金色邊重合的 0° 開始，沿同一圈刻度讀。'),
     choice('角的分類','這個角屬於哪一類？',protractor(classify,null,106+s%11),angleKind(classify),
       ['銳角','直角','鈍角'].filter(k=>k!==angleKind(classify)),'把開口和直角比較，就能判斷角的類型。')
-  ];
+  ].map(q=>({...q,d:{s,n,other,classify}}));
 }
 
 function triangles(s){
@@ -52,7 +52,7 @@ function triangles(s){
         {validate:i=>triangleInfo(trianglePreset(examples[order[i]],s)).kind===target})),
     choice('兩種分類','這個三角形有兩邊等長，也有一個直角。應該怎麼說？',triangleGraphic(trianglePreset('both',s),'angles'),
       '它同時是等腰三角形和直角三角形',['只能叫等腰三角形','只能叫直角三角形'],'看邊和看角是兩種不同的分類方法。')
-  ].map((q,i)=>i===2?{...q,diagram:triangleGraphic(iso)}:q);
+  ].map((q,i)=>i===2?{...q,diagram:triangleGraphic(iso)}:q).map(q=>({...q,d:{s,side,corner,iso,sideAnswer,angleAnswer,target,examples,goal,order}}));
 }
 
 const equalAreaPairs=[[3,4,2,6],[2,4,1,8],[2,5,1,10],[2,6,1,12],[3,8,4,6],[3,3,1,9],[2,8,4,4],[2,9,3,6],[2,10,4,5],[2,12,4,6]];
@@ -77,7 +77,7 @@ function areas(s){
       pad(set=>toggles(72,set,12,'方格'),true,set=>set.size===target&&validGrid(set))),
     choice('辨認面積與周長',perimeter?`要沿著${activity}圍一圈，需要知道什麼？`:`要鋪滿${activity}的地面，需要知道什麼？`,
       gridGraphic(cells,perimeter),perimeter?'周長':'面積',[perimeter?'面積':'周長'],'周長量外圍一圈，面積量內部占的大小。')
-  ];
+  ].map(q=>({...q,d:{s,count,width,cells,target,a,b,c,d,first,second,activity,perimeter,p}}));
 }
 
 function estimates(s){
@@ -96,7 +96,7 @@ function estimates(s){
       `看十位，或用相鄰整百的中點 ${b.mid} 判斷。`),
     numeric('生活估算',`一本書 ${price} 元。先把單價四捨五入到百位，再估算買兩本要多少元？`,'',2*f,
       `${price} 元約是 ${f} 元，${f} × 2 ＝ ${2*f} 元。`,'元')
-  ];
+  ].map(q=>({...q,d:{s,n,m,big,price,r,b,t,f}}));
 }
 
 function charts(s){
@@ -114,7 +114,7 @@ function charts(s){
     choice('讀折線趨勢','哪兩天之間氣溫下降最多？',chartGraphic(weather,weatherValues,'line'),periods[best],
       periods.filter((_,k)=>k!==best),'比較相鄰兩個觀測點的下降量。'),
     task('補折線圖',`把${weather.labels[j]}的點調到 ${weatherValues[j]}°C。`,'找對日期，再從縱軸找對高度。',item(weather,j,'line'))
-  ];
+  ].map(q=>({...q,d:{s,fruit,weather,fruitValues,weatherValues,i,j,drops,periods,best}}));
 }
 
 export const grade4Generators={

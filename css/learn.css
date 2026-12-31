@@ -246,6 +246,8 @@ html.pad-side body:has(> .rd-dock:not([hidden])) .footer {
     right: calc(12px + env(safe-area-inset-right));
     bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
   }
+}
+@media (max-width: 1160px) {
   .rd-dock.in-math button span {
     position: absolute;
     width: 1px;

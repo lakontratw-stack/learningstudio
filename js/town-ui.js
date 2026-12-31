@@ -240,6 +240,18 @@
     });
   };
 
+  // ---------- 紙夥伴（js/pal-ui.js）：選過的孩子，他會跟在說說旁邊 ----------
+  const PET = 118; // 離說說幾單位
+  function petWho() {
+    if (!L.Pal || !L.PalUI || !L.PalUI.fig) return null;
+    const q = L.Pal.look(d.state(), d.sid);
+    return q.pal ? { k: q.pal.k, c: q.pal.c, s: Math.min(q.step, q.seen || q.step), name: L.PalUI.nameOf(q.pal) } : null;
+  }
+  function petHTML() {
+    const q = petWho();
+    return q ? `<button type="button" class="tn-pal" aria-label="${d.E(q.name)}">${L.PalUI.fig(q, q.s, { live: 1, frame: "foot", solid: Boolean(L.Look && L.Look.get(d.sid) === "3d") })}</button>` : "";
+  }
+
   // ---------- 整頁 ----------
   function page(root, deps, focus) {
     d = deps;
@@ -266,7 +278,7 @@
     root.innerHTML =
       `<section class="tn sky-${phase}${phase === "night" ? " is-night" : ""}" aria-label="${d.E(d.name)}的小鎮"><svg class="tn-defs" width="0" height="0" aria-hidden="true"><defs>${DEFS}</defs></svg>` +
       `<div class="tn-sky">${farHTML(Math.round(total * 0.36 + 2600))}${lightHTML(now, st)}</div>` +
-      `<div class="tn-view" tabindex="-1"><div class="tn-world">${places.map((q) => placeHTML(q, st, o)).join("")}${trainHTML(st.extras.cars)}<div class="tn-buddy" aria-hidden="true"><i>${L.Art.mascot("hello")}</i>${WX() ? `<svg class="tn-umbs" viewBox="-4 -10 150 130">${WX().UMB}</svg>` : ""}</div></div></div>` +
+      `<div class="tn-view" tabindex="-1"><div class="tn-world">${places.map((q) => placeHTML(q, st, o)).join("")}${trainHTML(st.extras.cars)}<div class="tn-buddy" aria-hidden="true"><i>${L.Art.mascot("hello")}</i>${WX() ? `<svg class="tn-umbs" viewBox="-4 -10 150 130">${WX().UMB}</svg>` : ""}</div>${petHTML()}</div></div>` +
       `<header class="tn-head">${d.tot ? `<a class="tt-home" href="#home" aria-label="回到大圖首頁">${d.icon("back")}</a>` : ""}<div><h1 tabindex="-1">${d.E(d.name)}的小鎮</h1><p class="tn-count"></p></div>${L.TownSky && L.TownSky.flyButton ? L.TownSky.flyButton() : ""}${WX() ? WX().chip({ tot: d.tot }) : ""}${L.TownGlass && L.Town3D && L.Town3D.can() ? L.TownGlass.button(d.tot) : ""}</header>` +
       `<button type="button" class="tn-go is-left" aria-label="往左走">${d.icon("back")}</button><button type="button" class="tn-go is-right" aria-label="往右走">${d.icon("arrow")}</button>` +
       `<nav class="tn-map" aria-label="小鎮的每一區">${places.map((q) => `<button type="button" data-to="${q.id}"><b>${q.g ? "一二三四五六"[q.g - 1] : d.icon("home")}</b><small>${q.g ? `<i></i>` : "廣場"}</small></button>`).join("")}</nav>` +
@@ -276,6 +288,7 @@
       world = root.querySelector(".tn-world"),
       far = root.querySelector(".tn-far"),
       buddy = root.querySelector(".tn-buddy"),
+      pet = root.querySelector(".tn-pal"), // 紙夥伴（選過的孩子才有）
       panel = root.querySelector(".tn-panel"),
       map = Array.from(root.querySelectorAll(".tn-map button"));
     let k = 1; // 一單位是幾個像素
@@ -297,6 +310,8 @@
             enter: (T, B) => {
               B.set(mood);
               B.stand(at, T.lib.depth(footing), true);
+              const F0 = T.friend(L, petWho());
+              if (F0) F0.stand(at + aside * PET, T.lib.depth(footing) + 8, true, aside);
             },
             after: () => ringAt(),
           })
@@ -414,6 +429,7 @@
     }
 
     let at = 0,
+      aside = -1, // 紙夥伴在說說的哪一邊
       footing = 832,
       mood = "hello"; // 說說站在哪裡、什麼表情
 
@@ -492,9 +508,21 @@
     map.forEach((b) => (b.onclick = () => { shut(); sfx("tap"); const q = places.find((v) => v.id === b.dataset.to); look2(q.x0 + Math.min(q.width / 2, view.clientWidth / k / 2 - 20 + 0)); }));
 
     // ---------- 說說 ----------
-    function stand(x, y = 832, quick) {
+    // side：紙夥伴站在說說的哪一邊（-1 左邊、1 右邊），不要擋住說說旁邊那樣東西
+    function stand(x, y = 832, quick, side = -1) {
       footing = y;
-      if (solid()) (solid().guide().stand(x, solid().lib.depth(y), quick || still()), G.wake(1800));
+      aside = side;
+      if (solid()) {
+        solid().guide().stand(x, solid().lib.depth(y), quick || still());
+        if (pet && solid().pal) solid().pal.stand(x + side * PET, solid().lib.depth(y) + 8, quick || still(), side);
+        G.wake(1800);
+      }
+      if (pet) {
+        pet.style.left = n1((x + side * PET) * k) + "px";
+        pet.style.bottom = n1((H - y - 6) * k) + "px";
+        pet.firstElementChild.setAttribute("az", side < 0 ? -0.62 : 0.62); // 看著說說那一邊
+        if (!quick && !still()) pet.firstElementChild.play("walk", { ms: 900, wait: 120 });
+      }
       buddy.style.left = n1(x * k) + "px";
       buddy.style.bottom = n1((H - y) * k) + "px";
       buddy.classList.toggle("is-back", x < at);
@@ -504,6 +532,19 @@
         buddy.classList.add("is-hop");
       }
       at = x;
+    }
+    // 摸摸他：跳一下；接著再摸，就去看他長得多大了
+    if (pet) {
+      let last = 0;
+      pet.onclick = () => {
+        const t = performance.now(),
+          p = solid() && solid().pal;
+        if (t - last < 2600) return d.go("pal");
+        last = t;
+        sfx("boing");
+        if (p) (p.play("hop"), p.play("wag"), G.wake(1600));
+        else (pet.firstElementChild.play("hop"), pet.firstElementChild.play("wag"));
+      };
     }
     const face = (how) => {
       mood = how;
@@ -526,7 +567,8 @@
         w = D.WHERE.get(id),
         // 立體的有前後：站在後面那一排，會被前面那一排擋住臉，所以站在最前面。卡片開在下面會蓋住前面，才站到後面去
         back = w.y > 505 && w.y < 832 && (!G || (card && !room()));
-      stand(X - 132 < 70 ? X + 132 : X - 132, back ? w.y + 20 : 832, quick);
+      const right = X - 132 < 70;
+      stand(right ? X + 132 : X - 132, back ? w.y + 20 : 832, quick, right ? 1 : -1);
     };
     new ResizeObserver(redo).observe(view);
 
@@ -634,36 +676,38 @@
       slot.querySelector(".tn-hear").onclick = () => d.zh(`${q.text}……${q.opts.map((x) => x.text).join("，")}`);
       const bs = Array.from(slot.querySelectorAll(".tn-opt")),
         why = slot.querySelector(".tn-why");
-      bs.forEach((b, i) => {
-        b.onclick = () => {
-          const ok = q.opts[i].ok;
-          if (!ok) {
-            first = false;
-            b.classList.add("is-no");
-            b.disabled = true;
-            sfx("wrong");
-            face("think");
-            why.hidden = false;
-            why.textContent = "不是這個，再想一想。";
-            return;
-          }
-          bs.forEach((v) => (v.disabled = true));
-          b.classList.add("is-yes");
-          sfx("right", first ? 3 : 1);
-          const res = d.mutate((s) => (L.Profiles && L.Profiles.markActive(s, d.sid), W.answer(s, d.sid, id, q.k, first, now)));
+      // 一、二年級：先選（念給他聽），再確定（js/sure.js）
+      const answer = (i, b) => {
+        const ok = q.opts[i].ok;
+        if (!ok) {
+          first = false;
+          b.classList.add("is-no");
+          b.disabled = true;
+          sfx("wrong");
+          face("think");
           why.hidden = false;
-          why.innerHTML = `<b>${first ? "答對了！" : "對，就是這個。"}</b>${L.Units.zyPlain(q.why, d.E)}${res.bloom ? "<span>旁邊開了一朵花。</span>" : first ? "" : "<span>這一題明天再考你一次。</span>"}`;
-          face(first ? "cheer" : "proud");
-          st = look(now, hold, wish);
-          redraw(id);
-          if (first) play(id);
-          counts();
-          slot.append(el(`<div class="tn-acts"><button type="button" class="tn-b" data-ok>好</button></div>`));
-          const okb = slot.querySelector("[data-ok]");
-          okb.onclick = () => (sfx("tap"), shut());
-          okb.focus({ preventScroll: true });
-        };
-      });
+          why.textContent = "不是這個，再想一想。";
+          return;
+        }
+        if (sure) sure.off();
+        bs.forEach((v) => (v.disabled = true));
+        b.classList.add("is-yes");
+        sfx("right", first ? 3 : 1);
+        const res = d.mutate((s) => (L.Profiles && L.Profiles.markActive(s, d.sid), W.answer(s, d.sid, id, q.k, first, now)));
+        why.hidden = false;
+        why.innerHTML = `<b>${first ? "答對了！" : "對，就是這個。"}</b>${L.Units.zyPlain(q.why, d.E)}${res.bloom ? "<span>旁邊開了一朵花。</span>" : first ? "" : "<span>這一題明天再考你一次。</span>"}`;
+        face(first ? "cheer" : "proud");
+        st = look(now, hold, wish);
+        redraw(id);
+        if (first) play(id);
+        counts();
+        slot.append(el(`<div class="tn-acts"><button type="button" class="tn-b" data-ok>好</button></div>`));
+        const okb = slot.querySelector("[data-ok]");
+        okb.onclick = () => (sfx("tap"), shut());
+        okb.focus({ preventScroll: true });
+      };
+      const sure = L.Sure ? L.Sure.wire(bs, { list: slot.querySelector("ul"), cls: "is-town", keep: true, commit: answer, say: (i) => q.opts[i].text.replace(/\{[^}]*\}/g, "") }) : null;
+      if (!sure) bs.forEach((b, i) => (b.onclick = () => answer(i, b)));
     }
     // 重畫一樣東西（醒來了、多了一朵花、蓋好了）
     function redraw(id) {
@@ -767,6 +811,12 @@
       return ok;
     }
     knock.n = 0;
+    // 慢的電腦：東西還在一樣一樣擺出來。等這一樣站好了再敲，不然會敲到空的
+    async function placed(id) {
+      const t0 = performance.now(),
+        up = () => { const q = solid().things && solid().things.get(id); return !solid().things || (q && !q.pop); };
+      while (on() && solid() && !up() && performance.now() - t0 < 12000) (G.wake(300), await wait(80));
+    }
     // 畫面下面那一塊是暗的嗎（字要用白的）：剛畫完馬上看
     const darkBelow = () => {
       if (!solid()) return false;
@@ -797,6 +847,7 @@
         beside(id);
         face("curious");
         await wait(quick ? 0 : 380);
+        if (solid()) await placed(id);
         if (!on()) return;
         open = await knock(id);
         if (!on()) return;

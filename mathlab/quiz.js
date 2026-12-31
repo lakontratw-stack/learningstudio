@@ -39,4 +39,5 @@ function grade(i){const q=questions[i],nEl=$(`answer-${i}-n`),dEl=$(`answer-${i}
 function updateScore(){const checked=results.filter(v=>v!==null).length,correct=results.filter(v=>v===true).length;$('score').textContent=checked?`已檢查 ${checked} / 6 題 · 答對 ${correct} 題${correct===6?'，全部答對了！':''}`:'準備好了嗎？從第 1 題開始吧！';}
 $('check-all').onclick=()=>questions.forEach((_,i)=>grade(i));
 $('new-set').onclick=()=>newSet();
+globalThis.QUIZ=()=>questions; // 這一組題目，給「先想一小步」用（../js/steps.js）
 newSet();

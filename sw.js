@@ -1,7 +1,7 @@
 // 此檔由 tools/build.cjs 產生，請勿手動修改。改了程式或內容後，執行 node tools/build.cjs。
 // 離線快取：安裝時一次存下這個版本的所有檔案；有新版本時先存好等著，頁面說可以了才換上（剛打開、還沒開始用的時候，或是按「立即更新」）。
 "use strict";
-const VERSION = "1.0.0-2371355a9c";
+const VERSION = "1.0.0-4d58ef7c1c";
 // 快取名稱帶上 App 的網址範圍：同一個網站放了兩份 App（例如 /app/ 與 /staging/）時，互不刪除對方的快取。
 const PREFIX = "learning-studio:" + self.registration.scope + ":";
 const CACHE = PREFIX + VERSION;
@@ -40,6 +40,7 @@ const PRECACHE = [
   "./css/look.css",
   "./css/cloud.css",
   "./css/unit-bench.css",
+  "./css/more.css",
   "./js/trial.js",
   "./js/brand.js",
   "./js/validator.js",
@@ -192,6 +193,7 @@ const PRECACHE = [
   "./js/shop-work-ui.js",
   "./js/field.js",
   "./js/field-ui.js",
+  "./js/more.js",
   "./js/merge.js",
   "./js/sync.js",
   "./js/cloud-config.js",
@@ -217,6 +219,7 @@ const PRECACHE = [
   "./css/lab-bench.css",
   "./css/mathlab-skin.css",
   "./css/mathplus.css",
+  "./css/steps.css",
   "./fonts/studio-chalk.woff2",
   "./js/lab-bench-pages.js",
   "./js/lab-bench.js",
@@ -237,6 +240,10 @@ const PRECACHE = [
   "./js/lab3d/pics/u6.webp",
   "./js/lab3d/room.webp",
   "./js/lab3d/seal.webp",
+  "./js/lab3d/st-flag.webp",
+  "./js/lab3d/st-say.webp",
+  "./js/lab3d/st-stones.webp",
+  "./js/lab3d/st-water.webp",
   "./js/lab3d/stamp.webp",
   "./js/math-room/tall-air.webp",
   "./js/math-room/tall-e.webp",
@@ -279,6 +286,8 @@ const PRECACHE = [
   "./js/mathplus/quiz.html",
   "./js/mathplus/solids.js",
   "./js/mathplus/start.js",
+  "./js/steps.js",
+  "./js/steps/all.js",
   "./mathlab/LICENSE.txt",
   "./mathlab/app.js",
   "./mathlab/area-quiz.html",
@@ -413,6 +422,9 @@ const PRECACHE = [
   "./js/shishuo/08.js",
   "./js/shishuo/09.js",
   "./js/shishuo/10.js",
+  "./js/music/all.js",
+  "./js/music/piano.mp3",
+  "./js/music/drum.mp3",
   "./js/world3d.js",
   "./js/solid-pics.js",
   "./js/town-ao.js",

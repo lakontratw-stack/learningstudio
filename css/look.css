@@ -433,3 +433,6 @@ button.lk-pick b {
 @media (prefers-reduced-motion: reduce) {
   :root[data-look="3d"] body * { transition-duration: 0ms; }
 }
+
+/* 試用的那一條是深色的：象牙色的鍵上面，字要換成深的（2026-12-30） */
+[data-look="3d"] .trial-bar .button:not(#trial-next) { color: var(--ink); }

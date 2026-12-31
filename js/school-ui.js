@@ -2,7 +2,7 @@
   "use strict";
   const L = (g.LS = g.LS || {});
   // 課程頁最上面：一棟切開來的學校（2026-12-23）
-  // 五間房間就是五個地方：國小教室、寫字、立體故事書、說說的小鎮、出門任務。房間裡畫的是孩子自己的東西：
+  // 每間房間就是一個地方：國小教室、寫字、立體故事書、說說的小鎮、出門任務、音樂教室。房間裡畫的是孩子自己的東西：
   // 黑板上是他這一年級的功課表、書架上有顏色的是讀過的書、門口掛著今天的任務、鐘是現在幾點。
   const A = L.TownArt;
   const { C, INK, PAPER, p, r, c, e, t, m, pic, kid, range } = A;
@@ -82,13 +82,34 @@
     );
   }
 
+  // 音樂教室（最下面一整層）：中間是會自己彈的鋼琴，紙捲上的洞打到他會的地方；左邊地毯上是空靈鼓；右邊架子上一捲就是一首歌，會了的有顏色
+  function musicRoom(o) {
+    const x0 = 414, y0 = 78, W = 330, kw = (W - 24) / 17;
+    const keys = range(17).map((i) => r(x0 + 12 + i * kw, 196, kw, 32, PAPER, 2, 'stroke-width="3"')).join("") + range(16).filter((i) => ![2, 6, 9, 13].includes(i)).map((i) => r(x0 + 12 + (i + 1) * kw - 5.6, 196, 11.2, 19, INK, 1.5, 'stroke="none"')).join("");
+    const holes = o.tune.map(([a, h, on]) => `<rect x="${n1(x0 + 62 + a * 188)}" y="${n1(160 - h * 48)}" width="14" height="8.5" rx="4.2" ${on ? `fill="#2c2017" stroke="#2c2017"` : `fill="#fffaf0" stroke="#a07f48"`} stroke-width="2"/>`).join("");
+    const drum = e(214, 268, 74, 21, "#1f4f57") + e(214, 259, 74, 23, "#2f6f79") + [90, 40, 140, 0, 180, 320, 220, 270].map((d) => { const t = (d * Math.PI) / 180; return e(n1(214 + Math.cos(t) * 48), n1(259 + Math.sin(t) * 14.5), 12.5, 4.6, "#5a98a2", 'stroke-width="3"'); }).join("") + e(214, 259, 15, 5, "#5a98a2", 'stroke-width="3"');
+    const note = (x, y, k, f) => m("swing", x, y, `<path d="M${x} ${y}V${y + 34}M${x} ${y}q12 3 13 15" stroke-width="5" fill="none"/><ellipse cx="${x - 7}" cy="${y + 36}" rx="8.5" ry="6.500" fill="${f}" transform="rotate(-18 ${x - 7} ${y + 36})"/>`, k);
+    const colors = ["#e4572e", "#f7c93c", "#58a657", "#3d86b4", "#8a5fa8", "#d98a94"];
+    const shelf = r(858, 62, 262, 202, "#b98354", 8) + range(3).map((j) => r(870, 74 + j * 63, 238, 54, "#8a5a3a", 0, 'stroke="none"') + range(8).map((i) => { const k = j * 8 + i, on = k < o.can, x = 877 + i * 28.6, y = 90 + j * 63; return r(x, y, 23, 38, on ? colors[k % 6] : "#fbf1d6", 5, on ? 'stroke-width="3"' : 'stroke="#c9b083" stroke-width="2.5"') + (on ? r(x + 4, y + 13, 15, 12, PAPER, 2, 'stroke="none"') : ""); }).join("") + p(`M864 ${128 + j * 63}H1114`, "", 'stroke-width="6"')).join("");
+    return room(
+      1146,
+      r(-400, 206, 2000, 56, "rgba(16,48,44,.09)", 0, 'stroke="none"') + floor(1146) +
+        e(214, 282, 176, 17, "#a9d0e4") + e(214, 280, 138, 11, "#d3e8f2", 'stroke="none"') + m("hop", 214, 262, `<g transform="translate(0 262)">${kid(214, C.leaf, "", { s: 0.9 })}</g>`, 1) + drum +
+        m("nod", 262, 250, p("M298 214L250 252", "", 'stroke-width="7.500"') + p("M298 214L250 252", "", 'stroke="#e0a765" stroke-width="3"') + c(249, 252, 8, C.red)) + m("nod", 168, 250, p("M130 216L176 252", "", 'stroke-width="7.500"') + p("M130 216L176 252", "", 'stroke="#e0a765" stroke-width="3"') + c(178, 252, 8, C.sun), 1) +
+        // 鋼琴
+        r(360, 262, 446, 40, "#d9a25e") + p("M360 278H806", "", 'stroke-width="3"') + p(`M${x0 + 20} 232V262M${x0 + W - 20} 232V262`, "", 'stroke-width="14"') + r(x0 + 26, 218, W - 52, 40, "#0f322d", 0) + r(x0, y0, W, 112, "#17443e", 8) + r(x0 - 11, y0 - 13, W + 22, 19, "#235e55", 5) + r(x0 + 48, y0 + 12, 234, 84, "#f3e6c4", 3) + holes + r(x0 + 48, y0 + 88, 234, 9, C.sun, 0, 'stroke-width="3"') + r(x0 - 9, 190, W + 18, 46, "#17443e", 6) + keys + p(`M${x0 + 2} 193H${x0 + W - 2}`, "", 'stroke="#c0392b" stroke-width="4"') +
+        note(372, 92, 0, C.red) + note(338, 140, 1, C.sun) + note(836, 96, 2, C.sky) +
+        m("hop", 784, 262, `<g transform="translate(0 262)">${kid(784, C.plum, "", { s: 0.9, long: 1 })}</g>`, 2) + pic("open-book", 784, 236, 40) + shelf,
+    );
+  }
+
   // ---------- 屋頂上的鐘樓 ----------
   function tower(now) {
     const h = ((now.getHours() % 12) + now.getMinutes() / 60) * 30,
       k = now.getMinutes() * 6;
     return `<svg class="sch-tower tn" viewBox="0 0 300 206" aria-hidden="true"><g class="tn-item">${m("swing", 0, 0, "")}${p("M150 58V6") + p("M150 8q18 -9 32 0t30 0v30q-14 9 -30 0t-32 0Z", C.sun)}${p("M52 112L150 44L248 112Z", "#d2522e")}${r(74, 112, 152, 100, "#fbe6a2")}${c(150, 158, 37, PAPER)}${range(12).map((i) => p("M150 126v5", "", `transform="rotate(${i * 30} 150 158)" stroke-width="4"`)).join("")}<path d="M150 158V139" transform="rotate(${n1(h)} 150 158)" stroke-width="7"/><path d="M150 158V132" transform="rotate(${k} 150 158)" stroke-width="4.5"/>${c(150, 158, 4, C.brick)}</g></svg>`;
   }
-  // o：{ E, now, table（五天的科目）, line（國小教室接下來）, word, wrote, books（十八本的顏色，沒讀過的是空的）, book（立體書的圖）, read, town, built, pic, pages }
+  // o：{ E, now, table（五天的科目）, line（國小教室接下來）, word, wrote, books（十八本的顏色，沒讀過的是空的）, book（立體書的圖）, read, town, built, pic, pages, tune（紙捲上的洞：[左右 0–1, 高低 0–1, 會了沒]）, can（會幾首）, played }
   function html(o) {
     const E = o.E;
     const list = [
@@ -97,6 +118,7 @@
       o.book ? ["story", "立體故事書", o.read, storyRoom(o)] : null,
       o.town ? ["town", "說說的小鎮", o.built, townRoom(o)] : null,
       o.pages ? ["field", "出門任務", o.pages, fieldRoom(o)] : null,
+      o.tune ? ["music", "音樂教室", o.played, musicRoom(o)] : null,
     ].filter(Boolean);
     return `<section class="sch" aria-label="學校"><div class="sch-house"><div class="sch-roof" aria-hidden="true">${tower(o.now)}</div><nav class="sch-rooms" aria-label="內建的內容">${list.map(([id, name, line, art]) => `<a class="sch-room is-${id}" href="#${id}">${art}<span class="sch-sign"><b>${name}</b><small>${E(line)}</small></span></a>`).join("")}</nav></div></section>`;
   }

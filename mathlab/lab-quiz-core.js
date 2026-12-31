@@ -41,7 +41,7 @@ function fractions() {
     visual('合併色塊','選出通分後把兩段色塊接起來的圖。',bars,stripOption(common,addition),[stripOption(common,colors(first,green)),stripOption(common,colors(first-second,green))],`${first}/${common} ＋ ${second}/${common} ＝ ${first+second}/${common}。`),
     visual('拿掉色塊','從第一條的塗色長度拿掉第二條的塗色長度，哪張圖是剩下的部分？',bars,stripOption(common,colors(first-second,green)),[stripOption(common,colors(first,green)),stripOption(common,addition)],`${first}/${common} − ${second}/${common} ＝ ${first-second}/${common}。`),
     visual('找出錯誤','要把這兩段加起來，哪個做法有問題？',bars,'直接把不同大小的原始格子當成同一種格子來數。',['先用同樣大小的格子重新切分。','通分前後，保持兩段塗色的長度。'],'要先統一每格的大小，才能合併格數。')
-  ];
+  ].map(q=>({...q,d:{a,b,c,d,common,first,second,bars,addition}}));
 }
 
 const mirrorAxis = x => line(x,12,x,139,'#527f9b',dash);
@@ -80,7 +80,7 @@ function symmetry() {
       positions.map((x,i)=>line(x,46,x,105,ink)+text(x,124,marks[i])).join('')+mirrorAxis(220)+line(moved,12,moved,139,'#527f9b')),
 
       kept===1?'只有甲':'甲和乙',[kept===1?'甲和乙':'只有甲','甲、乙和丙'],'移動後，只有實線左邊的筆畫會反射。')
-  ];
+  ].map(q=>({...q,d:{axisX,dx,y,original,reflection,motif,rotation,mirrorDiagram,direction,arrowLeft,correctArrow,target,start,marks,positions,kept,moved}}));
 }
 
 const cellSize = (rows,cols) => Math.min(19,240/cols,104/rows);
@@ -109,7 +109,7 @@ function arithmetic() {
     control('移動切線',`把每排 ${cols} 格切成左邊 ${cut} 格、右邊 ${cols-cut} 格。`,`在每排第 ${cut} 格後面切開，就能得到指定的兩塊。`,{type:'range',label:'左邊格數',min:1,max:cols-1,step:1,start:1,answer:cut,fromX:x=>cols/2+(x-150)/cellSize(rows,cols),draw:value=>grid(rows,cols,value)}),
     visual('先補大再扣掉',`原本每排有 ${cols} 格，現在在右邊加上 ${extra} 格，變成每排 ${cols+extra} 格。看圖，要去掉哪一部分，才能變回每排 ${cols} 格？`,grid(rows,cols+extra,cols,true),`右邊有斜線的 ${rows} × ${extra} 格`,[`左邊綠色的 ${rows} × ${cols} 格`,`只有右邊第一排的 ${extra} 格`],'每一排補上的格數都要扣掉。'),
     visual('平均後的樣子','哪一組搬運結果三柱一樣高，而且積木總數和原來一樣？',stacks(values),stacks([average,average,average]),[stacks([average+1,average+1,average+1]),stacks([average-1,average,average+1])],'平均分配同時要符合兩個條件：三柱一樣高，而且總數不變。')
-  ];
+  ].map(q=>({...q,d:{rows,cols,cut,extra,average,values}}));
 }
 
 function area() {
@@ -143,7 +143,7 @@ function area() {
     visual('比較底和高','看上面的平行四邊形。下面哪一個圖形的底跟它一樣長，高也跟它一樣？',parallelogram(s),parallelogram(s+23),[parallelogram(s+23,160,68),parallelogram(s+23,125,45)],`找底是 ${base} cm、高是 ${height} cm 的圖。兩個圖形可以斜得不一樣。`),
     numeric('兩片三角形','黃色和綠色是相同的三角形。原來一片的面積是多少？',tri,base*height/2,`兩片拼成底 ${base} cm、高 ${height} cm 的平行四邊形。一片是 ${base} × ${height} ÷ 2 ＝ ${base*height/2}。`,'平方公分'),
     visual('兩片梯形','把兩片梯形拼在一起後，最上面那條長邊是由哪兩段接起來的？',trap,'梯形的長底 ＋ 梯形的短底',['梯形的長底 ＋ 梯形的長底','梯形的長底 ＋ 梯形的高'],`最上面左邊是綠色梯形的短底，右邊是黃色梯形的長底，合起來是 ${top} ＋ ${base} ＝ ${top+base} cm。`)
-  ];
+  ].map(q=>({...q,d:{base,height,top,s,slope,heightFigure,cutFigure,tri,shortWidth,longWidth,trap}}));
 }
 
 const solidNames = {prism:'角柱',pyramid:'角錐',cylinder:'圓柱',cone:'圓錐'};

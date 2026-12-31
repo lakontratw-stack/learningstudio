@@ -159,6 +159,7 @@ main > .page-head:has(+ .sch) {
 .sch-room.is-story { --w: #fbe6a2; grid-column: span 5; }
 .sch-room.is-town { --w: #cfe6f2; }
 .sch-room.is-field { --w: #efdcf2; grid-column: span 3; }
+.sch-room.is-music { --w: #f6cbb0; grid-column: 1 / -1; }
 .sch-in.tn {
   position: absolute;
   inset: 0;
@@ -312,7 +313,7 @@ main > .page-head:has(+ .sch) {
 @media (max-width: 1023px) {
   .sch-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sch-room, .sch-room.is-write, .sch-room.is-story, .sch-room.is-field { grid-column: auto; height: 268px; }
-  .sch-room.is-unit { grid-column: 1 / -1; }
+  .sch-room:is(.is-unit, .is-music) { grid-column: 1 / -1; }
 }
 @media (max-width: 619px) {
   .sch-rooms { grid-template-columns: minmax(0, 1fr); }

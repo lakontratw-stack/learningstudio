@@ -14,7 +14,6 @@ const grade4 = Boolean(grade4Generators[quiz]);
 const selections = new WeakMap();
 let questions = [];
 let results = [];
-let submitted = false;
 
 function diagram(content) {
   return `<div class="question-visual lab-quiz-visual">${content}</div>`;
@@ -48,13 +47,12 @@ function rangeMarkup(config) {
 function buildSet() {
   questions=generate();
   results=questions.map(()=>null);
-  submitted=false;
   questionsElement.innerHTML=questions.map((q,i)=>`<article class="question">
     <div class="question-top"><span class="question-number">0${i+1}</span><span class="question-kind">${q.kind}</span></div>
     <h2>第 ${i+1} 題</h2><p class="question-prompt">${q.prompt}</p>
     ${q.diagram?diagram(q.diagram):''}
     <form novalidate>${q.view?rangeMarkup(q.view):''}${inputMarkup(q,i)}
-      <button class="check-answer" type="submit" hidden>檢查答案</button>
+      <button class="check-answer" type="submit"${grade4?' hidden':''}>檢查答案</button>
       <p class="feedback" role="status"></p>
     </form>
     ${grade4?`<div class="grade3-control-buttons grade4-quiz-actions"><button type="button" data-check>檢查這題</button><button type="button" data-reset>重做</button><button type="button" data-renew>換一題</button></div>`:''}
@@ -92,7 +90,10 @@ function bindQuestion(q,index) {
   form.onsubmit=event=>{
     event.preventDefault();
     if (grade4) showResult(index);
-    else if (submitted) grade(index);
+    else {
+      grade(index);
+      card.querySelector('.solution').hidden=results[index]===null;
+    }
   };
   const range=form.querySelector('input[type="range"]');
   const config=q.view ?? q.interaction;
@@ -260,15 +261,14 @@ function showResult(index){
 }
 document.getElementById('new-set').onclick=buildSet;
 document.getElementById('check-all').onclick=()=>{
-  submitted=true;
   questions.forEach((_,index)=>{
     if(grade4){showResult(index);return;}
     grade(index);
     const card=questionsElement.children[index];
     const solution=card.querySelector('.solution');
-    card.querySelector('.check-answer').hidden=false;
     solution.hidden=false;
     solution.open=true;
   });
 };
+globalThis.QUIZ=()=>questions; // 這一組題目，給「先想一小步」用（../js/steps.js）
 buildSet();

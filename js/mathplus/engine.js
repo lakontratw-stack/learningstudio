@@ -265,7 +265,7 @@
     let qs = [], ops = [];
     const tell = () => {
       const cards = Array.from(box.children), done = cards.filter((x) => x.matches(".correct,.incorrect")).length, right = cards.filter((x) => x.matches(".correct")).length;
-      score.textContent = !done ? "準備好了嗎？從第 1 題開始吧！" : done < qs.length ? `已經檢查 ${done} 題，答對 ${right} 題。` : right === qs.length ? "全部答對，太棒了！" : `答對 ${right} / ${qs.length} 題。看看解題說明，再改一改。`;
+      score.textContent = !done ? "準備好了嗎？從第 1 題開始吧！" : done < qs.length ? `已經檢查 ${done} 題，答對 ${right} 題。` : right === qs.length ? "全部答對，太棒了！" : `答對 ${right} / ${qs.length} 題。還沒對的，先想一小步，再改一改。`;
     };
     const clear = (card) => { if (!card.matches(".correct,.incorrect")) return; card.classList.remove("correct", "incorrect"); card.querySelector(".feedback").textContent = ""; tell(); };
     const check = (i) => {
@@ -273,7 +273,7 @@
       if (ok === null) { f.textContent = qs[i].a.type === "op" ? "先動手操作，再檢查。" : "還沒有作答喔。"; return false; }
       card.classList.toggle("correct", ok);
       card.classList.toggle("incorrect", !ok);
-      f.textContent = ok ? "✓ 答對了！" : "再想一想，可以看下面的解題說明。";
+      f.textContent = ok ? "✓ 答對了！" : "再想一想，先走一小步。";
       const d = card.querySelector("details");
       d.hidden = false;
       d.open = !ok;
@@ -439,7 +439,7 @@
       draw: (s) => bars(s.g.bars, s.n),
       read: (s) => `<h2 class="mp-story">${s.g.q}</h2><ol class="mp-steps">${s.g.steps.slice(0, s.n).map(([a, b]) => `<li>${a}<b>${b}</b></li>`).join("")}</ol>${s.n < s.g.steps.length ? `<p>先看圖想一想：${s.n ? "接下來" : "第一步"}要算什麼？想好再按按鈕。</p>` : eq(`答案是 ${s.g.a} ${s.g.unit}`)}`,
       task: (s) => { const i = ri(0, gens.length - 1); return { t: `選「${gens[i][0]}」，先自己想，再一步一步算完。`, ok: (x) => x.i === i && x.n >= x.g.steps.length }; },
-      quiz: gens.map(([name, f]) => () => { const x = f(); return { k: name, q: x.q, v: MP.bars(x.bars.map(([n, segs]) => [n, segs.map(([v, s, c0, from]) => [v, from !== undefined ? "？" : s, c0])])), a: N(x.a, x.unit), w: x.steps.map(([a, b]) => `${a}：${b}`).join("<br>") }; }),
+      quiz: gens.map(([name, f]) => () => { const x = f(); return { k: name, q: x.q, v: MP.bars(x.bars.map(([n, segs]) => [n, segs.map(([v, s, c0, from]) => [v, from !== undefined ? "？" : s, c0])])), a: N(x.a, x.unit), w: x.steps.map(([a, b]) => `${a}：${b}`).join("<br>"), d: { x } }; }),
     };
   };
   // 四則運算：點要先算的運算符號。數用分數 [分子, 分母] 存，算起來不會有誤差

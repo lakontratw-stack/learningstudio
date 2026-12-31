@@ -49,7 +49,7 @@ function angles() {
     }),
     comparisons('邊長與開口', '哪個角比較大？', pair(coloredAngle(degrees, 46), coloredAngle(degrees, 94)), 0,
       '兩個角的開口一樣大，邊畫得比較長也不會改變角的大小。')
-  ];
+  ].map(q=>({...q,d:{degrees,classification,vertex}}));
 }
 
 function areas() {
@@ -68,7 +68,7 @@ function areas() {
       '換了排法，方格的大小和數量都一樣。'),
     choice('找相同面積', '哪個選項和上方圖形的面積一樣大？', gridPicture(shape(a)),
       gridPicture(shape(a, 1)), [gridPicture(shape(a - 2, 2)), gridPicture(shape(a + 2, 3))], `上方圖形占了 ${a} 格。`)
-  ];
+  ].map(q=>({...q,d:{count,target,a,b,type}}));
 }
 
 function fractions() {
@@ -85,7 +85,7 @@ function fractions() {
       `兩條都平均分成 ${den} 份。比較甲的 ${a} 份和乙的 ${b} 份。`),
     choice('公平分割', '哪條長條分成了一樣大的幾份？', '', stripPicture(den, 1),
       [stripPicture([44, 76, 120], 1), stripPicture([85, 40, 115], 1)], '平均分的每一份都要一樣大。')
-  ];
+  ].map(q=>({...q,d:{den,filled,a,b}}));
 }
 
 function lengths() {
@@ -105,7 +105,7 @@ function lengths() {
       `甲長 ${a} 毫米，乙長 ${b} 毫米。`),
     number('起點不在零', '物件沒有從 0 開始。看兩端的刻度，它長幾毫米？',
       ruler(difference, from), difference, `右端是 ${from + difference} 毫米，左端是 ${from} 毫米，相差 ${difference} 毫米。`, '毫米')
-  ];
+  ].map(q=>({...q,d:{length,start,a,b,from,difference}}));
 }
 
 function volumes() {
@@ -124,7 +124,7 @@ function volumes() {
     choice('容量與水量', compareCapacity ? '哪個容器最多能裝的水比較多？' : '哪個容器現在裝的水比較多？',
       capacityPair(example), answer, [answer === '甲' ? '乙' : '甲'],
       compareCapacity ? '比較標示「最多」的毫升數。' : '比較標示「目前」的毫升數。')
-  ];
+  ].map(q=>({...q,d:{reading,large,compareCapacity,example,answer}}));
 }
 
 export const grade3Generators = {
