@@ -195,6 +195,7 @@
     const t = clock();
     let stream;
     try {
+      if (L.Shadow && L.Shadow.free) L.Shadow.free();
       stream = await g.navigator.mediaDevices.getUserMedia({ audio });
     } catch (err) {
       ph.error = name(err);
@@ -417,6 +418,7 @@
     }
     let stream;
     try {
+      if (L.Shadow && L.Shadow.free) L.Shadow.free();
       stream = await g.navigator.mediaDevices.getUserMedia({ audio });
     } catch (err) {
       r.error = name(err);

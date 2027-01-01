@@ -31,6 +31,8 @@
     "g6-visit": [["雪松", 126, 402, 196], ["who:子猷:happy:wave,down", 20, 424, 146], ["小船:snow-lamp", -12, 456, 112]],
     "g6-crane": [["鶴:fly", -58, 196, 116], ["鶴:fly", 62, 134, 84], ["who:支公:happy:up,up", 36, 444, 188], ["岩", -96, 444, 86]],
   };
+  // 摺子的背景是那一則第一頁的地方；畫了月亮的要是晚上，畫了太陽的背景不要再有一個太陽
+  const BACK = { "g2-ox": "gunight", "g4-boat": "gunightriver", "g6-dusk": "gustreet" };
   // 其他九卷：封面上有什麼，畫裡就有什麼
   const scene = (s) => SCENE[s.id] || s.c.items.map(([k, x, y, h]) => [k, (x - 205) * 0.88 - 18, 448 - (502 - y) * 0.88, h * 0.83]);
   // 卷名太長的時候分成兩行，在標點的地方斷開：讀書寫字／想事情
@@ -72,24 +74,30 @@
       turns = Array.from({ length: 70 }, (_, i) => { const a = i * 0.42, r = 15 + i * 0.36; return `${i ? "L" : "M"}${n1(60 + Math.cos(a) * r)} ${n1(60 + Math.sin(a) * r)}`; }).join("");
     return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="${c}" stroke="${INK}" stroke-width="5"/><circle cx="60" cy="60" r="48.500" fill="none" stroke="#fff8e6" stroke-width="2.500" stroke-dasharray="5 7" opacity=".7"/><circle cx="60" cy="60" r="42" fill="#fbf0d4" stroke="${INK}" stroke-width="3.500"/><path d="${turns}" fill="none" stroke="#c2a468" stroke-width="2.200"/><path class="hs-shine" d="M22 46A42 42 0 0 1 50 19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/><circle cx="60" cy="60" r="15.500" fill="#a5402e" stroke="${INK}" stroke-width="4"/><circle cx="60" cy="60" r="7" fill="#f0c24b" stroke="${INK}" stroke-width="3"/></svg>`;
   }
+  // 立體外觀：架子上放的是十本合起來的摺子。正面是織錦的封面和題簽，右邊看得到一摺一摺的紙
+  // 立體外觀：十本摺子是拍好的照片（tools/world3d/shots/）
+  const album = (n) => `<i class="hs-alb" style="background-position:${(((n - 1) * 100) / 9).toFixed(3)}% 0"></i>`;
   const count = (v, rec) => v.list.filter((s) => rec[s.id]).length;
-  function rack(rec, now) {
-    return `<nav class="hs-rack" aria-label="十卷"><div class="hs-shelf">${S.vols
+  function rack(rec, now, solid) {
+    return `<nav class="hs-rack${solid ? " is-album" : ""}" aria-label="十卷"><div class="hs-shelf">${S.vols
       .map((v) => {
         const k = count(v, rec);
-        return `<a class="hs-vol${k === v.list.length ? " is-all" : ""}" href="#story/shishuo/${v.n}" data-n="${v.n}" style="--c:${LAND[v.n].cloth}"${v.n === now ? ' aria-current="page"' : ""} aria-label="卷${NUM[v.n]}，${esc(v.t)}，十二則讀了 ${k} 則"><span class="hs-end">${rollEnd(v.n)}</span><span class="hs-card" aria-hidden="true"><i>卷${NUM[v.n]}${k === v.list.length ? "<em>讀畢</em>" : `<small>${k}／12</small>`}</i><b>${esc(v.t).replace(/[，、]/g, "$&<wbr>")}</b></span></a>`;
+        return `<a class="hs-vol${k === v.list.length ? " is-all" : ""}" href="#story/shishuo/${v.n}" data-n="${v.n}" style="--c:${LAND[v.n].cloth}"${v.n === now ? ' aria-current="page"' : ""} aria-label="卷${NUM[v.n]}，${esc(v.t)}，十二則讀了 ${k} 則"><span class="hs-end">${solid ? album(v.n) : rollEnd(v.n)}</span><span class="hs-card" aria-hidden="true"><i>卷${NUM[v.n]}${k === v.list.length ? "<em>讀畢</em>" : `<small>${k}／12</small>`}</i><b>${esc(v.t).replace(/[，、]/g, "$&<wbr>")}</b></span></a>`;
       })
       .join("")}</div></nav>`;
   }
 
   // ---------- 十二本書 ----------
   const stars = (v) => `<span class="hs-stars" role="img" aria-label="${v ? `三題最好答對 ${v[1]} 題` : "還沒讀過"}">${[0, 1, 2].map((i) => `<i class="${v && i < v[1] ? "is-got" : ""}"></i>`).join("")}</span>`;
-  const book = (s, v, i) =>
-    `<a class="sy-book hs-book${v ? " is-read" : ""}" href="#story/${s.id}" style="--bg:${s.c.bg};--fg:#fff8e6;--i:${i}"><span class="sy-nook"><span class="sy-vol"><span class="sy-pages" aria-hidden="true"></span><span class="sy-back" aria-hidden="true"></span><span class="sy-spine" aria-hidden="true"></span><span class="sy-cover">${U.cover(s)}<i aria-hidden="true"></i></span><span class="sy-light" aria-hidden="true"></span></span></span><span class="sy-cap"><b>${esc(s.t)}</b><small>${esc(s.by)}</small><span class="sy-meta">${stars(v)}<em>大約 ${S.minutes(s)} 分鐘</em></span></span></a>`;
+  const cap = (s, v) => `<span class="sy-cap"><b>${esc(s.t)}</b><small>${esc(s.by)}</small><span class="sy-meta">${stars(v)}<em>大約 ${S.minutes(s)} 分鐘</em></span></span>`;
+  const book = (s, v, i, real) =>
+    real
+      ? `<a class="sy-book hs-book is-photo${v ? " is-read" : ""}" href="#story/${s.id}" style="--i:${i}"><span class="sy-nook">${U.photo(s)}</span>${cap(s, v)}</a>`
+      : `<a class="sy-book hs-book${v ? " is-read" : ""}" href="#story/${s.id}" style="--bg:${s.c.bg};--fg:#fff8e6;--i:${i}"><span class="sy-nook"><span class="sy-vol"><span class="sy-pages" aria-hidden="true"></span><span class="sy-back" aria-hidden="true"></span><span class="sy-spine" aria-hidden="true"></span><span class="sy-cover">${U.cover(s)}<i aria-hidden="true"></i></span><span class="sy-light" aria-hidden="true"></span></span></span>${cap(s, v)}</a>`;
   const ROWS = [["先讀這幾則", "字少，故事好笑"], ["再讀這幾則", "話裡面還有話"], ["有一點深", "讀完會想很久"]];
-  const books = (n, rec) => {
+  const books = (n, rec, real) => {
     const v = S.vols[n - 1];
-    return `<header class="hs-about"><h2>卷${NUM[n]}　${esc(v.t)}</h2><p>${esc(v.by)}</p></header>${ROWS.map(([h, t], r) => `<section class="hs-row"><h3>${h}<small>${t}</small></h3><div class="hs-books">${v.list.slice(r * 4, r * 4 + 4).map((s, i) => book(s, rec[s.id], i)).join("")}</div></section>`).join("")}`;
+    return `<header class="hs-about"><h2>卷${NUM[n]}　${esc(v.t)}</h2><p>${esc(v.by)}</p></header>${ROWS.map(([h, t], r) => `<section class="hs-row"><h3>${h}<small>${t}</small></h3><div class="hs-books">${v.list.slice(r * 4, r * 4 + 4).map((s, i) => book(s, rec[s.id], i, real)).join("")}</div></section>`).join("")}`;
   };
   // 照原書的三十六篇找：家裡有紙本的，翻到那一篇就找得到
   const PARTS = "德行 言語 政事 文學 方正 雅量 識鑒 賞譽 品藻 規箴 捷悟 夙惠 豪爽 容止 自新 企羨 傷逝 棲逸 賢媛 術解 巧藝 寵禮 任誕 簡傲 排調 輕詆 假譎 黜免 儉嗇 汰侈 忿狷 讒險 尤悔 紕漏 惑溺 仇隙".split(" ");
@@ -180,6 +188,33 @@
     requestAnimationFrame(tick);
   }
 
+  // ---------- 立體外觀：一卷是一本經摺裝，拉開來站在桌上（tools/world3d/src/pop/fan.js 畫，這裡管捲動、連結和按鈕） ----------
+  let fan = null;
+  U.closeFold = () => {
+    if (fan) (fan.dispose(), U.free("fold"));
+    fan = null;
+  };
+  const SIDE = 0.95; // 兩頭各留多少（一摺寬 2.24）
+  const fold = {
+    // 一卷有多長、第 i 則在哪裡（點）。右邊的那一頭是 0
+    wide: () => (14 * g.LS3D.Fan.PITCH + SIDE * 2) * fan.k,
+    left: (i) => fold.wide() - (SIDE + (i + 2) * g.LS3D.Fan.PITCH) * fan.k,
+    // 捲到 left 的時候，鏡頭看哪裡
+    look: (view) => (view.scrollLeft + view.clientWidth / 2 - fold.wide()) / fan.k + SIDE,
+    strip: (n, rec) =>
+      `<div class="hf-strip" role="group" style="width:${Math.round(fold.wide())}px" aria-label="卷${NUM[n]}「${esc(S.vols[n - 1].t)}」的摺子，十二則，從右邊往左邊看">${S.vols[n - 1].list.map((s, i) => `<a class="hs-one hf-one${rec[s.id] ? " is-read" : ""}" href="#story/${s.id}" data-id="${s.id}" data-i="${i}" aria-label="${esc(s.t)}${rec[s.id] ? "，讀過了" : ""}"><i class="hs-hit"></i></a>`).join("")}</div>`,
+    place(view) {
+      const strip = view.querySelector(".hf-strip");
+      if (!strip) return;
+      strip.style.width = `${Math.round(fold.wide())}px`;
+      strip.querySelectorAll(".hf-one").forEach((a, i) => ((a.style.left = `${Math.round(fold.left(i))}px`), (a.style.width = `${Math.round(g.LS3D.Fan.PITCH * fan.k)}px`)));
+    },
+    book(n, rec, fresh, x) {
+      const v = S.vols[n - 1];
+      return { n, no: NUM[n], title: halves(v.t), cloth: LAND[n].cloth, silk: LAND[n].silk, x, list: v.list.map((s) => ({ id: s.id, t: s.t, at: BACK[s.id] || (s.a && s.a[0] && s.a[0][0]) || "guroad", items: scene(s), read: Boolean(rec[s.id]), fresh: fresh.includes(s.id) })) };
+    },
+  };
+
   let last = 0; // 剛剛看的是哪一卷
   function shelf(main, deps, pick) {
     U.leave();
@@ -192,9 +227,9 @@
     const next = [0, 1, 6].map((up) => S.old.find((s) => (!grade || s.g <= grade + up) && !rec[s.id])).find(Boolean) || S.old[0];
     const from = fresh.length ? S.get(fresh[fresh.length - 1]).vol : 0;
     let n = Math.min(N, pick || from || last || next.vol);
-    main.innerHTML = `<section class="hs-page"><header class="hs-hero">${racks(true)}<div class="hs-head"><h1 class="display">世說新語</h1><p class="lead">一千五百多年前的書，寫那時候的人說過的話、做過的怪事。先讀故事，再看古人怎麼寫</p>
-        <div class="hs-bar"><p class="hs-sum">${got === S.old.length ? "一百二十則，全部讀完了" : got ? `讀過 <b>${got}</b> 則，還有 ${S.old.length - got} 則` : `十卷，一共 ${S.old.length} 則`}</p>${got === S.old.length ? "" : `<a class="hs-next" href="#story/${next.id}">${got ? "接著讀" : "先讀"}「${esc(next.t)}」</a>`}</div></div>
-      ${rack(rec, n)}
+    main.innerHTML = `<section class="hs-page${U.solid(deps) && !U.weak() ? " is-photo" : ""}"><header class="hs-hero">${racks(true)}<div class="hs-head"><h1 class="display">世說新語</h1><p class="lead">一千五百多年前的書，寫那時候的人說過的話、做過的怪事。先讀故事，再看古人怎麼寫</p>
+        <div class="hs-bar"><div class="lk-two" role="group" aria-labelledby="lk-two-t"></div><p class="hs-sum">${got === S.old.length ? "一百二十則，全部讀完了" : got ? `讀過 <b>${got}</b> 則，還有 ${S.old.length - got} 則` : `十卷，一共 ${S.old.length} 則`}</p>${got === S.old.length ? "" : `<a class="hs-next" href="#story/${next.id}">${got ? "接著讀" : "先讀"}「${esc(next.t)}」</a>`}</div></div>
+      ${rack(rec, n, U.solid(deps) && !U.weak())}
       <div class="hs-roll"><i class="hs-rod is-l" aria-hidden="true"></i><i class="hs-rod is-r" aria-hidden="true"></i><div class="hs-paper"></div><div class="hs-view" tabindex="-1"></div><button type="button" class="hs-go is-r" aria-label="往右邊看回去"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="hs-go is-l" aria-label="往左邊看下去"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div></header>
       <div class="hs-open"></div>
       ${find(rec)}
@@ -219,6 +254,7 @@
     const edge = () => {
       gl.disabled = view.scrollLeft <= 4;
       gr.disabled = view.scrollLeft >= most() - 4;
+      if (fan) return fan.scroll(fold.look(view), true);
       drift();
     };
     const focus = (id, how) => {
@@ -226,8 +262,101 @@
         w = view.getBoundingClientRect();
       view.scrollTo({ left: view.scrollLeft + (x.left + x.width / 2 - w.left - w.width / 2), behavior: how || "auto" });
     };
+    // 立體的那一種：同一個捲動的地方，畫換成畫布
+    async function unfold(first) {
+      const mine = first ? fresh.filter((id) => S.get(id).vol === n) : [],
+        list = S.vols[n - 1].list,
+        todo = list.find((s) => !rec[s.id]),
+        now = n;
+      last = n;
+      roll.dataset.n = n;
+      roll.style.setProperty("--cloth", LAND[n].cloth);
+      roll.style.setProperty("--silk", LAND[n].silk);
+      open.innerHTML = books(n, rec, U.solid(deps) && !U.weak());
+      view.innerHTML = fold.strip(n, rec);
+      fold.place(view);
+      if (mine.length) focus(mine[mine.length - 1]);
+      else if (todo && todo !== list[0]) focus(todo.id);
+      else view.scrollLeft = most();
+      edge();
+      await S.need(list[0]);
+      if (!here() || !fan || n !== now) return;
+      if (L.Sfx && !first) L.Sfx.play("leaf");
+      fan.show(fold.book(n, rec, mine, fold.look(view)));
+      for (const id of mine) {
+        await new Promise((q) => setTimeout(q, still() ? 0 : 1500));
+        if (!here() || !fan || n !== now) return;
+        if (L.Sfx) L.Sfx.play("stroke");
+        await fan.bloom(id);
+        if (L.Sfx) L.Sfx.play("stamp");
+      }
+    }
+    // 把畫布準備好。做不到（太慢、不能畫立體）就回傳 false，照原來的手卷
+    async function solidRoll() {
+      if (!U.solid(deps) || U.weak() || !L.Look) return false;
+      U.warm(deps);
+      const lib = await U.load3d();
+      if (!here() || !lib || !lib.Fan || !lib.supported()) return false;
+      try {
+        U.closeFold();
+        paper.innerHTML = '<canvas class="hf-gl" aria-hidden="true"></canvas>';
+        roll.classList.add("is-fold");
+        const cv = paper.firstElementChild;
+        if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('900 40px "Studio Serif"', "世說新語閱卷一"), new Promise((q) => setTimeout(q, 900))]).catch(() => {});
+        if (!here()) return true;
+        let heard = 0; // 一摺一摺站好的聲音，最多聽三下
+        fan = new lib.Fan(cv, { art: A.get, calm: still(), onSlow: () => U.lag(), onPop: () => L.Sfx && heard++ < 3 && L.Sfx.play("fold") });
+        U.hold("fold");
+        const mine = fan;
+        cv.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          if (fan !== mine || mine.dead) return;
+          U.closeFold();
+          flatRoll();
+          unroll();
+        });
+        new g.IntersectionObserver(([x]) => (mine.off = !x.isIntersecting)).observe(roll);
+        // 大小變了：重新排，停在同一則
+        new g.ResizeObserver(() => {
+          if (mine.dead || !cv.isConnected || !cv.clientWidth || (mine.w === cv.clientWidth && mine.h === cv.clientHeight)) return;
+          const at = fold.look(view);
+          mine.size(cv.clientWidth, cv.clientHeight);
+          fold.place(view);
+          view.scrollLeft = (at - SIDE) * mine.k + fold.wide() - view.clientWidth / 2;
+          mine.scroll(fold.look(view), true);
+          mine.now();
+        }).observe(cv);
+        view.addEventListener("pointermove", (e) => {
+          if (e.pointerType !== "mouse" || mine.dead) return;
+          const a = e.target.closest(".hf-one"),
+            i = a ? Number(a.dataset.i) : -1;
+          if (i !== mine.over && i >= 0) mine.poke(i);
+          mine.over = i;
+        });
+        // 點一則：鏡頭走過去，再翻開那一本
+        view.addEventListener("click", (e) => {
+          const a = e.target.closest(".hf-one");
+          if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || mine.dead) return;
+          e.preventDefault();
+          if (L.Sfx) L.Sfx.play("lift");
+          mine.enter(Number(a.dataset.i)).then(() => here() && (location.hash = a.getAttribute("href")));
+        });
+        mine.start();
+        return true;
+      } catch (err) {
+        console.warn("經摺裝開不起來，換成手卷", err);
+        U.closeFold();
+        flatRoll();
+        return false;
+      }
+    }
+    const flatRoll = () => {
+      roll.classList.remove("is-fold");
+      paper.innerHTML = "";
+    };
     // 把一卷攤開
     function unroll(first) {
+      if (fan) return void unfold(first);
       const list = S.vols[n - 1].list,
         mine = fresh.filter((id) => S.get(id).vol === n),
         todo = list.find((s) => !rec[s.id]);
@@ -240,7 +369,7 @@
       paper.innerHTML = D.far(n);
       farSvg = paper.firstElementChild;
       view.innerHTML = painting(n, rec, first ? mine : []);
-      open.innerHTML = books(n, rec);
+      open.innerHTML = books(n, rec, U.solid(deps) && !U.weak());
       last = n;
       // 第一次看右邊的題字；讀過幾則以後，停在還沒讀的那一則
       if (first && mine.length) focus(mine[mine.length - 1]);
@@ -260,7 +389,17 @@
         setTimeout(() => here() && L.Sfx && L.Sfx.play("stamp"), 1350 + long * 260 + 620);
       }
     }
-    unroll(true);
+    if (U.solid(deps) && !U.weak()) {
+      // 立體的要先載入：先空出一樣高的地方，載好了再拉開
+      roll.classList.add("is-fold");
+      solidRoll().then((ok) => {
+        if (!here()) return;
+        if (!ok) flatRoll();
+        unroll(true);
+      });
+      open.innerHTML = books(n, rec, U.solid(deps) && !U.weak());
+    } else unroll(true);
+    U.lookSwitch(main, deps, () => shelf(main, deps, n));
     // 架子放不下的時候可以左右滑：選到的那一卷要看得到
     const show = (how) => {
       const a = strip.querySelector("[aria-current]");
@@ -280,7 +419,7 @@
       show(still() ? "auto" : "smooth");
       if (L.Sfx) L.Sfx.play("page");
       clearTimeout(busy);
-      if (still()) return unroll();
+      if (still() || fan) return unroll();
       roll.classList.remove("is-new");
       roll.classList.add("is-out");
       busy = setTimeout(() => here() && unroll(), 430);
@@ -315,7 +454,7 @@
     view.addEventListener("pointerup", drop);
     view.addEventListener("pointerleave", () => ((hold = null), view.classList.remove("is-held")));
     view.addEventListener("dragstart", (e) => e.preventDefault());
-    if (g.ResizeObserver) new g.ResizeObserver(() => here() && edge()).observe(view);
+    if (g.ResizeObserver) new g.ResizeObserver(() => here() && !fan && edge()).observe(view);
   }
-  Object.assign(U, { oldShelf: shelf, racks, painting });
+  Object.assign(U, { oldShelf: shelf, racks, painting, scene, back: (s) => BACK[s.id] || s.a[0][0] });
 })(typeof window !== "undefined" ? window : globalThis);

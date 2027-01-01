@@ -228,6 +228,7 @@
       return r;
     };
     const begin = () => {
+      if (L.Shadow && L.Shadow.free) L.Shadow.free(); // Safari：說過「只放聲音」就開不了麥克風
       let r = make();
       rec = r;
       if (track && track.readyState === "live") {

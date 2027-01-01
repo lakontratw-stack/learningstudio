@@ -2,7 +2,7 @@
   "use strict";
   const L = (g.LS = g.LS || {});
   // 課程頁最上面：一棟切開來的學校（2026-12-23）
-  // 每間房間就是一個地方：國小教室、寫字、立體故事書、說說的小鎮、出門任務、音樂教室。房間裡畫的是孩子自己的東西：
+  // 每間房間就是一個地方：國小教室、寫字、立體故事書、說說的小鎮、出門任務、音樂教室、學校教材。房間裡畫的是孩子自己的東西：
   // 黑板上是他這一年級的功課表、書架上有顏色的是讀過的書、門口掛著今天的任務、鐘是現在幾點。
   const A = L.TownArt;
   const { C, INK, PAPER, p, r, c, e, t, m, pic, kid, range } = A;
@@ -103,6 +103,27 @@
     );
   }
 
+  // 學校教材（一整層）：左邊掛著書包、下面是鞋櫃；中間的桌上立著這學期的課本（有幾包就有幾本）；右邊牆上的日曆數著還有幾天考試
+  function bagRoom(o) {
+    const W = 1146, x0 = 470;
+    const hook = (x, f, g2, i) => c(x, 78, 5, C.dark) + m("swing", x, 80, p(`M${x - 13} 100Q${x - 13} 80 ${x} 80T${x + 13} 100`, "", 'stroke-width="8"') + r(x - 33, 98, 66, 84, f, 16) + p(`M${x - 33} 128H${x + 33}V114Q${x + 33} 98 ${x + 17} 98H${x - 17}Q${x - 33} 98 ${x - 33} 114Z`, g2) + r(x - 23, 140, 46, 32, PAPER, 7, 'stroke-width="4"') + r(x - 6, 124, 12, 12, C.sun, 3, 'stroke-width="3"'), i);
+    const books = (o.packs.length ? o.packs : [{ t: "", tone: "#c9bd97" }]).slice(0, 6), bw = 44;
+    const stand = books.map((b, i) => { const x = x0 + 56 + i * (bw + 3), h = 116 - (i % 3) * 8, txt = Array.from(b.t.replace(/\s/g, "")).slice(0, 5); return r(x, 212 - h, bw, h, b.t ? b.tone : "#fffaf0", 4, b.t ? "" : 'stroke="#c9b083"') + (b.t ? p(`M${x + 5} ${212 - h + 14}H${x + bw - 5}M${x + 5} 200H${x + bw - 5}`, "", `stroke="${PAPER}" stroke-width="3"`) + txt.map((s, k) => t(x + bw / 2, 212 - h + 34 + k * 17, s, 15, PAPER)).join("") : ""); }).join("");
+    const cal = `<g>${r(934, 58, 132, 150, PAPER, 7)}${r(934, 58, 132, 36, C.red, 7)}${c(964, 58, 6, C.slate)}${c(1036, 58, 6, C.slate)}${t(1000, 84, o.left === null ? "考試" : "還有", 21, PAPER)}${o.left === null ? pic("pencil", 1000, 184, 66) : t(1000, o.left === 0 ? 162 : 170, o.left === 0 ? "今天" : String(o.left), o.left === 0 ? 46 : o.left > 99 ? 56 : 72, INK)}${o.left ? t(1000, 198, "天", 21, INK) : ""}</g>`;
+    return room(
+      W,
+      r(-400, 206, 2000, 56, "rgba(16,48,44,.09)", 0, 'stroke="none"') + floor(W) +
+        // 掛書包的木條
+        r(250, 66, 236, 22, C.oak, 6) + hook(290, C.red, C.brick, 0) + hook(368, C.sun, "#d9a01f", 1) + hook(446, C.leaf, "#3f7f3e", 2) +
+        // 矮櫃
+        r(48, 208, 356, 78, "#d9a25e", 6) + range(3).map((i) => p(`M${137 + i * 89} 208V286`)).join("") + pic("running-shoe", 92, 280, 50) + pic("umbrella", 182, 280, 56) + pic("soccer-ball", 270, 278, 46) + r(330, 246, 60, 12, C.sky, 3) + r(326, 258, 66, 12, C.red, 3) + r(332, 270, 56, 12, C.sun, 3) +
+        // 桌子和課本
+        p(`M${x0 + 20} 232V294M${x0 + 400} 232V294`, "", 'stroke-width="13"') + r(x0, 212, 420, 24, C.oak, 6) + r(x0 + 36, 92, 14, 120, C.wood, 4) + stand + r(x0 + 56 + books.length * (bw + 3) + 2, 150, 14, 62, C.wood, 4) +
+        m("hop", x0 + 352, 262, `<g transform="translate(0 268)">${kid(x0 + 352, C.plum, "", { s: 0.96, long: 1 })}</g>`, 1) + pic("open-book", x0 + 352, 226, 56) +
+        m("nod", 1000, 58, cal, 2) + r(906, 218, 190, 14, C.oak, 4) + pic("potted-plant", 930, 220, 62) + pic("pencil", 1052, 222, 44),
+    );
+  }
+
   // ---------- 屋頂上的鐘樓 ----------
   function tower(now) {
     const h = ((now.getHours() % 12) + now.getMinutes() / 60) * 30,
@@ -111,14 +132,16 @@
   }
   // o：{ E, now, table（五天的科目）, line（國小教室接下來）, word, wrote, books（十八本的顏色，沒讀過的是空的）, book（立體書的圖）, read, town, built, pic, pages, tune（紙捲上的洞：[左右 0–1, 高低 0–1, 會了沒]）, can（會幾首）, played }
   function html(o) {
-    const E = o.E;
+    const E = o.E, bag = o.bag ? ["bag", "學校教材", o.bag.line, bagRoom(o.bag)] : null;
     const list = [
+      bag && o.bag.first ? bag : null,
       ["unit", "國小教室", o.line, unitRoom(o)],
       ["write", "寫字", o.wrote, writeRoom(o)],
       o.book ? ["story", "立體故事書", o.read, storyRoom(o)] : null,
       o.town ? ["town", "說說的小鎮", o.built, townRoom(o)] : null,
       o.pages ? ["field", "出門任務", o.pages, fieldRoom(o)] : null,
       o.tune ? ["music", "音樂教室", o.played, musicRoom(o)] : null,
+      bag && !o.bag.first ? bag : null,
     ].filter(Boolean);
     return `<section class="sch" aria-label="學校"><div class="sch-house"><div class="sch-roof" aria-hidden="true">${tower(o.now)}</div><nav class="sch-rooms" aria-label="內建的內容">${list.map(([id, name, line, art]) => `<a class="sch-room is-${id}" href="#${id}">${art}<span class="sch-sign"><b>${name}</b><small>${E(line)}</small></span></a>`).join("")}</nav></div></section>`;
   }

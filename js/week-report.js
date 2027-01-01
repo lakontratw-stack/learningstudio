@@ -181,6 +181,11 @@
       const m = L.Music.look(s, sid, now);
       if (m.mins || m.times || m.recent.length) out.music = { mins: m.mins, times: m.times, days: m.days, songs: m.recent.map((x) => ({ n: x.n, full: x.full, k: x.k, p: L.Music.bits(x.p), d: L.Music.bits(x.d), best: x.best })), can: m.can.length, mine: m.mine };
     }
+    // 學校教材（2027-01-01 起）：這週做了幾分鐘、答對幾題、模擬考幾分、還有幾題要再練
+    if (L.Bag) {
+      const b = L.Bag.look(s, sid, now);
+      if (b.mins || b.total || b.did) out.bag = b;
+    }
     out.tricky = Array.from(tricky.values())
       .sort((a, b) => Number(b.still) - Number(a.still) || b.wrong - a.wrong || (at(b.last) || 0) - (at(a.last) || 0))
       .slice(0, TRICKY_MAX);
@@ -198,7 +203,8 @@
       !out.tots &&
       !out.stories &&
       !out.field &&
-      !out.music;
+      !out.music &&
+      !out.bag;
     return out;
   }
   // 這七天每一天做了哪幾種事（2026-12-23 起，家長看的小圖）：集章本有記的看章，沒有章的看那一區自己的紀錄。
@@ -207,6 +213,7 @@
     ["daily", "每日新字"],
     ["vocab", "單字練習"],
     ["course", "課程"],
+    ["bag", "學校教材"],
     ["unit", "國小教室"],
     ["write", "寫字"],
     ["hear", "聽英文"],
@@ -225,11 +232,13 @@
     const book = obj(s.reading) && obj(s.reading[sid]) && obj(s.reading[sid].d) ? s.reading[sid].d : {};
     const walk = obj(s.field) && obj(s.field[sid]) && Array.isArray(s.field[sid].r) ? new Set(s.field[sid].r.map((x) => x.d)) : new Set();
     const music = L.Music ? L.Music.of(s, sid).days : {};
+    const bag = L.Bag ? L.Bag.days(s, sid) : {};
     const did = (type, k) => {
       if (Array.isArray(st[k]) && st[k].includes(type)) return true;
       if (type === "math") return math.has(k);
       if (type === "brain") return own(brain, k) && brain[k] > 0;
       if (type === "music") return own(music, k) && (music[k][0] >= 60 || music[k][1] > 0);
+      if (type === "bag") return own(bag, k) && (bag[k][0] >= 60 || bag[k][2] > 0 || bag[k][3].length > 0);
       if (type === "story") return own(book, k);
       if (type === "field") return walk.has(k);
       return false;
@@ -284,6 +293,8 @@
     if (wr) lines.push(`・寫字練習：寫了 ${wr.chars} 個字，會寫的一共 ${wr.know} 個${wr.again.length ? `；還要再練：${wr.again.join("、")}` : ""}`);
     const mu = rep.music;
     if (mu) lines.push(`・音樂教室：練了 ${mu.mins} 分鐘${mu.times ? `，整首彈完 ${mu.times} 次` : ""}${mu.songs.length ? `（${mu.songs.slice(0, 6).map((x) => x.n + (x.full ? "，整首會了" : "")).join("；")}）` : ""}`);
+    const ba = rep.bag;
+    if (ba) lines.push(`・學校教材：${[ba.mins ? `${ba.mins} 分鐘` : "", ba.did ? `做完 ${ba.did} 樣功課` : "", ba.total ? `答對 ${ba.right}/${ba.total} 題` : ""].filter(Boolean).join("，")}${ba.packs.map((p) => `；${p.n}${p.left > 0 ? `（還有 ${p.left} 天考試）` : p.left === 0 ? "（今天考試）" : ""}${p.exams.length ? `模擬考 ${p.exams.map((x) => `${x.score} 分`).join("、")}` : ""}${p.wrong ? `，還有 ${p.wrong} 題錯題` : ""}`).join("")}`);
     const tr = rep.tries;
     if (tr) lines.push(`・答錯以後：${[tr.w ? `第一次答錯 ${tr.w} 題，當天改對 ${Math.min(tr.r, tr.w)} 題` : "", tr.f ? `以前答錯的，這週答對 ${tr.f} 題` : "", tr.s ? `用「先想一小步」走過 ${tr.s} 題` : ""].filter(Boolean).join("；")}`);
     if (rep.tricky.length)

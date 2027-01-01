@@ -1220,7 +1220,8 @@
     if (!c) return Promise.resolve(false);
     out.gain.value = volume();
     // iPhone、iPad 切成靜音的時候也要出得了聲：這是在彈琴，不是提示音
-    try { if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") navigator.audioSession.type = "playback"; } catch (_) { /* 舊的系統沒有 */ }
+    // 麥克風開著（或正要開）就不能這樣說：Safari 會把麥克風關掉（ear.js）
+    try { if (navigator.audioSession && navigator.audioSession.type !== "play-and-record" && !(L.MusicEar && L.MusicEar.on())) navigator.audioSession.type = "playback"; } catch (_) { /* 舊的系統沒有 */ }
     return c.state === "running" ? Promise.resolve(true) : c.resume().then(() => c.state === "running", () => false);
   }
   const rest = () => { try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch (_) { /* 沒有就算了 */ } };
@@ -1469,6 +1470,7 @@
       this.hi = o.hi;
       this.held = new Map(); // 哪一根手指按著哪個鍵
       this.on = new Map(); // midi → Set（誰按的）
+      this.k = new Map(); // midi → 畫好的鍵。放琴的地方還沒有大小（例如設定蓋住整個手機畫面）就先不畫，這時候是空的
       this.hints = [];
       this.pan = 0;
       this.box = div("mk mk-piano", host);
@@ -1791,32 +1793,134 @@
   if (typeof document === "undefined") return;
 
   // ---------- 麥克風 ----------
-  let on = null;
+  // Safari（iPad、iPhone、Mac）的規定：網頁說過「只放聲音」（sound.js 的 wake：iPad 切成靜音，琴也要有聲音），就不准開麥克風，
+  // 會丟 InvalidStateError。所以一定要先改成「又放又收」，才開麥克風；用完、或打不開，再改回來。（2026-12-31：之前是開了才改，所以一直打不開）
+  let on = null,
+    code = ""; // 上一次打不開的原因（瀏覽器給的名字）
   const canMic = () => Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && L.MusicSound && L.MusicSound.can());
-  // o：{ onNote, onLevel, want }。回傳 Promise：打開了是 true；不能用是原因的代號（deny、none、busy）
-  async function mic(o) {
-    stopMic();
-    if (!canMic()) return "none";
-    const me = (on = { dead: false });
+  const use = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) { /* 沒有就算了 */ } };
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  const WHY = { NotAllowedError: "deny", SecurityError: "deny", NotFoundError: "none" };
+  // 不要幫忙消雜音、自動調大小聲：那些是給講話用的，會把琴聲削掉
+  const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  async function open(me) {
+    use("play-and-record");
     try {
-      // 不要幫忙消雜音、自動調大小聲：那些是給講話用的，會把琴聲削掉
-      me.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      return await navigator.mediaDevices.getUserMedia({ audio: RAW });
     } catch (e) {
-      if (on === me) on = null;
-      return e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "deny" : e && e.name === "NotFoundError" ? "none" : "busy";
+      if (me.dead || WHY[e && e.name]) throw e;
     }
-    if (me.dead) { me.stream.getTracks().forEach((t) => t.stop()); return "stop"; }
-    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (_) { /* 沒有就算了 */ }
-    const ac = L.MusicSound.ctx();
-    await L.MusicSound.wake();
+    // 不是不答應、也不是沒有麥克風：別的 App 剛放開、耳機剛接上，常常等一下就好。用最簡單的方式再試一次
+    use("auto");
+    await nap(450);
+    if (me.dead) throw Error("stop");
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    use("play-and-record");
+    return s;
+  }
+  const shut = (s) => { if (s) s.getTracks().forEach((t) => t.stop()); };
+  // 把麥克風接到算音高的地方。最後接一條沒有聲音的線到喇叭：有的瀏覽器，沒有接到喇叭的就不算
+  function plug(me, ac) {
+    unplug(me);
+    me.ac = ac;
     me.src = ac.createMediaStreamSource(me.stream);
     me.an = ac.createAnalyser();
     me.an.fftSize = 4096;
     me.an.smoothingTimeConstant = 0;
+    me.mute = ac.createGain();
+    me.mute.gain.value = 0;
     me.src.connect(me.an);
-    const buf = new Float32Array(4096), core = new Core(ac.sampleRate, o);
-    me.timer = setInterval(() => { if (document.hidden) return; me.an.getFloatTimeDomainData(buf); core.feed(buf, performance.now()); }, 18);
-    me.stream.getTracks().forEach((t) => t.addEventListener("ended", () => { if (on === me) { stopMic(); if (o.onLost) o.onLost(); } }));
+    me.an.connect(me.mute);
+    me.mute.connect(ac.destination);
+  }
+  function unplug(me) {
+    for (const k of ["src", "an", "mute"]) { try { if (me[k]) me[k].disconnect(); } catch (_) { /* 還沒接上 */ } me[k] = null; }
+  }
+  // o：{ onNote, onLevel, want, onLost, onDeaf }。回傳 Promise：打開了是 true；不能用是原因的代號（deny、none、busy；why() 是瀏覽器說的名字）
+  async function mic(o) {
+    stopMic();
+    code = "";
+    if (!canMic()) return "none";
+    const me = (on = { dead: false, tries: 0 });
+    try {
+      me.stream = await open(me);
+    } catch (e) {
+      if (on === me) { on = null; use("playback"); }
+      if (me.dead) return "stop";
+      code = (e && e.name) || "Error";
+      return WHY[code] || "busy";
+    }
+    if (me.dead) { shut(me.stream); return "stop"; }
+    const ac = L.MusicSound.ctx();
+    await L.MusicSound.wake();
+    if (me.dead) { shut(me.stream); return "stop"; }
+    try {
+      plug(me, ac);
+    } catch (e) {
+      stopMic();
+      code = (e && e.name) || "Error";
+      return "busy";
+    }
+    const buf = new Float32Array(4096);
+    let core = new Core(ac.sampleRate, o),
+      heard = performance.now(),
+      ok = false, // 這樣接，真的收到過聲音
+      odd = false, // 收到過以後，被打斷過（換到別的 App、來電話）
+      away = 0; // 什麼時候換到別的 App 去的
+    me.timer = setInterval(() => {
+      const now = performance.now();
+      if (document.hidden) {
+        odd = true;
+        me.tries = 0;
+        heard = now;
+        away = away || now;
+        if (now - away > 60000) { stopMic(); if (o.onLost) o.onLost(); } // 走開一分鐘：麥克風不要一直開著
+        return;
+      }
+      away = 0;
+      if (!me.an) return (heard = now);
+      const live = me.ac.state === "running"; // 停住的時候，拿到的是舊的聲音，不能算
+      if (!live) odd = true;
+      me.an.getFloatTimeDomainData(buf);
+      let any = false;
+      for (let i = 0; live && i < buf.length && !any; i += 7) any = buf[i] !== 0;
+      if (any) { heard = now; ok = true; odd = false; me.tries = 0; }
+      // 真的麥克風再安靜也有一點點雜音，不會剛好全是 0。一秒多都是 0：麥克風開了，聲音卻沒有進來 → 重新接。
+      // 已經收到過聲音、也沒有被打斷，就不要動它：有的耳機沒聲音的時候真的會給 0
+      else if (now - heard > 1300 && (!ok || odd)) { heard = now; ok = false; return again(); }
+      if (live) core.feed(buf, now);
+    }, 18);
+    async function again() {
+      if (me.busy || me.dead) return;
+      if (me.tries >= 2) { if (me.tries++ === 2 && o.onDeaf) o.onDeaf(); return; }
+      me.busy = true;
+      try {
+        if (!me.tries++) {
+          // 先換一個開了麥克風以後才建立的 AudioContext
+          const old = me.own;
+          me.own = new (g.AudioContext || g.webkitAudioContext)();
+          if (old) old.close().catch(() => {});
+          await Promise.race([me.own.resume(), nap(500)]);
+        } else {
+          // 還是沒有：整支麥克風重新開
+          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (me.dead) return shut(s);
+          const old = me.stream;
+          me.stream = s;
+          watch();
+          unplug(me);
+          shut(old);
+        }
+        if (me.dead) return;
+        plug(me, me.own || ac);
+        core = new Core(me.ac.sampleRate, o);
+      } catch (_) { /* 重新接不起來：下一次再試，或告訴他 */ } finally { me.busy = false; }
+    }
+    function watch() {
+      const s = me.stream;
+      s.getTracks().forEach((t) => t.addEventListener("ended", () => { if (on === me && me.stream === s) { stopMic(); if (o.onLost) o.onLost(); } }));
+    }
+    watch();
     return true;
   }
   function stopMic() {
@@ -1825,9 +1929,10 @@
     if (!me) return;
     me.dead = true;
     clearInterval(me.timer);
-    try { me.src.disconnect(); } catch (_) { /* 還沒接上 */ }
-    if (me.stream) me.stream.getTracks().forEach((t) => t.stop());
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) { /* 沒有就算了 */ }
+    unplug(me);
+    shut(me.stream);
+    if (me.own) me.own.close().catch(() => {});
+    use("playback");
   }
 
   // ---------- 電子琴（MIDI） ----------
@@ -1844,7 +1949,7 @@
   }
   const stopMidi = () => { keys = null; if (access) { access.onstatechange = null; access.inputs.forEach((x) => (x.onmidimessage = null)); } };
 
-  L.MusicEar = { canMic, mic, stopMic, canMidi, midi, stopMidi, on: () => Boolean(on) };
+  L.MusicEar = { canMic, mic, stopMic, why: () => code, canMidi, midi, stopMidi, on: () => Boolean(on) };
 })(typeof window !== "undefined" ? window : globalThis);
 ;
 /* ---- js/music/kit.js ---- */
@@ -1970,6 +2075,8 @@
       pick("f", "最低的音旁邊，2 在", [[0, "左邊"], [1, "右邊"]], o.f) +
       `<fieldset><legend>顏色</legend><div class="mu-pick is-tint">${TINTS.map(([c, n], i) => `<button type="button" data-set="c" data-v="${i}" aria-pressed="${i === o.c}" aria-label="${n}"><i style="background:${c}"></i></button>`).join("")}</div></fieldset>`;
   }
+  // 麥克風打不開的時候說什麼。r：deny 沒有答應、none 沒有麥克風、其他是打不開；code 是瀏覽器說的名字（問問題的時候用得到）
+  const micSay = (r, code) => (r === "deny" ? "麥克風沒有打開。把這一頁關掉、重新打開再按一次，問的時候選「允許」。沒有問的話，到裝置的設定裡打開" : r === "none" ? "這台裝置沒有麥克風可以用" : `麥克風打不開。先關掉正在通話、錄音或視訊的 App，再按一次${code ? `（${code}）` : ""}`);
   // 聽一下「1」是哪個音：聽到第一個清楚的音就停。回傳 true（正在聽）、deny、none、busy
   function hearDo(cb) {
     const Ear = L.MusicEar;
@@ -2037,7 +2144,7 @@
     return half ? list.find((x) => x.id === half[0]) : list.filter((x) => !(r.s[x.id] && r.s[x.id][k] === full(x))).sort((a, b) => a.lv - b.lv)[0] || list[0];
   }
 
-  L.MusicKit = { GROUPS, ICON, keyName, noteName, numName, DOS, doName, TINTS, beside, drumPicks, hearDo, mount, can3, stageKeys, typed, strip, punch, ROWS, letter, cells, tune, find, next };
+  L.MusicKit = { GROUPS, ICON, keyName, noteName, numName, DOS, doName, TINTS, beside, drumPicks, micSay, hearDo, mount, can3, stageKeys, typed, strip, punch, ROWS, letter, cells, tune, find, next };
 })(typeof window !== "undefined" ? window : globalThis);
 ;
 /* ---- js/music/tell.js ---- */
@@ -2851,7 +2958,7 @@
     q.ab.abort();
     if (q.ro) q.ro.disconnect();
     if (q.keys) q.keys.dispose();
-    if (q.ear === "mic") Ear.stopMic();
+    Ear.stopMic(); // 正在問要不要允許的時候離開，也要關：不然答應以後麥克風會一直開著
     if (q.ear === "midi") Ear.stopMidi();
     if (q.lamp) q.lamp.release().catch(() => {});
     Snd.hush();
@@ -3304,7 +3411,7 @@
   // ---------- 旁邊拉出來的：設定、用我的琴 ----------
   function side(kind) {
     const b = $(".mu-side");
-    if (!kind) { b.hidden = true; b.innerHTML = ""; if (v.sideFrom && v.sideFrom.isConnected) v.sideFrom.focus({ preventScroll: true }); v.sideFrom = null; return; }
+    if (!kind) { if (v.ear !== "mic" && Ear.on()) Ear.stopMic(); b.hidden = true; b.innerHTML = ""; if (v.sideFrom && v.sideFrom.isConnected) v.sideFrom.focus({ preventScroll: true }); v.sideFrom = null; return; }
     if (b.hidden) v.sideFrom = document.activeElement;
     const o = v.o, song = v.song, icon = v.d.icon;
     const pick = (k, title, list, now) => `<fieldset><legend>${title}</legend><div class="mu-pick">${list.map(([a, t]) => `<button type="button" data-set="${k}" data-v="${a}" aria-pressed="${String(a) === String(now)}">${t}</button>`).join("")}</div></fieldset>`;
@@ -3346,12 +3453,13 @@
         notes: have ? () => have : undefined,
         onLevel: (x) => { if (v !== q) return; const i = $(".mu-level i"); if (i) i.style.transform = `scaleX(${Math.min(1, x)})`; },
         onNote: (n) => { if (v !== q || v.mode === "listen" || v.mode === "replay") return; const l = n.midis || [n.midi]; l.forEach((m) => down(m, 0.7, "ear")); if (!$(".mu-side").hidden) tell(`聽到 ${l.map((m) => (drum() ? K.numName(m - T.drumDo(v.o.d, v.o.k)) : T.FIX[(T.write(m, "C") || {}).letter] || "")).join("、")}`); },
-        onLost: () => { if (v === q) { v.ear = ""; row(); } },
+        onLost: () => { if (v !== q) return; v.ear = ""; row(); if (!$(".mu-side").hidden) { side("ear"); tell("麥克風停了，再按一次「用麥克風聽」"); } },
+        onDeaf: () => { if (v === q) tell("麥克風開了，可是一點聲音都沒有。看看是不是接著藍牙耳機，關掉再試一次"); },
       });
-      if (v !== q) return;
+      if (v !== q || r === "stop") return;
       v.ear = r === true ? "mic" : "";
       side("ear");
-      tell(r === true ? "彈一個音看看" : r === "deny" ? "麥克風沒有打開。到裝置的設定裡，允許這個 App 用麥克風" : r === "none" ? "這台裝置沒有麥克風可以用" : "麥克風正在被別的 App 用，關掉那個再試一次");
+      tell(r === true ? "彈一個音看看" : K.micSay(r, Ear.why()));
     } else side("");
     if (!v.mode) row();
   }
@@ -3456,8 +3564,8 @@
     const val = ["k", "f", "c", "a", "z", "s"].includes(k) ? Number(x) : x;
     if (k === "listen") return drumDo();
     save({ [k]: val });
-    if (k === "i") { stop(); over(null); v.view = val === "drum" ? "jian" : v.o.v === "jian" ? "jian" : v.o.v; v.fit = val === "drum" ? T.fit(v.song, v.o.d) : null; $(".mu-song").dataset.inst = val; v.part = firstPart(); tabs(); Snd.load(val); if (v.ear) { Ear.stopMic(); Ear.stopMidi(); v.ear = ""; } }
-    if (k === "d") v.fit = drum() ? T.fit(v.song, v.o.d) : null;
+    if (k === "i" || k === "d") v.fit = drum() ? T.fit(v.song, v.o.d) : null; // 要先算好：下面 stop() 畫那一排的時候就用得到
+    if (k === "i") { stop(); over(null); v.view = val === "drum" ? "jian" : v.o.v === "jian" ? "jian" : v.o.v; $(".mu-song").dataset.inst = val; v.part = firstPart(); tabs(); Snd.load(val); if (v.ear) { Ear.stopMic(); Ear.stopMidi(); v.ear = ""; } }
     v.pad = null;
     draw();
     if (["i", "d", "k", "f", "c", "n", "l", "h"].includes(k)) mount();
@@ -3474,7 +3582,7 @@
     const q = v, tell = (t) => { const p = $(".mu-dosay"); if (p) p.textContent = t; };
     tell("敲一下鼓上寫 1 的那一片");
     const r = await K.hearDo((m) => { if (v !== q) return; set("k", m); const p = $(".mu-dosay"); if (p) p.textContent = `聽到了：你的 1 是 ${K.doName(m)}`; });
-    if (v === q && r !== true) tell(r === "deny" ? "麥克風沒有打開" : "聽不到，可以自己選");
+    if (v === q && r !== true && r !== "stop") tell(`${K.micSay(r, Ear.why())}。也可以自己選`);
   }
 
   L.MusicSongUI = { page, leave };
@@ -3788,7 +3896,7 @@
 
   function side(on) {
     const b = v.host.querySelector(".mu-side");
-    if (!on) { b.hidden = true; b.innerHTML = ""; return; }
+    if (!on) { L.MusicEar.stopMic(); b.hidden = true; b.innerHTML = ""; return; } // 還在等他敲「1」：麥克風也關掉
     const pick = (k, title, l, now) => `<fieldset><legend>${title}</legend><div class="mu-pick">${l.map(([a, t]) => `<button type="button" data-set="${k}" data-v="${a}" aria-pressed="${String(a) === String(now)}">${t}</button>`).join("")}</div></fieldset>`;
     b.innerHTML = `<div class="mu-sheetbox" role="dialog" aria-modal="true" aria-label="我的空靈鼓"><header><h2>我的空靈鼓</h2><button type="button" class="mu-ib" data-act="shut" aria-label="關起來">${v.d.icon("x")}</button></header>${K.drumPicks(v.o, pick, L.MusicEar.canMic())}</div>`;
     b.hidden = false;
@@ -3799,7 +3907,7 @@
       const q = v, tell = (t) => { const p = v && v.host.querySelector(".mu-dosay"); if (p) p.textContent = t; };
       tell("敲一下鼓上寫 1 的那一片");
       const r = await K.hearDo((m) => { if (v !== q) return; set("k", m); tell(`聽到了：你的 1 是 ${K.doName(m)}`); });
-      if (v === q && r !== true) tell(r === "deny" ? "麥克風沒有打開" : "聽不到，可以自己選");
+      if (v === q && r !== true && r !== "stop") tell(`${K.micSay(r, L.MusicEar.why())}。也可以自己選`);
       return;
     }
     v.o = v.d.mutate((s) => M.setOpt(s, v.d.sid, { [k]: ["k", "f", "c"].includes(k) ? Number(x) : x }));
@@ -3855,11 +3963,12 @@
     host.addEventListener("pointerdown", act, { passive: true });
   }
   function leave() {
-    if (v) { const q = v; stop(); v = null; q.gone = true; q.ab.abort(); if (q.ro) q.ro.disconnect(); if (q.keys) q.keys.dispose(); if (L.MusicEar) L.MusicEar.stopMic(); }
+    if (v) { const q = v; stop(); v = null; q.gone = true; q.ab.abort(); if (q.ro) q.ro.disconnect(); if (q.keys) q.keys.dispose(); }
     if (L.MusicSongUI) L.MusicSongUI.leave();
     if (L.MusicReadUI) L.MusicReadUI.leave();
     if (L.MusicPunchUI) L.MusicPunchUI.leave();
     if (L.MusicShelf) L.MusicShelf.leave();
+    if (L.MusicEar) L.MusicEar.stopMic(); // 不管從哪一頁離開、答應了沒有
     settle();
     Snd.rest();
   }

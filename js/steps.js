@@ -479,7 +479,9 @@
       s.onerror = () => ok(false);
       doc.head.append(s);
     });
-  Steps.begin = () => Steps.load("all").then((ok) => ok && units[unitId()] && start());
+  // 這支程式寫在 <head> 裡：換過一頁以後 all.js 已經在快取，會比網頁的內容還早到，要等網頁讀完才知道是哪一個單元
+  const parsed = () => new Promise((ok) => (doc.readyState === "loading" ? doc.addEventListener("DOMContentLoaded", () => ok(), { once: true }) : ok()));
+  Steps.begin = () => Steps.load("all").then((ok) => parsed().then(() => ok && units[unitId()] && start()));
   const grade = doc.currentScript && doc.currentScript.dataset.grade;
   if (grade) Steps.begin(grade);
 })(typeof window !== "undefined" ? window : globalThis);

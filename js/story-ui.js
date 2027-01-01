@@ -126,7 +126,16 @@
 
   // ---------- 書架 ----------
   const ends = (v) => `<span class="sy-ends" role="img" aria-label="兩個結局看過 ${v ? (v[2] & 1) + (v[2] >> 1) : 0} 個">${[1, 2].map((b) => `<i class="${v && v[2] & b ? "is-got" : ""}"></i>`).join("")}</span>`;
+  // 立體外觀：書是拍好的照片。世說新語一卷一張（四欄三列），故事書一個年級一張（三本）
+  const photo = (s) => {
+    const l = s.w ? S.vols[s.vol - 1].list : S.by(s.g),
+      i = l.indexOf(s),
+      c = s.w ? 4 : 3,
+      r = s.w ? 3 : 1;
+    return `<span class="sy-shot" aria-hidden="true" style="background-image:url(js/world3d/${s.w ? "old" : "new"}-${s.w ? s.vol : s.g}.webp);background-size:${c * 100}% ${r * 100}%;background-position:${(((i % c) * 100) / (c - 1)).toFixed(3)}% ${r > 1 ? (Math.floor(i / c) * 100) / (r - 1) : 0}%"></span>`;
+  };
   function book3d(s, v, i) {
+    if (solid() && !weak()) return `<a class="sy-book is-photo" href="#story/${s.id}" style="--i:${i}"><span class="sy-nook">${photo(s)}</span><span class="sy-cap"><b class="zy-on">${s.t}</b><small class="zy-on">${s.by}</small><span class="sy-meta">${ends(v)}<em>${v ? `讀過 ${v[0]} 次` : `大約 ${S.minutes(s)} 分鐘`}</em></span></span></a>`;
     return `<a class="sy-book" href="#story/${s.id}" style="--bg:${s.c.bg};--fg:${s.c.fg};--i:${i}"><span class="sy-nook"><span class="sy-vol"><span class="sy-pages" aria-hidden="true"></span><span class="sy-back" aria-hidden="true"></span><span class="sy-spine" aria-hidden="true"></span><span class="sy-cover">${cover(s)}<i aria-hidden="true"></i></span><span class="sy-light" aria-hidden="true"></span></span></span><span class="sy-cap"><b class="zy-on">${s.t}</b><small class="zy-on">${s.by}</small><span class="sy-meta">${ends(v)}<em>${v ? `讀過 ${v[0]} 次` : `大約 ${S.minutes(s)} 分鐘`}</em></span></span></a>`;
   }
   let shown = 0;
@@ -138,16 +147,18 @@
     shown = g0;
     const got = S.done(d.state(), d.sid).filter((id) => !S.get(id).w).length,
       n = S.endings(d.state(), d.sid);
-    main.innerHTML = `<section class="sy-shelf" style="--n:${g0}"><header class="sy-head"><div>${L.StoryUI.racks ? L.StoryUI.racks(false) : ""}<h1 class="display">立體故事書</h1><p class="lead">打開來，紙片會自己站起來。故事走到一半，換你決定接下來怎麼做，所以每一本都有兩個結局</p><p class="sy-sum"><b>${got}</b><span>本讀過了</span><b>${n}</b><span>個結局</span></p></div>${(({ next, seen }) => `<a class="sy-today" href="#story/${next.id}">${mini(next)}<span class="sy-today-t"><small>${seen ? "還有一個結局沒看過" : "接著讀這一本"}</small><b>${d.E(next.t)}</b></span></a>`)(card(deps))}</header>
+    const real = solid(deps) && !weak();
+    main.innerHTML = `<section class="sy-shelf${real ? " is-photo" : ""}" style="--n:${g0}"><header class="sy-head"><div>${L.StoryUI.racks ? L.StoryUI.racks(false) : ""}<h1 class="display">立體故事書</h1><p class="lead">打開來，紙片會自己站起來。故事走到一半，換你決定接下來怎麼做，所以每一本都有兩個結局</p><p class="sy-sum"><b>${got}</b><span>本讀過了</span><b>${n}</b><span>個結局</span></p><div class="lk-two" role="group" aria-labelledby="lk-two-t"></div></div>${(({ next, seen }) => `<a class="sy-today" href="#story/${next.id}">${real ? `<img class="sy-pop-up" src="js/world3d/open-${next.id}.webp" width="1180" height="640" alt="" decoding="async">` : mini(next)}<span class="sy-today-t"><small>${seen ? "還有一個結局沒看過" : "接著讀這一本"}</small><b>${d.E(next.t)}</b></span></a>`)(card(deps))}</header>
       <div class="sy-tabs" role="tablist" aria-label="哪一個年級的故事">${[1, 2, 3, 4, 5, 6].map((k) => `<button type="button" role="tab" id="sy-t${k}" aria-controls="sy-row" aria-selected="${k === g0}" tabindex="${k === g0 ? 0 : -1}" data-g="${k}">${NUM[k]}年級</button>`).join("")}</div>
       <div class="sy-row" id="sy-row" role="tabpanel" aria-labelledby="sy-t${g0}"></div>
-      <div class="sy-case" aria-label="全部的書"><h2>整個書櫃</h2><div class="sy-spines">${S.all.map((s) => `<a href="#story/${s.id}" class="${rec[s.id] ? "is-read" : ""}" style="--bg:${s.c.bg};--fg:${s.c.ink ? INK : s.c.fg};--h:${(0.82 + rnd(s.t.length + s.g * 3 + s.id.length) * 0.18).toFixed(2)}" title="${s.t}"><span>${s.t}</span></a>`).join("")}</div></div></section>`;
+      <div class="sy-case" aria-label="全部的書"><h2>整個書櫃</h2><div class="sy-spines">${S.all.map((s, i) => `<a href="#story/${s.id}" class="${rec[s.id] ? "is-read" : ""}" style="${real ? `--k:${i};` : ""}--bg:${s.c.bg};--fg:${s.c.ink ? INK : s.c.fg};--h:${(0.82 + rnd(s.t.length + s.g * 3 + s.id.length) * 0.18).toFixed(2)}" title="${s.t}">${real ? "<i></i>" : ""}<span>${s.t}</span></a>`).join("")}</div></div></section>`;
     const row = main.querySelector(".sy-row");
     const fill = (k) => {
       row.innerHTML = S.by(k).map((s, i) => book3d(s, rec[s.id], i)).join("");
       row.setAttribute("aria-labelledby", `sy-t${k}`);
     };
     fill(g0);
+    lookSwitch(main, deps, () => shelf(main, deps, shown));
     const tabs = [...main.querySelectorAll('[role="tab"]')];
     const choose = (b, focus) => {
       tabs.forEach((x) => (x.setAttribute("aria-selected", String(x === b)), (x.tabIndex = x === b ? 0 : -1)));
@@ -214,16 +225,103 @@
       });
     return lib;
   }
-  const weak = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
+  // 選了「立體」的人：書換成真的用紙剪、用紙摺的那一本（tools/world3d/src/pop/）；太慢的裝置照舊
+  const solid = (deps) => Boolean(L.Look && L.Look.get((deps || d).sid) === "3d");
+  // 紙的材質、書桌是照片：和程式一起下載，不用等程式跑起來才開始
+  let warmed = false;
+  const warm = (deps) => {
+    if (warmed || !solid(deps) || weak()) return;
+    warmed = true;
+    for (const q of ["paper", "scene"]) new Image().src = `js/world3d/${q}.webp`;
+  };
+  // 書架上的小開關：平面、立體（整個 App 的樣子，每個人自己選，記在這台裝置）
+  function lookSwitch(root, deps, again) {
+    const box = root.querySelector(".lk-two");
+    if (!box) return;
+    if (!L.Look || !L.Look.set || weak()) return void box.remove();
+    const now = solid(deps) ? "3d" : "flat";
+    box.innerHTML = `<b id="lk-two-t">樣子</b>${[["flat", "平面"], ["3d", "立體"]].map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now}">${t}</button>`).join("")}`;
+    box.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.getAttribute("aria-pressed") === "true") return;
+      sfx("pick");
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      L.Look.set(deps.sid, b.dataset.v).then(() => {
+        if (!box.isConnected) return;
+        again();
+        const q = document.querySelector(`.lk-two [data-v="${b.dataset.v}"]`);
+        if (q) q.focus({ preventScroll: true });
+      });
+    };
+  }
+  // 畫不動紙雕書的裝置，用原來那一本。
+  // iPhone、iPad 的瀏覽器不管有幾個核心，都只說兩個（不讓網站認出是哪一台），所以改問顯示卡：開得了 16384 點那麼大的圖（2015 年以後的）就可以。
+  // 真的畫過、用最省的畫法還是跟不上（onSlow）的，連續三次就換回來；過一個月再試一次（可能只是那幾天平板很忙）
+  const SLOW = "learning-studio-lite-v2:slow3d",
+    REST = 30 * 864e5;
+  const lagged = () => {
+    try {
+      const [n, t] = String(localStorage.getItem(SLOW) || "").split("@").map(Number);
+      return n > 0 && Date.now() - t < REST ? n : 0;
+    } catch (_) {
+      return 0;
+    }
+  };
+  const lag = (fine) => {
+    try {
+      if (fine) localStorage.removeItem(SLOW);
+      else localStorage.setItem(SLOW, `${lagged() + 1}@${Date.now()}`);
+    } catch (_) {}
+  };
+  const apple = () => /iP(?:hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let roomy = null;
+  function bigMaps() {
+    if (roomy === null)
+      try {
+        const x = document.createElement("canvas").getContext("webgl2"),
+          back = x && x.getExtension("WEBGL_lose_context");
+        roomy = Boolean(x) && x.getParameter(x.MAX_TEXTURE_SIZE) >= 16384;
+        if (back) back.loseContext(); // 問完馬上還回去
+      } catch (_) {
+        roomy = false;
+      }
+    return roomy;
+  }
+  const few = () => Boolean((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3)); // 原來那一本要不要畫輕一點：照舊
+  const weak = () => lagged() >= 3 || (apple() ? !bigMaps() : few());
+  // 平板的記憶體不夠的時候，系統會把整頁關掉，來不及說。所以打開紙雕書先留一張紙條，好好離開、或換到別的 App 就撕掉。
+  // 下次打開網站紙條還在，就是看到一半被關掉的：算兩次跟不上，再發生就換回原來那一本，不會一直卡在同一頁
+  const NOTE = `${SLOW}-open`,
+    held = new Set();
+  const note = (on) => {
+    try {
+      if (on) localStorage.setItem(NOTE, "1");
+      else localStorage.removeItem(NOTE);
+    } catch (_) {}
+  };
+  const here = () => note(held.size > 0 && !document.hidden);
+  const hold = (x) => (held.add(x), here());
+  const free = (x) => held.delete(x) && here();
+  try {
+    if (localStorage.getItem(NOTE)) (note(false), lag(), lag());
+  } catch (_) {}
+  document.addEventListener("visibilitychange", here);
+  addEventListener("pageshow", here);
+  addEventListener("pagehide", () => note(false));
   const AMB = { rain: "rain", farmrain: "rain", storm: "storm", night: "night", starry: "night", sea: "sea", dock: "sea", dockdusk: "sea", seaside: "wind", snow: "wind", gudry: "wind", guyardsnow: "wind", gusnownight: "wind", gusnowriver: "wind", gusnowdawn: "wind", gusnowsteps: "wind", gustorm: "storm", guyardrain: "rain", gunight: "night", gunightriver: "night", gugardennight: "night", gudusk: "wind", gusea: "sea" };
 
   // ---------- 看書 ----------
   function leave() {
+    if (L.StoryUI.closeFold) L.StoryUI.closeFold(); // 世說新語的摺子（js/shishuo-ui.js）
     if (!live) return;
     const v = live;
     live = null;
     v.dead = true;
-    if (v.book) v.book.dispose();
+    if (v.book) {
+      if (v.book.pace && v.book.pace.fine && lagged()) lag(true); // 這一次跟得上：重新算
+      v.book.dispose();
+    }
+    free(v);
     if (v.off) v.off();
     if (L.Sfx && L.Sfx.loop) L.Sfx.loop("");
     if (d) d.quiet();
@@ -272,7 +370,7 @@
     const E = d.E;
     const v = (live = { t0: Date.now(), s, i: -1, way: null, dead: false, book: null, flat: false, max: 0, score: 0, tries: 0, turn: 0, auto: readPref(), busy: false });
     main.innerHTML = `<section class="sy${s.w ? " is-old" : ""}" data-mood="day" data-g="${s.g}" data-at="cover"><div class="sy-stage"><canvas class="sy-gl"></canvas><div class="sy-pic"></div><p class="sy-pop" hidden></p></div>
-      <header class="sy-top"><div class="sy-name"><a class="sy-btn sy-x" href="${home}" aria-label="${s.o ? "回書架" : "回觀察本"}">${I.x}</a><h1 class="sy-title" tabindex="-1">${E(s.t)}</h1></div><div class="sy-tools"><button type="button" class="sy-btn sy-auto" aria-pressed="${v.auto}">${I.say}<span>念給我聽</span></button><button type="button" class="sy-btn sy-zy" aria-label="注音" aria-pressed="${zyNow()}">${I.zy}</button></div></header>
+      <header class="sy-top"><div class="sy-name"><a class="sy-btn sy-x" href="${home}" aria-label="${s.o ? "回書架" : s.tale ? "回課文" : "回觀察本"}">${I.x}</a><h1 class="sy-title" tabindex="-1">${E(s.t)}</h1></div><div class="sy-tools"><button type="button" class="sy-btn sy-auto" aria-pressed="${v.auto}">${I.say}<span>念給我聽</span></button><button type="button" class="sy-btn sy-zy" aria-label="注音" aria-pressed="${zyNow()}">${I.zy}</button></div></header>
       <button type="button" class="sy-turn sy-prev" aria-label="上一頁" hidden>${I.prev}</button><button type="button" class="sy-turn sy-next" aria-label="下一頁" hidden>${I.next}</button>
       <div class="sy-desk"><div class="sy-words" aria-live="polite"></div><div class="sy-map" aria-hidden="true"></div></div></section>`;
     const root = (v.root = main.querySelector(".sy")),
@@ -394,6 +492,7 @@
     const scene = (p) => p._sc || (p._sc = { at: p[0], items: p[2], ...(p[3] || {}) });
     async function show(p, dir) {
       setMood(moodOf(p));
+      if (v.book && v.book.desk) v.book.desk.show(moodOf(p)); // 桌子和字的顏色一起換；場景還在剪的時候，字也看得清楚
       const amb = (p[3] || {}).amb || AMB[p[0]] || "";
       if (L.Sfx && L.Sfx.loop) L.Sfx.loop(amb);
       if (v.flat) {
@@ -418,7 +517,7 @@
       root.classList.remove("is-said");
       $(".sy-pop").hidden = true;
       $(".sy-prev").hidden = i === 0 || x.k === "quiz" || x.k === "end";
-      root.classList.toggle("is-mine", !s.o && !en);
+      root.classList.toggle("is-mine", !s.o && !en && !s.tale);
       $(".sy-next").hidden = x.k !== "page" && x.k !== "old";
       v.online = null;
       v.words.scrollTop = 0;
@@ -484,7 +583,7 @@
             if (v.way !== w) v.max = s.a.length;
             v.way = w;
             sfx("pick");
-            setTimeout(() => !v.dead && sfx(v.book ? "page" : "flip"), 300);
+            setTimeout(() => !v.dead && sfx(v.book ? turnSound() : "flip"), 300);
             b.classList.add("is-picked");
             setTimeout(() => !v.dead && go(s.a.length + 1), still() ? 0 : 320);
           }),
@@ -673,15 +772,16 @@
       v.max = s.a.length;
       go(s.a.length + 1, -1);
     }
+    const turnSound = () => (v.book.paper ? "leaf" : "page");
     const next = () => {
       const x = list()[v.i];
       if (!x || (x.k !== "page" && x.k !== "old")) return;
-      sfx(v.book ? "page" : "flip");
+      sfx(v.book ? turnSound() : "flip");
       // 從問題翻回去看故事的：看完回到那一題
       go(v.i + 1);
     };
     const prev = () => {
-      if (v.i > 0 && ["page", "ask", "last", "old"].includes(list()[v.i].k)) (sfx(v.book ? "page" : "flip"), go(v.i - 1, -1));
+      if (v.i > 0 && ["page", "ask", "last", "old"].includes(list()[v.i].k)) (sfx(v.book ? turnSound() : "flip"), go(v.i - 1, -1));
     };
 
     // ---------- 按鈕、鍵盤、手指 ----------
@@ -745,11 +845,25 @@
       return [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2];
     };
     let hand = null;
+    // 這一頁翻得過去嗎：回傳要翻到的那一頁（場景不一樣才有得翻）
+    const leaf = (dir) => {
+      const all = list(),
+        x = all[v.i],
+        to = all[v.i + dir];
+      if (!dir || !x || !to || v.i < 0) return null;
+      if (dir > 0 ? x.k !== "page" : !["page", "ask", "last", "old"].includes(x.k)) return null;
+      return to.p !== x.p ? to : null;
+    };
     stage.addEventListener("pointerdown", (e) => {
       if (!v.book || e.button) return;
       const [x, y] = at(e);
       hand = { x: e.clientX, y: e.clientY, t: performance.now(), x0: v.book.yaw.to, grab: v.book.grab(x, y), id: e.pointerId };
       if (hand.grab) sfx("tap");
+      else if (v.book.paper) {
+        // 按在書頁外面那一半：往中間拉就是翻頁
+        const side = v.book.side(x, y);
+        if (side && leaf(side)) hand.side = side;
+      }
       try {
         stage.setPointerCapture(e.pointerId);
       } catch (_) {
@@ -760,10 +874,27 @@
       if (!v.book) return;
       const [x, y] = at(e);
       if (hand && hand.grab) return v.book.drag(x, y);
+      if (hand && hand.leaf) {
+        const now = performance.now();
+        hand.v = ((e.clientX - hand.lx) / Math.max(1, now - hand.lt)) * 0.5 + (hand.v || 0) * 0.5;
+        hand.lx = e.clientX;
+        hand.lt = now;
+        return v.book.pull(x, y);
+      }
+      if (hand && hand.side && (hand.x - e.clientX) * hand.side > 9 && Math.abs(e.clientX - hand.x) > Math.abs(e.clientY - hand.y)) {
+        const to = leaf(hand.side);
+        if (to && v.book.hold(scene(to.p), hand.side)) {
+          Object.assign(hand, { leaf: hand.side, lx: e.clientX, lt: performance.now(), v: 0 });
+          hush();
+          sfx("lift");
+          return v.book.pull(x, y);
+        }
+        hand.side = 0;
+      }
       if (hand) return v.book.look(-hand.x0 / 0.2 + ((e.clientX - hand.x) / stage.clientWidth) * 3, y * 0.6, 1.7);
       if (e.pointerType === "mouse") {
-        v.book.look(x, y);
-        stage.style.cursor = v.i >= 0 && v.book.pick(x, y) ? "pointer" : "";
+        if (!v.book.paper) v.book.look(x, y); // 紙雕書不跟著滑鼠轉：看書的時候畫面要穩
+        stage.style.cursor = v.i < 0 ? "" : v.book.pick(x, y) ? "pointer" : v.book.paper && leaf(v.book.side(x, y)) ? "grab" : "";
       }
     });
     const up = (e) => {
@@ -775,6 +906,13 @@
       hand = null;
       v.book.drop();
       if (h.grab) return;
+      if (h.leaf) {
+        // 放手：翻過一半（或撥得夠快）就翻過去，字也換成那一頁的
+        const over = v.book.let(e.type === "pointerup" && performance.now() - h.lt < 90 ? h.v : 0);
+        sfx(over ? "settle" : "flip");
+        if (over) go(v.i + h.leaf, h.leaf);
+        return;
+      }
       if (e.type !== "pointerup") return;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && ms < 420) return dx < 0 ? next() : prev(); // 快快撥一下：翻頁
       if (Math.hypot(dx, dy) < 10) poke(...at(e));
@@ -815,12 +953,36 @@
     const toFlat = () => {
       if (v.dead || v.flat) return;
       if (v.book) v.book.dispose();
+      free(v);
       v.book = null;
       v.flat = true;
       root.classList.add("is-flat");
       if (v.i >= 0) $(".sy-pic").innerHTML = flat(list()[v.i].p, d.pic);
     };
     v.toFlat = toFlat;
+
+    // 字的版面變了（題目、原文那幾頁，書要換大小、換位置）：先在新的地方畫好，再從舊的地方慢慢移過去。不會空一格，也不會跳一下
+    let spot = null; // 畫布上一次在畫面的哪裡
+    function settle() {
+      const b = v.book;
+      if (!b) return;
+      const was = b.where && spot && b.where(); // 換大小以前，書溝的正中間在哪裡、一單位幾點
+      b.size(stage.clientWidth, stage.clientHeight);
+      if (b.desk) b.desk.size(root.clientWidth, root.clientHeight, Math.round(stage.clientHeight * 0.4));
+      if (!b.where) return void (b.raf && b.render()); // 原來那一本：換大小的那一格也不要空著
+      const at = b.where(),
+        box = stage.getBoundingClientRect(),
+        from = spot,
+        cv = $(".sy-gl");
+      spot = { x: box.left, y: box.top, w: root.clientWidth, h: root.clientHeight };
+      if (!was || !cv.animate || still() || from.w !== spot.w || from.h !== spot.h) return; // 視窗自己變大變小：直接換
+      const dx = was.x + from.x - at.x - spot.x,
+        dy = was.y + from.y - at.y - spot.y,
+        s = was.k / at.k;
+      if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(s - 1) < 0.004) return;
+      cv.style.transformOrigin = `${at.x}px ${at.y}px`;
+      cv.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.35,.05,.2,1)" });
+    }
 
     // ---------- 開始：書合著躺在桌上，封面打開，紙片站起來 ----------
     v.ready = (async () => {
@@ -834,17 +996,44 @@
       let start = null;
       const pressed = new Promise((q) => (start = q));
       v.words.querySelector(".sy-open").onclick = () => start();
+      warm();
       const lib3 = await load3d();
       if (v.dead) return;
       if (!lib3 || !lib3.supported()) toFlat();
       else {
         try {
-          const book = (v.book = new lib3.Book(cv, { art, calm: still(), quality: weak() ? "low" : "", onMood: setMood, onFlip: () => {} }));
-          cv.addEventListener("webglcontextlost", (e) => (e.preventDefault(), toFlat()));
-          book.size(stage.clientWidth, stage.clientHeight);
-          book.cover(s.c.bg, await coverCanvas(s));
+          const make = (Kind) => {
+            const c = $(".sy-gl"),
+              q = new Kind(c, { art, calm: still(), quality: few() && Kind === lib3.Book ? "low" : "", onSlow: () => lag(), onMood: setMood, onFlip: () => {}, onPop: () => sfx("fold") });
+            c.addEventListener("webglcontextlost", (e) => (e.preventDefault(), toFlat()));
+            q.size(stage.clientWidth, stage.clientHeight);
+            return q;
+          };
+          let book = null;
+          if (lib3.PopBook && solid() && !weak()) {
+            try {
+              hold(v);
+              book = v.book = make(lib3.PopBook);
+              if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('900 40px "Studio Serif"', s.t + (s.ch || "")), wait(900)]).catch(() => {});
+              if (v.dead) return;
+              book.cover(s.c.bg, null, face(s), Boolean(s.w)); // 世說新語是線裝書
+              root.classList.add("is-paper");
+              if (book.desk) root.prepend(book.desk.el); // 書放在一張真的木桌上
+            } catch (err) {
+              console.warn("紙雕的書開不起來，換成原來那一本", err);
+              if (book) book.dispose();
+              free(v);
+              book = null;
+              const c = $(".sy-gl");
+              c.replaceWith(c.cloneNode()); // 用過的畫布不能再換別的畫法
+            }
+          }
+          if (!book) {
+            book = v.book = make(lib3.Book);
+            book.cover(s.c.bg, await coverCanvas(s));
+          }
           if (v.dead) return;
-          v.watch = new ResizeObserver(() => (v.book && v.book.size(stage.clientWidth, stage.clientHeight), snug()));
+          v.watch = new ResizeObserver(() => (settle(), snug()));
           v.watch.observe(stage);
           root.classList.add("is-3d");
           book.prepare(scene(s.a[0]));
@@ -861,12 +1050,22 @@
       hush();
       sfx("flip");
       v.words.innerHTML = "";
-      if (v.book) await v.book.open();
+      if (v.book && v.book.paper) {
+        // 紙雕的書：封面一打開，第一個場景就跟著站起來，字也一起出來
+        v.book.open();
+        await wait(still() ? 0 : 900);
+      } else if (v.book) await v.book.open();
       if (v.dead) return;
       await go(0, 0);
+      // 第一次看紙雕的書：書頁自己掀一下，孩子就知道可以用手翻
+      if (v.book && v.book.paper && !still() && !L.StoryUI.peeked)
+        setTimeout(() => {
+          const to = !v.dead && v.i === 0 && !hand && v.book && leaf(1);
+          if (to && v.book.peek(scene(to.p), 1)) ((L.StoryUI.peeked = true), sfx("lift"));
+        }, 3400);
     })();
     v.start = () => v.words.querySelector(".sy-open") && v.words.querySelector(".sy-open").click();
   }
 
-  L.StoryUI = { shelf, read, open, leave, card, mini, tint, cover, face, flat, load3d, live: () => live, manual: false, FACE_CSS };
+  L.StoryUI = { shelf, read, open, leave, solid, weak, lag, hold, free, lookSwitch, card, mini, tint, cover, face, flat, load3d, warm, photo, live: () => live, manual: false, FACE_CSS };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -34,6 +34,15 @@
   let trail = []; // 最近一次錄音的經過（錄音檢查用；只有時間和狀態，沒有聲音）
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // 音樂教室跟 Safari 說過「只放聲音」（js/music/sound.js）的話，就不准開麥克風：開之前先拿掉，讓它自己決定
+  function free() {
+    try {
+      const a = g.navigator && g.navigator.audioSession;
+      if (a && a.type !== "auto" && a.type !== "play-and-record") a.type = "auto";
+    } catch (_) {
+      // 沒有這個功能就算了
+    }
+  }
   // 瀏覽器的語音（speechSynthesis）正在念嗎
   function talking() {
     try {
@@ -206,6 +215,7 @@
       }
     let stream;
     try {
+      free();
       stream = await g.navigator.mediaDevices.getUserMedia({ audio: AUDIO });
     } catch (err) {
       s.note("重新開麥克風失敗：" + ((err && err.name) || "Error"));
@@ -385,6 +395,7 @@
       note("語音停了");
     }
     note("開麥克風");
+    free();
     const stream = await g.navigator.mediaDevices.getUserMedia({ audio: AUDIO });
     // 等權限的時候換了頁、又按了一次或取消了：這次的麥克風立刻關掉
     if (my !== waiting) {
@@ -717,6 +728,7 @@
     Array.from(clips.keys()).forEach(drop);
   }
   L.Shadow = {
+    free,
     LIMIT,
     TYPES,
     wav,

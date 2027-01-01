@@ -45,7 +45,8 @@
       })
       .join("")}</span>`;
   }
-  const wordsOf = (c) => (L.WriteSets ? L.WriteSets.words(c) : []);
+  // 帶了自己的詞來的（學校教材）先用
+  const wordsOf = (c) => (d && d.list && d.list.words && d.list.words[c]) || (L.WriteSets ? L.WriteSets.words(c) : []);
   // 念出來：「學，學校的學」
   const sayText = (c) => {
     const w = wordsOf(c)[0];
@@ -242,7 +243,9 @@
     d = deps;
     const sid = d.sid;
     const rec = W.of(d.state(), sid);
-    const src = id === "today" ? { id, title: "今天的字", chars: W.today(d.state(), sid, new Date(), 6, d.grade).chars } : W.listOf(d.state(), sid, id);
+    // deps.list：別的地方帶來的字（學校教材的生字），{ title, chars, words: { 字: [詞] } }；deps.back：寫完、按返回去哪裡
+    const src = deps.list ? { id, ...deps.list } : id === "today" ? { id, title: "今天的字", chars: W.today(d.state(), sid, new Date(), 6, d.grade).chars } : W.listOf(d.state(), sid, id);
+    const back = deps.back || { href: "#write", t: "寫字", end: "回到寫字" };
     if (!src || !src.chars.length) {
       d.go("write");
       return;
@@ -253,12 +256,12 @@
     try {
       await W.load(chars);
     } catch (e) {
-      if (run === me) root.innerHTML = `<div class="empty"><h2>筆順還沒讀到</h2><p>${d.E(e.message)}</p><div class="actions center"><a class="button" href="#write">回到寫字</a></div></div>`;
+      if (run === me) root.innerHTML = `<div class="empty"><h2>筆順還沒讀到</h2><p>${d.E(e.message)}</p><div class="actions center"><a class="button" href="${back.href}">${d.E(back.end)}</a></div></div>`;
       return;
     }
     if (run !== me || !root.querySelector(".hw-play")) return;
     root.innerHTML =
-      `<div class="hw-play"><header class="hw-bar"><a class="hw-back" href="#write">${d.icon("back")}<span>寫字</span></a><h1>${d.E(src.title)}</h1><ol class="hw-line" aria-label="這次要寫的字">${chars.map(() => `<li><svg viewBox="0 0 1024 1024" aria-hidden="true"></svg></li>`).join("")}</ol></header>` +
+      `<div class="hw-play"><header class="hw-bar"><a class="hw-back" href="${back.href}">${d.icon("back")}<span>${d.E(back.t)}</span></a><h1>${d.E(src.title)}</h1><ol class="hw-line" aria-label="這次要寫的字">${chars.map(() => `<li><svg viewBox="0 0 1024 1024" aria-hidden="true"></svg></li>`).join("")}</ol></header>` +
       `<div class="hw-main"><div class="hw-board"><svg viewBox="0 0 1024 1024" role="img" aria-label="寫字的格子"><g class="hw-grid"><path d="M512 0V1024M0 512H1024"/></g><g class="hw-ghost"></g><g class="hw-done"></g><g class="hw-hint"></g><g class="hw-tip"></g><polyline class="hw-now"/></svg></div>` +
       `<div class="hw-side"><div class="hw-word"></div><p class="hw-tell" role="status"></p><div class="hw-steps" role="group" aria-label="練習的步驟">${STEPS.map(([k, name]) => `<button type="button" data-step="${k}" aria-pressed="false">${name}</button>`).join("")}</div><ol class="hw-order" aria-label="筆順"></ol><div class="hw-acts"></div></div></div></div>`;
     const $ = (s) => root.querySelector(s);
@@ -480,7 +483,10 @@
       root.innerHTML =
         `<div class="hw-end"><h1>${bad.length ? `寫了 ${list.length} 個字` : `${list.length} 個字都會寫了`}</h1><p class="hw-lead">${clean ? `${clean} 個字一次就寫對。` : ""}${bad.length ? `${bad.map((x) => `「${d.E(x.c)}」`).join("")}再練一次會更熟。` : "過幾天會再請你寫一次，看看還記不記得。"}</p>` +
         `<ul class="hw-page">${list.map((x) => `<li class="${x.ok ? "" : "is-again"}"><svg viewBox="0 0 1024 1024" role="img" aria-label="${d.E(x.c)}"><path class="hw-grid-l" d="M512 0V1024M0 512H1024"/>${x.own.map((p) => `<polyline class="hw-own" points="${p.map((q) => q.map(Math.round).join(",")).join(" ")}"/>`).join("")}</svg><span>${wordHTML(wordsOf(x.c)[0] || x.c, x.c, false)}</span></li>`).join("")}</ul>` +
-        `<div class="actions center">${bad.length ? `<button type="button" id="hw-again">練要再練的 ${bad.length} 個字</button>` : ""}<a class="button${bad.length ? " secondary" : ""}" href="#write">回到寫字</a><a class="button secondary" href="#home">回到今天</a></div></div>`;
+        `<div class="actions center">${bad.length ? `<button type="button" id="hw-again">練要再練的 ${bad.length} 個字</button>` : ""}${back.more && !bad.length ? `<button type="button" id="hw-more">${d.E(back.more.t)}</button>` : ""}<a class="button${bad.length || back.more ? " secondary" : ""}" href="${back.href}"${back.f ? ' id="hw-out"' : ""}>${d.E(back.end)}</a>${deps.back ? "" : `<a class="button secondary" href="#home">回到今天</a>`}</div></div>`;
+      const m2 = root.querySelector("#hw-more"), out = root.querySelector("#hw-out");
+      if (m2) m2.onclick = back.more.f;
+      if (out) out.onclick = (e) => { e.preventDefault(); back.f(); };
       const b = root.querySelector("#hw-again");
       if (b) b.onclick = () => play(root, { ...deps, only: bad.map((x) => x.c) }, id);
       const h = root.querySelector("h1");

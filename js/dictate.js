@@ -147,6 +147,7 @@
     live = me;
     note.hidden = true;
     try {
+      if (L.Shadow && L.Shadow.free) L.Shadow.free(); // Safari：說過「只放聲音」就開不了麥克風
       rec.start();
       show(true);
     } catch (_) {
@@ -166,7 +167,7 @@
     area.before(box);
     box.querySelector(".dc-btn").onclick = () => (live && live.area === area ? stop() : start(area, box));
   }
-  const WHERE = ".notebook textarea,.quiz-item textarea,.checkpoint textarea,.un-say textarea,.fd-write textarea";
+  const WHERE = ".notebook textarea,.quiz-item textarea,.checkpoint textarea,.un-say textarea,.fd-write textarea,.aq.is-make textarea,.xt-w textarea";
   function init(d) {
     deps = d;
     const scan = () => d.main.querySelectorAll(WHERE).forEach(attach);

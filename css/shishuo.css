@@ -27,6 +27,7 @@
   }
   .sy.is-old[data-at="end"] .sy-desk { padding-right: max(34px, env(safe-area-inset-right)); }
   .sy.is-old[data-at="old"] .sy-turn { top: calc(50% - 34px); }
+  .sy.is-old.is-paper[data-at="old"] .sy-prev { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); } /* 不要壓在紙雕書上 */
 }
 @media (max-width: 759px), (max-aspect-ratio: 1/1) {
   .sy.is-old:is([data-at="old"], [data-at="end"]) .sy-desk {
@@ -820,4 +821,202 @@ button.hs-go:disabled { visibility: hidden; }
   .sy-racks a { flex: 1 1 0; justify-content: center; gap: 7px; padding: 7px 8px 9px; white-space: nowrap; }
   .sy-racks b { font-size: 19px; }
   .sy-racks a small { font-size: 14px; }
+}
+/* ---------- 立體外觀：經摺裝的摺子站在桌上（畫布在 .hs-paper，捲動和連結在 .hs-view） ---------- */
+.hs-roll.is-fold {
+  --h: clamp(330px, min(46vw, 56vh), 600px);
+  height: var(--h);
+  margin-block: 0 -46px; /* 貼著上面的架子、下面的線 */
+  background: linear-gradient(var(--silk, #efddb2) 0 74%, #6f452c 74%);
+}
+.hs-roll.is-fold :is(.hs-paper, .hs-view) {
+  inset: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.hs-roll.is-fold::before,
+.hs-roll.is-fold::after,
+.hs-roll.is-fold .hs-rod { display: none; }
+.hf-gl {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: hf-in 0.5s backwards;
+}
+@keyframes hf-in { from { opacity: 0; } }
+.hf-strip {
+  position: relative;
+  height: 100%;
+}
+.hf-one {
+  position: absolute;
+  top: 6%;
+  bottom: 10%;
+  border-radius: 10px;
+}
+.hf-one .hs-hit { position: absolute; inset: 0; }
+.hf-one:focus-visible { outline: 5px solid var(--focus); outline-offset: -6px; box-shadow: inset 0 0 0 9px #fff8e6; }
+/* 架子上的十本摺子 */
+.hs-rack.is-album .hs-end { filter: drop-shadow(0 4px 3px rgba(16, 48, 44, 0.34)); }
+.hs-rack.is-album .hs-vol[aria-current] .hs-end { filter: none; }
+.hs-rack.is-album .hs-vol[aria-current] .hs-end::before { inset: 7% 14% 5% 19%; border-radius: 4px; }
+.hs-rack.is-album .hs-shelf::before { border-width: 0 0 3px; box-shadow: 0 5px 9px -3px rgba(16, 48, 44, 0.5), inset 0 2px 0 rgba(255, 240, 210, 0.5); }
+@media (hover: hover) {
+  .hs-rack.is-album .hs-vol:not([aria-current]):hover .hs-end { translate: 0 -10px; rotate: -4deg; }
+}
+/* 平面、立體的小開關 */
+.lk-two {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: rgba(255, 252, 240, 0.72);
+  color: var(--ink);
+}
+.lk-two:empty { display: none; }
+.sy-head .lk-two { margin-top: 14px; }
+.hs-bar .lk-two { margin-block: 8px; }
+.lk-two b { margin-right: 4px; font: 700 15px/1 var(--font-sans); }
+.lk-two button {
+  min-width: 58px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 700 16px/1 var(--font-sans);
+  cursor: pointer;
+}
+.lk-two [aria-pressed="true"] { background: var(--ink); color: #fffaf0; }
+.lk-two button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 460px) {
+  .lk-two { padding-left: 4px; }
+  .lk-two b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-gl { animation: none; }
+}
+
+/* ---------- 立體外觀：整頁是一面灰泥牆，牆上一條紅木架子、下面一張桌子（照片見 css/story.css 最後一段） ---------- */
+.hs-page.is-photo { --end: clamp(70px, min(8vw, 9.4vh), 104px); }
+.hs-page.is-photo .hs-hero {
+  position: relative;
+  border-bottom: 0;
+  background: none;
+}
+/* 桌子的前緣，和它落在牆上的影子 */
+.hs-page.is-photo .hs-hero::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 39px;
+  background: url("../js/world3d/board-rose.webp") 0 100% / auto 87px repeat-x;
+}
+.hs-page.is-photo .hs-about { margin-top: 86px; }
+.is-photo .hs-roll.is-fold {
+  margin-top: -20px; /* 畫布最上面那一段是空的牆，往上疊一點 */
+  background: none;
+}
+/* 畫布上面那一段慢慢淡進牆裡，看不出接縫 */
+.is-photo .hf-gl { -webkit-mask-image: linear-gradient(transparent, #000 92px); mask-image: linear-gradient(transparent, #000 92px); }
+.is-photo .hs-shelf {
+  gap: 0 10px;
+  padding-top: 4px;
+}
+.is-photo .hs-shelf::before,
+.is-photo .hs-rack.is-album .hs-shelf::before {
+  top: calc(4px + var(--end));
+  right: calc(50% - var(--page-w, 100vw) / 2);
+  bottom: auto;
+  left: calc(50% - var(--page-w, 100vw) / 2);
+  height: 57px;
+  border: 0;
+  border-radius: 0;
+  background: url("../js/world3d/rack-rose.webp") 0 0 / auto 57px repeat-x;
+  box-shadow: none;
+}
+.is-photo .hs-rack.is-album .hs-end {
+  width: calc(var(--end) * 0.8955);
+  filter: none;
+}
+.hs-alb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url("../js/world3d/rack.webp") 0 0 / 1000% 100% no-repeat;
+}
+.is-photo .hs-vol[aria-current] .hs-alb { opacity: 0; }
+.is-photo .hs-rack.is-album .hs-vol[aria-current] .hs-end::before {
+  inset: 14% 24% 0 12%;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(82, 48, 16, 0.13);
+  filter: blur(3px);
+}
+/* 掛在架子下面的紙牌 */
+.is-photo .hs-card {
+  min-height: 82px;
+  margin-top: 41px;
+  padding: 15px 4px 9px;
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0 url("../js/world3d/cotton.webp") 0 0 / 130px;
+  background-blend-mode: multiply;
+  box-shadow: 0 1px 1px rgba(70, 40, 14, 0.34), 3px 7px 11px rgba(70, 40, 14, 0.26);
+  transform-origin: 50% -14px;
+}
+.is-photo .hs-vol:nth-child(odd) .hs-card { rotate: -0.9deg; }
+.is-photo .hs-vol:nth-child(3n + 2) .hs-card { rotate: 1.1deg; }
+.is-photo .hs-vol[aria-current] .hs-card { background-color: #f9d765; }
+.is-photo .hs-card::before {
+  top: -15px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 23px;
+  background: linear-gradient(90deg, #f3e6c8, #b59a68);
+  box-shadow: 2px 2px 2px rgba(70, 40, 14, 0.3);
+}
+.is-photo .hs-card::after {
+  /* 牌子上打的洞，包著一圈銅 */
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(#4a3216 0 2.200px, #8d6a2e 2.800px, #e9c987 3.600px, #a77e38 4.600px, transparent 5px);
+}
+@media (hover: hover) {
+  .is-photo .hs-vol:not([aria-current]):hover .hs-card { rotate: 3deg; background-color: #ffeab0; }
+}
+.is-photo .hs-books { --shot: 252px; }
+.hs-books > .sy-book.is-photo:nth-child(4n + 1) .sy-nook { --l: 1; }
+.hs-books > .sy-book.is-photo:nth-child(4n) .sy-nook { --r: 1; }
+.is-photo .hs-stars i { background: #b7a47c; }
+.is-photo .hs-stars i.is-got { background: #c98508; }
+.is-photo .hs-find {
+  border: 0;
+  border-radius: 4px;
+  background: #fffaf0 url("../js/world3d/cotton.webp") 0 0 / 200px;
+  background-blend-mode: multiply;
+  box-shadow: 0 1px 1px rgba(70, 40, 14, 0.34), 4px 10px 18px rgba(70, 40, 14, 0.22);
+}
+@media (max-width: 900px) {
+  .hs-page.is-photo { --end: 84px; }
+  .is-photo .hs-shelf { gap: 0 6px; }
+  .is-photo .hs-shelf::before,
+  .is-photo .hs-rack.is-album .hs-shelf::before { inset-inline: 0 auto; }
+}
+@media (max-width: 760px) {
+  .is-photo .hs-books > .sy-book.is-photo .sy-nook { --l: 0; --r: 0; padding: 20px 0 0; }
+  .is-photo .hs-books > .sy-book.is-photo:nth-child(odd) .sy-nook { --l: 1; }
+  .is-photo .hs-books > .sy-book.is-photo:nth-child(even) .sy-nook { --r: 1; }
+  .is-photo .hs-books .sy-cap { padding: calc(min(var(--shot, 252px), 100cqw) * 0.085 + 12px) 8px 4px; }
 }

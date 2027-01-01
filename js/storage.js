@@ -262,6 +262,11 @@
       if (!L.Music) bad("缺少音樂課模組");
       L.Music.validateStore(s.music, students);
     }
+    // 學校教材（可有可無，2027-01-01 起；教材包不在這裡，在 js/bag/store.js 的 IndexedDB）
+    if (s.bag !== undefined) {
+      if (!L.Bag) bad("缺少學校教材模組");
+      L.Bag.validateStore(s.bag, students);
+    }
     // 每日新字（可有可無：還沒用過的資料沒有這一欄）
     if (s.daily !== undefined) {
       if (!L.Daily || !L.Vocab) bad("缺少每日新字模組");

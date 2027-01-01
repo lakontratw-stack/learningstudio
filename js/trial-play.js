@@ -672,6 +672,7 @@
       const say = () => (n === 0 ? "敲亮著的那一片" : n < 7 ? `敲對 ${n} 個了` : "第一句會了");
       const strip = () => TUNE.map((k, i) => `<i class="${i < n ? "is-on" : ""}" style="left:${8 + i * 12.6}%;bottom:${14 + (k / 5) * 58}%"></i>`).join("");
       // 真的鼓聲：先悄悄載入，還沒載好就用簡單的合成音
+      let rest = 0;
       const quiet = setTimeout(() => el.isConnected && L.Music && L.Music.load(), 900);
       const ring = (i) => {
         const S = L.MusicSound;
@@ -679,6 +680,8 @@
         S.wake();
         S.load("drum");
         S.note("drum", MIDI[i], { vel: 0.8 });
+        clearTimeout(rest);
+        rest = setTimeout(() => S.rest(), 4000); // 響完了：把聲音的用途還回去
       };
       const draw = () => {
         el.innerHTML = `<div class="ts-drum"><svg viewBox="-128 -128 256 262" role="group" aria-label="空靈鼓"><ellipse class="tm-sh" cy="16" rx="116" ry="112"/><circle class="tm-side" cy="7" r="120"/><circle class="tm-body" r="120"/>${AT.map((_, i) => petal(i)).join("")}</svg><div class="ts-col"><p class="ts-ask" aria-live="polite">${say()}</p><div class="tm-roll" aria-hidden="true">${strip()}</div>${n >= 7 ? '<button type="button" class="ts-link">再敲一次</button>' : ""}</div></div>`;

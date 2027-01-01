@@ -304,6 +304,37 @@ body[data-story] {
 .sy[data-mood="night"]::before {
   background: radial-gradient(70% 55% at 50% 36%, rgba(120, 160, 200, 0.2), transparent 72%), radial-gradient(120% 100% at 50% 40%, transparent 50%, rgba(2, 8, 16, 0.5));
 }
+/* 紙雕的那一本放在窗邊的木桌上：整個畫面是照片，書和影子在上面（tools/world3d/src/pop/desk.js） */
+.sy-table {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+.sy-table.is-in {
+  opacity: 1;
+}
+.sy-table canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.sy-table canvas.is-on {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.7s ease;
+}
+.sy-table canvas.is-old {
+  opacity: 1;
+}
+.sy.is-paper::before,
+.sy.is-paper[data-mood="night"]::before {
+  background: radial-gradient(120% 110% at 50% 38%, transparent 56%, rgba(40, 24, 4, 0.2));
+}
 .sy-stage {
   position: relative;
   min-height: 0;
@@ -1003,6 +1034,7 @@ body[data-story] {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+.tn-it .mascot { stroke: none; } /* 說說自己寫好了哪裡有線 */
 .tn-it text {
   stroke: none;
   font-family: var(--font-sans);
@@ -1285,4 +1317,204 @@ body[data-story] {
   .sy.is-said .sy-next {
     animation: none;
   }
+}
+
+/* ---------- 立體外觀的書架（2026-12-31）：書、木板、牆都是照片（js/world3d/*.webp，怎麼拍的見 tools/world3d/shots/） ----------
+   只有選了「立體」才有 .is-photo；平面外觀照舊 */
+:is(.sy-shelf, .hs-page).is-photo {
+  --wall: #fbf0dc;
+  /* 內容的左邊離畫面的邊多遠：木板要一直接到畫面外面 */
+  --side: calc((var(--page-w, 100vw) - min(1120px, min(var(--wrap), var(--page-w, 100vw)) - 2 * var(--gutter))) / 2);
+  position: relative;
+  isolation: isolate;
+}
+/* 灰泥牆：整個頁面這麼寬；左上角有一點窗光，下面暗一點 */
+:is(.sy-shelf, .hs-page).is-photo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - var(--page-w, 100vw) / 2) calc(var(--under, var(--s8)) * -1);
+  background:
+    radial-gradient(110% 58vw at 10% 14%, rgba(255, 250, 232, 0.5), rgba(255, 250, 232, 0) 72%),
+    linear-gradient(rgba(96, 58, 22, 0.05), rgba(96, 58, 22, 0.16)),
+    url("../js/world3d/wall.webp") 0 0 / 432px,
+    var(--wall);
+  background-blend-mode: normal, normal, multiply, normal;
+}
+.sy-book.is-photo { container-type: inline-size; }
+.sy-book.is-photo::after { content: none; }
+.is-photo .sy-row,
+.is-photo .hs-books { border-top: 0; }
+.sy-book.is-photo .sy-nook {
+  position: relative;
+  grid-row: 1;
+  padding: 20px 0 0;
+  background: none;
+  perspective: none;
+}
+.sy-shot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(var(--shot, 296px), 100cqw);
+  aspect-ratio: 580 / 603;
+  background-repeat: no-repeat;
+  transform-origin: 50% 92%;
+  transition: transform 0.45s var(--ease-spring, ease);
+}
+/* 木板：一本接一本，木紋連得起來；最旁邊的兩本，木板一直接到畫面外面 */
+.sy-book.is-photo .sy-nook::after {
+  --h: calc(min(var(--shot, 296px), 100cqw) * 1.0397);
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: calc(20px + var(--h) * 0.806);
+  right: calc(var(--r, 0) * -1 * var(--side));
+  left: calc(var(--l, 0) * -1 * var(--side));
+  height: calc(var(--h) * 0.31);
+  background: url("../js/world3d/board-oak.webp") calc(var(--i) * -100cqw + var(--l, 0) * var(--side)) 0 / auto 100% repeat-x;
+}
+.hs-books .sy-book.is-photo .sy-nook::after { background-image: url("../js/world3d/board-rose.webp"); }
+.sy-row > .sy-book.is-photo:nth-child(3n + 1) .sy-nook { --l: 1; }
+.sy-row > .sy-book.is-photo:nth-child(3n) .sy-nook { --r: 1; }
+.sy-book.is-photo .sy-cap {
+  position: relative;
+  z-index: 1;
+  padding-top: calc(min(var(--shot, 296px), 100cqw) * 0.085 + 12px);
+}
+.sy-book.is-photo .sy-cap small,
+.sy-book.is-photo .sy-meta { color: #4b4231; }
+@media (hover: hover) {
+  .sy-book.is-photo:hover .sy-shot { transform: translateY(-9px) rotate(-1.2deg); }
+}
+.sy-book.is-photo:active .sy-shot { transform: translateY(-3px); }
+.sy-book.is-photo:focus-visible { outline-offset: -6px; border-radius: 12px; }
+
+/* 貼在牆上的紙籤：哪一個年級 */
+body:not([data-mode="parent"]) .is-photo .sy-tabs button,
+.is-photo .sy-today-t {
+  border: 0;
+  border-radius: 3px;
+  background: #fffaf0 url("../js/world3d/cotton.webp") 0 0 / 130px;
+  background-blend-mode: multiply;
+  box-shadow: 0 1px 1px rgba(70, 40, 14, 0.34), 2px 5px 9px rgba(70, 40, 14, 0.24);
+}
+.is-photo .sy-tabs { gap: 14px; margin-bottom: 8px; }
+body:not([data-mode="parent"]) .is-photo .sy-tabs button { padding: 10px 20px 11px; }
+.is-photo .sy-tabs button:nth-child(odd) { rotate: -0.8deg; }
+.is-photo .sy-tabs button:nth-child(3n + 2) { rotate: 0.9deg; }
+body:not([data-mode="parent"]) .is-photo .sy-tabs button[aria-selected="true"] {
+  background-color: #f7cf4c;
+  transform: translateY(-3px);
+  box-shadow: 0 1px 1px rgba(70, 40, 14, 0.34), 4px 10px 16px rgba(70, 40, 14, 0.3);
+}
+
+/* 上面：窗邊的桌子，接著讀的那一本攤開來站在上面 */
+main > .sy-shelf.is-photo > .sy-head {
+  position: relative;
+  margin-bottom: calc(34px + clamp(26px, 3.4vw, 44px));
+  border-bottom: 0;
+  background: url("../js/world3d/table.webp") 50% 30% / cover;
+}
+/* 桌子的前緣，和它落在牆上的影子 */
+main > .sy-shelf.is-photo > .sy-head::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 39px;
+  background: url("../js/world3d/board-oak.webp") 0 100% / auto 87px repeat-x;
+}
+.is-photo .sy-today {
+  width: clamp(300px, 50vw, 640px);
+  margin: -10px 0 0;
+}
+.sy-pop-up {
+  display: block;
+  width: 108%;
+  max-width: none;
+  height: auto;
+  margin: 0 -4% -1.5%;
+  transition: transform 0.6s var(--ease-spring, ease);
+  transform-origin: 50% 90%;
+}
+.is-photo .sy-today-t { right: 0; bottom: 12px; }
+@media (hover: hover) {
+  .is-photo .sy-today:hover .sy-today-t { background-color: #ffe08a; }
+  .is-photo .sy-today:hover .sy-pop-up { transform: scale(1.02); }
+}
+
+/* 整個書櫃：只看得到書背。沒讀過的是一本白紙書，讀過的才有顏色 */
+.is-photo .sy-spines {
+  gap: 0;
+  row-gap: 26px;
+  padding: 26px 10px 0;
+  border: 14px solid transparent;
+  border-radius: 5px;
+  background:
+    linear-gradient(rgba(20, 9, 2, 0.8), rgba(20, 9, 2, 0.34) 40%, rgba(20, 9, 2, 0.56)) padding-box,
+    url("../js/world3d/rose.webp") 0 0 / 640px 552px padding-box,
+    linear-gradient(rgba(255, 214, 170, 0.22), rgba(20, 8, 2, 0.14)) border-box,
+    url("../js/world3d/rose.webp") 40px 60px / 520px 448px border-box;
+  box-shadow: inset 0 12px 20px rgba(10, 4, 0, 0.75), inset 12px 0 16px rgba(10, 4, 0, 0.5), inset -12px 0 16px rgba(10, 4, 0, 0.5), inset 0 0 0 1px rgba(20, 6, 0, 0.8), 0 1px 1px rgba(70, 40, 14, 0.4), 6px 14px 26px rgba(70, 40, 14, 0.38);
+}
+.is-photo .sy-spines a {
+  position: relative;
+  height: auto;
+  border-bottom: 0;
+  box-shadow: none;
+}
+/* 一格一格的層板（最下面那一排直接站在櫃子上） */
+.is-photo .sy-spines a::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 100%;
+  inset-inline: -10px;
+  height: 27px;
+  background: url("../js/world3d/rack-rose.webp") calc(var(--k) * -61px) 0 / auto 27px repeat-x;
+  display: none;
+}
+.is-photo .sy-spines i {
+  display: block;
+  width: 100%;
+  aspect-ratio: 136 / 440;
+  background: url("../js/world3d/spines.webp") calc(var(--k) * 100% / 17) var(--y, 0) / 1800% 200% no-repeat;
+  transition: transform var(--t-mid) var(--ease);
+}
+.is-photo .sy-spines a.is-read i { --y: 100%; }
+.is-photo .sy-spines span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) {
+  .is-photo .sy-spines a:hover i { transform: translateY(-12px); }
+}
+.is-photo .sy-spines a:focus-visible { outline: 4px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 1023px) {
+  /* 書比較小的時候，紙籤放在書的前面，不要蓋到人 */
+  .is-photo .sy-today { text-align: end; }
+  .is-photo .sy-today-t { position: relative; right: 0; bottom: 0; display: inline-block; margin: -12px 0 12px; }
+  :is(.sy-shelf, .hs-page).is-photo { --under: calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--s7)); } /* 下面有一排選單的時候，牆要接到最底下 */
+}
+@media (max-width: 960px) {
+  .is-photo .sy-spines a:nth-child(-n + 9)::after { display: block; }
+}
+@media (max-width: 760px) {
+  main > .sy-shelf.is-photo > .sy-head { background-position: 30% 50%; }
+  .is-photo .sy-today { width: min(100%, 460px); margin-top: 4px; }
+  .is-photo .sy-tabs { gap: 10px; }
+  /* 一本一排：書在左邊，字在右邊的牆上，木板從左邊接到右邊 */
+  .sy-shelf .sy-book.is-photo { --shot: 190px; grid-template-columns: minmax(0, 1fr); }
+  .sy-row > .sy-book.is-photo .sy-nook { --l: 1; --r: 1; grid-area: 1 / 1; justify-items: start; padding: 20px 0 22px; }
+  .sy-shelf .sy-book.is-photo .sy-cap { grid-area: 1 / 1; align-self: start; margin-left: 184px; padding: 34px 4px 0; background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sy-shot,
+  .sy-pop-up { transition: none; }
 }

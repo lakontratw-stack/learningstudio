@@ -63,7 +63,7 @@
   const build = (parts) => L.Merge.join(new Map([...parts].filter(([k]) => L.Merge.knownPart(k)).map(([k, x]) => [k, JSON.parse(x.json)])));
   // 自動同步上線以後才有的紀錄種類（新的加在後面）。舊版的底裡會有它不認得的紀錄，可是沒有放進這台；
   // 換成新版以後第一次同步，要當成「還沒收到的」重新讀一次，不然會以為是這台刪掉的，連雲端的一起刪掉
-  const LATER = ["grow", "music"];
+  const LATER = ["grow", "music", "bag"];
   const unread = (key, knows) => {
     const store = key.startsWith("kid:") ? key.slice(key.lastIndexOf(":") + 1) : "";
     return LATER.includes(store) && !(knows || []).includes(store);

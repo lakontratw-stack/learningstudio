@@ -535,6 +535,27 @@
     return out;
   };
 
+  // 學校教材：做過的兩邊都留、分數留最好的、次數加起來；考試日期用比較晚改的；模擬考照時間對；
+  // 錯題用比較晚練的那一次，同一天兩邊都練過就用「還要再練」的那一邊
+  K.bag = (cx, b, m, t) => {
+    const out = {};
+    if (m.p || t.p)
+      out.p = map3(cx, at(b, "p"), m.p, t.p, (c, x, y, z) => {
+        const p = {}, n = later(y.n, z.n);
+        if (n) p.n = n;
+        if (y.x || z.x) p.x = clone(!y.x ? z.x : !z.x ? y.x : time(y.x[1]) >= time(z.x[1]) ? y.x : z.x);
+        if (y.l || z.l) p.l = map3(c, at(x, "l"), y.l, z.l, (d, o, u, v) => [count3(d, o && o[0], u[0], v[0], 999), Math.max(u[1], v[1]), u[2] | v[2], Math.max(u[3], v[3]), count3(d, o && o[4], u[4], v[4], 999), later(u[5], v[5])]);
+        if (y.e || z.e)
+          p.e = list3(c, at(x, "e"), arr(y.e), arr(z.e), (e) => e[0], (d, o, u, v) => [u[0], u[1], u[2], o && o[3] === u[3] ? v[3] : o && o[3] === v[3] ? u[3] : Math.max(u[3], v[3]), Math.max(u[4], v[4]), Math.max(u[5], v[5])])
+            .sort((u, v) => time(u[0]) - time(v[0]))
+            .slice(-60);
+        if (y.q || z.q) p.q = map3(c, at(x, "q"), y.q, z.q, (d, o, u, v) => (u[2] === v[2] ? [Math.max(u[0], v[0]), Math.min(u[1], v[1]), u[2]] : clone(u[2] > v[2] ? u : v)));
+        return p;
+      });
+    if (m.days || t.days) out.days = sorted(map3(cx, at(b, "days"), m.days, t.days, (c, x, y, z) => [count3(c, x && x[0], y[0], z[0], 86400), count3(c, x && x[1], y[1], z[1], 9999), count3(c, x && x[2], y[2], z[2], 9999), set3({ has: false }, U, y[3], z[3]).slice(0, 80)]), 400);
+    return out;
+  };
+
   // ---------- 課程的進度 ----------
   // 讀完的概念是照順序的一段：用讀得比較遠的那一邊；連連看、作答、說明兩邊都留
   function progress(doc) {
@@ -598,6 +619,7 @@
     field: (v, ids) => L.Field.validateStore(v, ids),
     grow: (v, ids) => L.Pal.validateStore(v, ids),
     music: (v, ids) => L.Music.validateStore(v, ids),
+    bag: (v, ids) => L.Bag.validateStore(v, ids),
   };
   function fits(store, sid, v) {
     if (!CHECK[store]) return true;

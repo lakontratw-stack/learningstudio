@@ -413,7 +413,7 @@
   async function wipe() {
     if (!remote) throw Error("還沒有登入。");
     const head = (await remote.head()) || { rev: 0 };
-    await F.update(remote.root(), { head: remote.pack({ fmt: L.Sync.FMT, rev: head.rev + 1, gone: true }), blobs: null, days: null, devices: null });
+    await F.update(remote.root(), { head: remote.pack({ fmt: L.Sync.FMT, rev: head.rev + 1, gone: true }), blobs: null, days: null, devices: null, bag: null });
     await signOut();
   }
   async function resetPassword(email) {
@@ -455,6 +455,21 @@
     }
   }
   const linked = () => Boolean(session() && session().uid);
+  // 紀錄以外、家裡每一台都要有的東西（學校教材的教材包，js/bag/store.js）放在同一個家的 homes/{uid}/bag/。
+  // 還沒連上、還沒按過「合起來」的時候是 null
+  let crate = null;
+  function box() {
+    if (!remote || !fb || st.phase !== "on" || st.stop) return (crate = null);
+    if (crate && crate.of === remote) return crate;
+    const mine = remote, uid = st.uid, ok = (path) => { if (!/^bag\//.test(path)) throw Error("這裡只能放教材"); return path; };
+    return (crate = {
+      of: mine,
+      get: async (path) => (await limit(F.get(mine.at(ok(path))))).val(),
+      update: (map) => limit(F.update(mine.root(), (Object.keys(map).forEach(ok), map))),
+      listen: (path, f) => F.onValue(mine.at(ok(path)), (x) => f(x.val()), () => {}),
+      uid,
+    });
+  }
 
   L.Cloud = {
     KEY,
@@ -468,6 +483,7 @@
     on,
     say,
     linked,
+    box,
     signIn,
     signOut,
     clean,

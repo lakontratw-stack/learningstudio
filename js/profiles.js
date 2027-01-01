@@ -172,6 +172,7 @@
     if (s.field) delete s.field[id];
     if (s.grow) delete s.grow[id];
     if (s.music) delete s.music[id];
+    if (s.bag) delete s.bag[id];
     if (s.currentStudent === id) s.currentStudent = null;
   }
   function select(s, id) {

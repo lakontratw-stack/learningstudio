@@ -634,6 +634,284 @@ shop|真的去一趟便利商店|出門買東西的時候，讓他找標價、�
   L.Music = { DEFAULT, DRUMS, DAYS, MINE, STEPS, FILES, NAMES, of, song, phrases, bits, learn, read, setOpt, time, keep, drop, look, half, DOOR, clip, isGrid, dayKey, validateStore, load, ready };
 })(typeof window !== "undefined" ? window : globalThis);
 ;
+/* ---- js/bag.js ---- */
+(function (g) {
+  "use strict";
+  const L = (g.LS = g.LS || {});
+  // 學校教材（2027-01-01）：紀錄、要用才載入的程式、這台裝置上有哪幾包教材、今天的功課。
+  // 教材包（課文、生字、詞語、重點、題目、照片）不在網站裡：家長放進來，存在這台裝置（js/bag/store.js），
+  // 用家裡的自動同步傳到別台。畫面、出題、考卷都在 js/bag/，走進來才載入（安裝時就存好，離線也能用）。
+  //
+  // state.bag[學生 id] = {
+  //   p: { 教材包 id: {
+  //     n: "國語 二上 期末考",                     名字（週報用）
+  //     x: ["2027-01-15", "2027-01-01T…"],         哪一天考試、什麼時候改的
+  //     l: { "7": [2, 100, 5, 92, 1, "2027-01-01"] }   每一課：課文讀過幾次、詞語最好幾分、重點做完哪幾個（第 1 個是 1、第 2 個是 2、第 3 個是 4……加起來）、測一測最好幾分、測過幾次、最後一次哪一天
+  //     e: [["2027-01-05T…", 1, 0, 88, 31, 1]]     模擬考：什麼時候、第幾回、0 整張 1 半張、幾分、寫了幾分鐘、錯的都訂正了沒
+  //     q: { "7h衣": [1, 0, "2027-01-01"] } } },   做錯過的題目：錯幾次、後來連對幾次（兩天都對就會了）、最後一次哪一天
+  //   days: { "2027-01-01": [600, 18, 20, ["7r", "7c"]] }   那天做了幾秒、對幾題、一共幾題、做完哪幾樣（課＋r 讀 c 生字 w 詞語 f 重點 q 測；w 訂正、e 模擬考）
+  // }
+  const KEY = "learning-studio-lite-v2:bag",
+    DAYS = 400,
+    EXAMS = 60,
+    WRONG = 600,
+    PASS = 80;
+  const PART = { r: "讀課文", c: "生字", w: "詞語", f: "重點", q: "測一測" };
+  const obj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  const own = (o, k) => Boolean(o) && Object.prototype.hasOwnProperty.call(o, k);
+  const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+  const pad = (n) => String(n).padStart(2, "0");
+  const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const isDay = (k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k) && dayKey(new Date(...k.split("-").map((x, i) => Number(x) - (i === 1 ? 1 : 0)))) === k;
+  const dayNo = (k) => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  const bits = (n) => { let k = 0; for (let x = n; x; x &= x - 1) k++; return k; };
+  const PID = /^[a-z0-9][a-z0-9-]{2,39}$/,
+    LID = /^[0-9a-z]{1,6}$/,
+    QID = /^[0-9a-z]{1,16}[\u3400-\u9fff]?$/,
+    TASK = /^(?:[0-9a-z]{1,6}[rcwfq]|w|e)$/;
+
+  // ---------- 讀 ----------
+  const raw = (s, sid) => (s && obj(s.bag) && own(s.bag, sid) && obj(s.bag[sid]) ? s.bag[sid] : null);
+  const blank = () => ({ n: "", x: ["", ""], l: {}, e: [], q: {} });
+  function of(s, sid, pid) {
+    const r = raw(s, sid), p = r && obj(r.p) && own(r.p, pid) && obj(r.p[pid]) ? r.p[pid] : null;
+    return p ? { n: p.n || "", x: Array.isArray(p.x) ? p.x : ["", ""], l: obj(p.l) ? p.l : {}, e: Array.isArray(p.e) ? p.e : [], q: obj(p.q) ? p.q : {} } : blank();
+  }
+  const days = (s, sid) => { const r = raw(s, sid); return r && obj(r.days) ? r.days : {}; };
+  const lessonOf = (s, sid, pid, lid) => { const x = of(s, sid, pid).l[lid]; return x ? { read: x[0], word: x[1], focus: x[2], quiz: x[3], times: x[4], at: x[5] } : { read: 0, word: 0, focus: 0, quiz: 0, times: 0, at: "" }; };
+
+  // ---------- 寫 ----------
+  function store(s, sid, pid, name = "") {
+    if (!s || !Array.isArray(s.students) || !s.students.some((x) => x.id === sid)) throw Error("找不到這個學生");
+    if (!obj(s.bag)) s.bag = {};
+    if (!own(s.bag, sid) || !obj(s.bag[sid])) s.bag[sid] = {};
+    const r = s.bag[sid];
+    if (pid === undefined) return r;
+    if (!PID.test(pid)) throw Error("沒有這包教材");
+    if (!obj(r.p)) r.p = {};
+    if (!own(r.p, pid) || !obj(r.p[pid])) r.p[pid] = {};
+    const p = r.p[pid];
+    if (name) p.n = Array.from(name).slice(0, 40).join("");
+    return p;
+  }
+  function day(s, sid, now) {
+    const r = store(s, sid), k = dayKey(now);
+    if (!obj(r.days)) r.days = {};
+    if (!own(r.days, k)) r.days[k] = [0, 0, 0, []];
+    const keys = Object.keys(r.days);
+    if (keys.length > DAYS) for (const x of keys.sort().slice(0, keys.length - DAYS)) delete r.days[x];
+    return r.days[k];
+  }
+  const active = (s, sid, now) => L.Profiles && L.Profiles.markActive && L.Profiles.markActive(s, sid, now);
+  // 做完一樣：今天的聯絡簿打勾
+  function tick(s, sid, task, now = new Date()) {
+    if (!TASK.test(task)) throw Error("沒有這樣功課");
+    const d = day(s, sid, now);
+    if (!d[3].includes(task) && d[3].length < 60) d[3].push(task);
+    active(s, sid, now);
+  }
+  // 一課的一部分做完了。part：r 讀完一次；w 詞語幾分；f 重點第幾個；q 測一測幾分；c 生字（會不會寫記在寫字的紀錄裡，這裡只打勾）
+  function did(s, sid, pack, lid, part, v = 0, now = new Date()) {
+    if (!LID.test(lid) || !PART[part]) throw Error("沒有這一課");
+    const p = store(s, sid, pack.id, pack.name);
+    if (!obj(p.l)) p.l = {};
+    const x = own(p.l, lid) ? p.l[lid] : (p.l[lid] = [0, 0, 0, 0, 0, ""]), was = x.slice();
+    if (part === "r") x[0] = Math.min(999, x[0] + 1);
+    if (part === "w" && int(v, 0, 100)) x[1] = Math.max(x[1], v);
+    if (part === "f" && int(v, 0, 9)) x[2] |= 1 << v;
+    if (part === "q" && int(v, 0, 100)) { x[3] = Math.max(x[3], v); x[4] = Math.min(999, x[4] + 1); }
+    x[5] = dayKey(now);
+    const full = part === "f" ? bits(x[2]) >= (pack.focus || 1) : part === "w" || part === "q" ? v >= PASS : true;
+    if (full) tick(s, sid, lid + part, now);
+    else active(s, sid, now);
+    return { first: part === "q" ? was[3] < PASS && x[3] >= PASS : part === "w" ? was[1] < PASS && x[1] >= PASS : part === "r" ? !was[0] : !(was[2] & (1 << v)), best: x };
+  }
+  // 答一題。錯的記下來；以前錯的，兩天都答對就算會了。回傳 { was 以前錯過, fixed 這次會了 }
+  function answer(s, sid, pack, qid, ok, now = new Date()) {
+    if (!QID.test(qid)) throw Error("沒有這一題");
+    const p = store(s, sid, pack.id, pack.name), d = day(s, sid, now), k = dayKey(now);
+    d[2] = Math.min(9999, d[2] + 1);
+    if (ok) d[1] = Math.min(9999, d[1] + 1);
+    if (!obj(p.q)) p.q = {};
+    const old = own(p.q, qid) ? p.q[qid] : null;
+    active(s, sid, now);
+    if (!ok) {
+      p.q[qid] = [Math.min(99, (old ? old[0] : 0) + 1), 0, k];
+      const keys = Object.keys(p.q);
+      // 太多了：會了的先丟，再丟很久以前的
+      if (keys.length > WRONG) for (const x of keys.sort((a, b) => (p.q[b][1] > 1) - (p.q[a][1] > 1) || (p.q[a][2] < p.q[b][2] ? -1 : 1)).slice(0, keys.length - WRONG)) delete p.q[x];
+      return { was: Boolean(old), fixed: false };
+    }
+    if (!old || old[1] > 1) return { was: false, fixed: false };
+    if (old[2] === k && old[1] > 0) return { was: true, fixed: false }; // 同一天再對一次不算：睡一覺還記得才是會了
+    p.q[qid] = [old[0], old[1] + 1, k];
+    return { was: true, fixed: old[1] + 1 > 1 };
+  }
+  // 手寫的字電腦看錯了，大人說寫對了：這一次的錯拿掉，今天多對一題
+  function pardon(s, sid, pack, qid, now = new Date()) {
+    if (!QID.test(qid)) throw Error("沒有這一題");
+    const p = store(s, sid, pack.id, pack.name), d = day(s, sid, now), x = obj(p.q) && own(p.q, qid) ? p.q[qid] : null;
+    if (x && x[0] > 1) p.q[qid] = [x[0] - 1, x[1], x[2]];
+    else if (x) delete p.q[qid];
+    d[1] = Math.min(d[2], d[1] + 1);
+  }
+  // 要再練的：最久沒練的在前面。today：今天已經練過的不出
+  function wrong(s, sid, pid, { today = true, now = new Date(), lid = "" } = {}) {
+    const k = dayKey(now);
+    return Object.entries(of(s, sid, pid).q).filter(([id, x]) => x[1] < 2 && (!today || x[2] < k) && (!lid || (id.startsWith(lid) && /^[a-z]/.test(id.slice(lid.length))))).sort((a, b) => (a[1][2] < b[1][2] ? -1 : a[1][2] > b[1][2] ? 1 : b[1][0] - a[1][0])).map(([id]) => id);
+  }
+  function exam(s, sid, pack, { n, size = 0, score, min = 0 }, now = new Date()) {
+    if (!int(n, 1, 999) || !int(score, 0, 100)) throw Error("考卷的分數不對");
+    const p = store(s, sid, pack.id, pack.name);
+    if (!Array.isArray(p.e)) p.e = [];
+    const x = [now.toISOString(), n, size ? 1 : 0, score, Math.max(0, Math.min(600, Math.round(min))), 0];
+    p.e.push(x);
+    p.e = p.e.slice(-EXAMS);
+    tick(s, sid, "e", now);
+    return x[0];
+  }
+  // 錯的都訂正好了；造句給大人看過以後，分數可能多幾分
+  function fixExam(s, sid, pid, at, { score, done } = {}) {
+    const p = store(s, sid, pid), x = Array.isArray(p.e) && p.e.find((y) => y[0] === at);
+    if (!x) return;
+    if (int(score, 0, 100)) x[3] = score;
+    if (done) x[5] = 1;
+  }
+  function time(s, sid, secs, now = new Date()) {
+    if (!(secs >= 1)) return;
+    const d = day(s, sid, now);
+    d[0] = Math.min(86400, d[0] + Math.round(secs));
+    if (d[0] >= 60) active(s, sid, now);
+  }
+  function setDate(s, sid, pack, x, now = new Date()) {
+    if (x !== "" && !isDay(x)) throw Error("日期不對");
+    store(s, sid, pack.id, pack.name).x = [x, now.toISOString()];
+  }
+
+  // ---------- 做到哪裡了 ----------
+  // m 是小抄（packs() 的一筆），l 是裡面的一課。每一部分：{ k, on 做完了, n, of }
+  function partsOf(s, sid, m, l) {
+    const r = lessonOf(s, sid, m.id, l.id), out = [], w = L.Write ? L.Write.of(s, sid).c : {};
+    const cs = Array.from(l.c || "");
+    if (l.x) out.push({ k: "r", on: r.read > 0, n: Math.min(1, r.read), of: 1 });
+    if (cs.length) { const n = cs.filter((c) => own(w, c) && w[c][0] > 0).length; out.push({ k: "c", on: n >= cs.length * 0.8, n, of: cs.length }); }
+    if (l.w) out.push({ k: "w", on: r.word >= PASS, n: r.word, of: 100 });
+    if (l.f) out.push({ k: "f", on: bits(r.focus) >= l.f, n: bits(r.focus), of: l.f });
+    if (l.q) out.push({ k: "q", on: r.quiz >= PASS, n: r.quiz, of: 100 });
+    return out;
+  }
+  const daysLeft = (s, sid, pid, now = new Date()) => { const x = of(s, sid, pid).x[0]; return x ? dayNo(x) - dayNo(dayKey(now)) : null; };
+  // 今天的功課：已經做的＋接下來的，一共 want 樣。做完一樣，那一樣打勾，不會一直冒出新的
+  function plan(s, sid, m, now = new Date()) {
+    const left = daysLeft(s, sid, m.id, now), d = days(s, sid)[dayKey(now)], did0 = d ? d[3] : [];
+    const ids = new Set(m.lessons.map((l) => l.id)), mine = (t) => t === "w" || t === "e" || ids.has(t.slice(0, -1));
+    const todo = m.lessons.flatMap((l) => partsOf(s, sid, m, l).filter((x) => !x.on).map((x) => l.id + x.k));
+    const redo = wrong(s, sid, m.id, { now }).length, e = of(s, sid, m.id).e, last = e.length ? dayNo(dayKey(new Date(e[e.length - 1][0]))) : 0;
+    const span = left === null || left < 1 ? 0 : left;
+    const want = Math.max(2, Math.min(5, span ? Math.ceil(todo.length / Math.max(1, span - 2)) + (redo ? 1 : 0) : 3));
+    const next = [];
+    if (redo && !did0.includes("w")) next.push("w");
+    const mock = !did0.includes("e") && ((!todo.length && dayNo(dayKey(now)) - last >= 1) || (span && span <= 7 && dayNo(dayKey(now)) - last >= 2 && todo.length < m.lessons.length * 2));
+    if (mock) next.push("e");
+    for (const t of todo) if (!did0.includes(t)) next.push(t);
+    const done = did0.filter(mine), rest = next.slice(0, Math.max(done.length >= want ? 0 : 1, want - done.length));
+    return { left, date: of(s, sid, m.id).x[0], done, rest: done.length >= want ? [] : rest, more: next.filter((t) => !rest.includes(t) || done.length >= want), redo, all: todo.length };
+  }
+  // 紙夥伴：讀過、詞語會了、重點每做完一個、測一測五十分一摺、滿一百再一摺（寫字的算在寫字）
+  const folds = (s, sid) => { const r = raw(s, sid); return r && obj(r.p) ? Object.values(r.p).reduce((a, p) => a + Object.values(obj(p.l) ? p.l : {}).reduce((b, x) => b + Math.min(1, x[0]) + (x[1] >= PASS ? 1 : 0) + bits(x[2]) + Math.floor(x[3] / 50), 0), 0) : 0; };
+  // 給家長看的：這幾天
+  function look(s, sid, now = new Date(), span = 7) {
+    const from = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - span + 1)), to = dayKey(now), ds = Object.entries(days(s, sid)).filter(([k]) => k >= from && k <= to), r = raw(s, sid);
+    const list = r && obj(r.p) ? Object.entries(r.p).map(([id, p]) => ({ id, n: p.n || "學校教材", left: daysLeft(s, sid, id, now), date: (p.x || [""])[0], exams: (p.e || []).filter((x) => dayKey(new Date(x[0])) >= from).map((x) => ({ at: x[0], n: x[1], short: Boolean(x[2]), score: x[3], min: x[4] })), wrong: Object.values(p.q || {}).filter((x) => x[1] < 2).length, fixed: Object.values(p.q || {}).filter((x) => x[1] > 1 && x[2] >= from).length })) : [];
+    return { mins: Math.round(ds.reduce((a, [, d]) => a + d[0], 0) / 60), right: ds.reduce((a, [, d]) => a + d[1], 0), total: ds.reduce((a, [, d]) => a + d[2], 0), did: ds.reduce((a, [, d]) => a + d[3].length, 0), days: ds.length, packs: list.filter((p) => p.exams.length || p.wrong || p.fixed || (p.left !== null && p.left >= 0)) };
+  }
+
+  // ---------- 檢查 ----------
+  function validateStore(v, students) {
+    const bad = (m) => { throw Error("資料備份無效：學校教材紀錄" + m); };
+    const iso = (x) => typeof x === "string" && x.length < 40 && Number.isFinite(Date.parse(x));
+    if (!obj(v)) bad("格式");
+    for (const [sid, r] of Object.entries(v)) {
+      if (!students.has(sid)) bad("參照學生不存在");
+      if (!obj(r) || Object.keys(r).some((k) => !["p", "days"].includes(k))) bad("格式");
+      if (r.p !== undefined) {
+        if (!obj(r.p) || Object.keys(r.p).length > 200) bad("教材");
+        for (const [id, p] of Object.entries(r.p)) {
+          if (!PID.test(id) || !obj(p) || Object.keys(p).some((k) => !["n", "x", "l", "e", "q"].includes(k))) bad("教材");
+          if (p.n !== undefined && (typeof p.n !== "string" || Array.from(p.n).length > 40)) bad("名字");
+          if (p.x !== undefined && (!Array.isArray(p.x) || p.x.length !== 2 || !(p.x[0] === "" || isDay(p.x[0])) || !iso(p.x[1]))) bad("考試日期");
+          if (p.l !== undefined) { if (!obj(p.l) || Object.keys(p.l).length > 80) bad("課"); for (const [k, x] of Object.entries(p.l)) if (!LID.test(k) || !Array.isArray(x) || x.length !== 6 || !int(x[0], 0, 999) || !int(x[1], 0, 100) || !int(x[2], 0, 1023) || !int(x[3], 0, 100) || !int(x[4], 0, 999) || !(x[5] === "" || isDay(x[5]))) bad("課"); }
+          if (p.e !== undefined) { if (!Array.isArray(p.e) || p.e.length > EXAMS + 20) bad("模擬考"); for (const x of p.e) if (!Array.isArray(x) || x.length !== 6 || !iso(x[0]) || !int(x[1], 1, 999) || !int(x[2], 0, 1) || !int(x[3], 0, 100) || !int(x[4], 0, 600) || !int(x[5], 0, 1)) bad("模擬考"); }
+          if (p.q !== undefined) { if (!obj(p.q) || Object.keys(p.q).length > WRONG * 2) bad("錯題"); for (const [k, x] of Object.entries(p.q)) if (!QID.test(k) || !Array.isArray(x) || x.length !== 3 || !int(x[0], 0, 99) || !int(x[1], 0, 9) || !isDay(x[2])) bad("錯題"); }
+        }
+      }
+      if (r.days !== undefined) { if (!obj(r.days) || Object.keys(r.days).length > DAYS + 40) bad("日子"); for (const [k, d] of Object.entries(r.days)) if (!isDay(k) || !Array.isArray(d) || d.length !== 4 || !int(d[0], 0, 86400) || !int(d[1], 0, 9999) || !int(d[2], 0, 9999) || !Array.isArray(d[3]) || d[3].length > 80 || d[3].some((t) => typeof t !== "string" || !TASK.test(t))) bad("日子"); }
+    }
+    return true;
+  }
+
+  // ---------- 這台裝置上有哪幾包（小抄；整包在 IndexedDB，js/bag/store.js） ----------
+  let list0 = null;
+  function packs() {
+    if (list0) return list0;
+    try { const v = JSON.parse(g.localStorage.getItem(KEY) || "[]"); list0 = Array.isArray(v) ? v.filter((m) => obj(m) && PID.test(m.id) && Array.isArray(m.lessons)) : []; } catch (_) { list0 = []; }
+    return list0;
+  }
+  function setPacks(list) { list0 = list; try { g.localStorage.setItem(KEY, JSON.stringify(list)); } catch (_) {} fans.forEach((f) => f()); }
+  // 整包 → 小抄
+  const note = (p, h) => ({ id: p.id, v: p.v, h, title: p.title, subject: p.subject, grade: p.grade, term: p.term, exam: p.exam, from: p.from, range: p.range, tone: p.tone, reads: p.reads.length, lessons: p.lessons.map((l) => ({ id: l.id, n: l.n, t: l.t, a: l.art || "", c: l.chars.map((c) => c[0]).join(""), x: l.text.length ? 1 : 0, w: l.words.length > 3 ? 1 : 0, f: l.focus.filter((f) => f.do.length).length, q: l.q.length > 2 || l.hz.length ? 1 : 0 })) });
+  const nameOf = (m) => [m.title, m.exam].filter(Boolean).join(" ");
+  // 國語、英語叫「課」，其他科目叫「單元」
+  const LINGO = (m) => (m.subject === "chi" || m.subject === "eng" ? { one: "課", many: "課文" } : { one: "個單元", many: "單元" });
+  const fans = new Set();
+  const on = (f) => (fans.add(f), () => fans.delete(f));
+
+  // 家長拿掉過的：Mac 的資料夾不會自己又放回來（放新的一版，或在「放教材」按「放回來」才會）
+  const GONE = KEY + ":gone";
+  const goneOf = () => { try { const v = JSON.parse(g.localStorage.getItem(GONE) || "{}"); return obj(v) ? v : {}; } catch (_) { return {}; } };
+  const setGone = (id, v) => { const x = goneOf(); if (v) x[id] = v; else delete x[id]; try { g.localStorage.setItem(GONE, JSON.stringify(x)); } catch (_) {} };
+
+  // 「清除資料」：這台的教材包也拿掉（做過的紀錄在 state 裡，一起清了）
+  function clear() { setPacks([]); try { g.localStorage.removeItem(GONE); g.indexedDB.deleteDatabase("learning-studio-bag"); } catch (_) {} }
+
+  // ---------- 要用才載入 ----------
+  const FILES = ["check", "make", "hand", "store", "text", "pad", "ask", "art", "home-ui", "read-ui", "chars-ui", "words-ui", "focus-ui", "quiz-ui", "paper-ui", "parent-ui", "ui"];
+  let loading = null;
+  const ready = () => Boolean(L.BagUI);
+  function load() {
+    if (ready()) return Promise.resolve(true);
+    if (typeof document === "undefined") return Promise.resolve(false);
+    if (!loading) {
+      const add = (tag, set) => new Promise((ok, no) => { const x = document.createElement(tag); Object.assign(x, set); x.onload = ok; x.onerror = () => (x.remove(), no(Error("沒有載到學校教材"))); document.head.append(x); });
+      // js/bag/ 的每個檔接成一個（node tools/build.cjs，只接這些是 --bundle）
+      loading = Promise.all([add("link", { rel: "stylesheet", href: "css/bag.css" }), add("script", { src: "js/bag/all.js" })]).then(ready).catch(() => ((loading = null), false));
+    }
+    return loading;
+  }
+
+  // ---------- 自動同步、Mac 上的教材資料夾 ----------
+  // 雲端的目錄（homes/…/bag/idx）和這台不一樣的時候才載入 js/bag/store.js 去拿、去放
+  function init() {
+    if (typeof document === "undefined") return;
+    let off = null;
+    const C = L.Cloud;
+    const same = (idx) => { const mine = new Map(packs().map((m) => [m.id, m])), far = obj(idx) ? idx : {}; return Object.entries(far).every(([id, x]) => { const m = mine.get(id); return !obj(x) || (x.gone ? !m || m.v > x.v : m && m.v === x.v && m.h === x.h); }) && [...mine.keys()].every((id) => own(far, id) || /^demo-/.test(id)); };
+    if (C && C.box && C.on) {
+      const see = () => {
+        const box = C.box();
+        if (box && !off) off = box.listen("bag/idx", (v) => { if (!same(v)) load().then((ok) => ok && L.BagStore.meet(v)); });
+        if (!box && off) { off(); off = null; }
+      };
+      C.on(see);
+      see();
+    }
+    if (/^(?:localhost|127\.0\.0\.1)$/.test(g.location.hostname))
+      fetch("bag/index.json").then((r) => (r.ok ? r.json() : [])).then((v) => { const mine = new Map(packs().map((m) => [m.id, m.v])), gone = goneOf(); const fresh = Array.isArray(v) ? v.filter((x) => obj(x) && PID.test(x.id) && !(mine.get(x.id) >= x.v) && !(gone[x.id] >= x.v)) : []; if (fresh.length) load().then((ok) => ok && L.BagStore.fromFolder(fresh)); }).catch(() => {});
+  }
+
+  L.Bag = { KEY, PART, PASS, DAYS, FILES, of, days, lessonOf, tick, did, answer, pardon, wrong, exam, fixExam, time, setDate, partsOf, daysLeft, plan, folds, look, validateStore, packs, setPacks, note, nameOf, LINGO, goneOf, setGone, on, load, ready, init, clear, dayKey, dayNo, bits };
+})(typeof window !== "undefined" ? window : globalThis);
+;
 /* ---- js/pal.js ---- */
 (function (g) {
   "use strict";
@@ -684,6 +962,7 @@ shop|真的去一趟便利商店|出門買東西的時候，讓他找標價、�
       story: sum(story.map((x) => x[1])),
       brain: sum(Object.values(get("brain").open || {}).map((x) => x - 1)),
       music: L.Music ? L.Music.phrases(s, sid) : 0, // 音樂課：會一句一摺
+      bag: L.Bag ? L.Bag.folds(s, sid) : 0, // 學校教材：讀過、詞語會了、重點每做完一個、測一測五十分一摺
       course: 2 * sum(Object.values(get("progress")).map((p) => (p && Array.isArray(p.completed) ? p.completed.length : 0))),
       fixed: Number.isInteger(grow.old) ? grow.old : 0,
     };
